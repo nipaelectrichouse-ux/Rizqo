@@ -71,7 +71,7 @@ export const POST = withUser(async ({ req, user, sessionId }) => {
       })
       await tx.user.update({
         where: { id: entry.customerId },
-        data: { dueBalance: { decrement: settle } },
+        data: { dueBalance: { decrement: Number(settle) } },
       })
       const account = await tx.walletAccount.findUniqueOrThrow({
         where: { userId: entry.customerId },

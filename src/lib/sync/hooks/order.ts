@@ -340,13 +340,13 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         await tx.savingsLog.create({
           data: { id: newId(), userId: ctx.userId, orderId: order.id, amount: savingsTotal, createdAt: now },
         })
-        await tx.user.update({ where: { id: ctx.userId }, data: { totalSaved: { increment: savingsTotal } } })
+        await tx.user.update({ where: { id: ctx.userId }, data: { totalSaved: { increment: Number(savingsTotal) } } })
       }
 
       if (paymentMethod === 'WALLET' && wallet) {
         await tx.walletAccount.update({
           where: { id: wallet.id },
-          data: { balance: { decrement: total }, updatedAt: now },
+          data: { balance: { decrement: Number(total) }, updatedAt: now },
         })
         await tx.walletTxn.create({
           data: {
@@ -376,7 +376,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
             updatedAt: now,
           },
         })
-        await tx.user.update({ where: { id: ctx.userId }, data: { dueBalance: { increment: total } } })
+        await tx.user.update({ where: { id: ctx.userId }, data: { dueBalance: { increment: Number(total) } } })
       }
 
       if (couponCode && discountAmount.gt(0)) {
@@ -407,7 +407,6 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     }
     if (e instanceof AppError) return { ...base, message: e.message }
     console.error('[rizqo] order hook error:', e)
-    const dbg = e instanceof Error ? e.message.slice(0, 500) : String(e).slice(0, 500)
-    return { ...base, message: `অর্ডার প্রক্রিয়াকরণে সমস্যা — ${dbg}` }
+    return { ...base, message: 'অর্ডার প্রক্রিয়াকরণে সমস্যা — আবার চেষ্টা হবে' }
   }
 }

@@ -145,7 +145,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             await prisma.$transaction(async (tx) => {
               await tx.walletAccount.update({
                 where: { id: wallet.id },
-                data: { balance: { increment: order.total }, updatedAt: now },
+                data: { balance: { increment: Number(order.total) }, updatedAt: now },
               })
               await tx.walletTxn.create({
                 data: {
@@ -173,7 +173,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
                 data: { status: 'WRITTEN_OFF', note: 'অর্ডার বাতিল — বাকি বাতিল', updatedAt: now },
               })
             }
-            await tx.user.update({ where: { id: order.customerId }, data: { dueBalance: { decrement: order.total } } })
+            await tx.user.update({ where: { id: order.customerId }, data: { dueBalance: { decrement: Number(order.total) } } })
           })
         }
       }
@@ -228,7 +228,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
               })
               await tx.walletAccount.update({
                 where: { id: referrerWallet.id },
-                data: { balance: { increment: ref.bonusAmount }, totalEarned: { increment: ref.bonusAmount }, updatedAt: now },
+                data: { balance: { increment: Number(ref.bonusAmount) }, totalEarned: { increment: Number(ref.bonusAmount) }, updatedAt: now },
               })
             }
             // রেফারড (নতুন ইউজার) বোনাস — দ্বিতীয়ার্থ
@@ -251,7 +251,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
               })
               await tx.walletAccount.update({
                 where: { id: referredWallet.id },
-                data: { balance: { increment: ref.bonusAmount }, totalEarned: { increment: ref.bonusAmount }, updatedAt: now },
+                data: { balance: { increment: Number(ref.bonusAmount) }, totalEarned: { increment: Number(ref.bonusAmount) }, updatedAt: now },
               })
             }
           })
