@@ -1,0 +1,106 @@
+/**
+ * রিজকো — Pull বিল্ডার (সার্ভার)
+ *
+ * কার্সর-ভিত্তিক ইনক্রিমেন্টাল পুল:
+ *   ক্লায়েন্ট `since` (আগের পুলের serverTime) পাঠায় → প্রতি টেবিলে
+ *   cursorField >= since রো স্কোপ-সহ ফেরত। `>=` ব্যবহার করে একই ms-এ লেখা
+ *   রো মিস হওয়ার ঝুঁকি বন্ধ; ডুপ্লিকেট রো ক্লায়েন্ট LWW-মার্জে নিরীক্ষিত।
+ *
+ * স্কোপ (registry.pullAccess):
+ *   মালিকানা টেবিল → শুধু নিজের রো; স্টাফ র‍্যাঙ্ক ≥ bypass → আনস্কোপড।
+ */
+import { prisma } from '@/lib/prisma'
+import { REGISTRY, pullAccess, type TableRule, type OwnerVia } from './registry'
+import type { SyncPullTableResult } from './types'
+
+export interface PullUser {
+  id: string
+  role: string
+  rank: number
+}
+
+type Delegate = {
+  findMany: (args: unknown) => Promise<Record<string, unknown>[]>
+}
+
+function delegateFor(rule: TableRule): Delegate {
+  const d = (prisma as unknown as Record<string, Delegate>)[rule.model]
+  if (!d) throw new Error(`pull: model "${rule.model}" missing`)
+  return d
+}
+
+/** রো-এর cursorField সাইজ সীমা রাখতে select তৈরি */
+function selectFor(rule: TableRule): Record<string, true> | undefined {
+  // undefined = সব scalar; null = টেবিলই পুলযোগ্য নয় (pullAccess আগে ব্লক করে)
+  if (rule.pullFields === undefined || rule.pullFields === null) return undefined
+  const sel: Record<string, true> = { id: true, [rule.cursorField]: true }
+  for (const f of rule.pullFields) sel[f] = true
+  for (const f of rule.ownerFields ?? []) sel[f] = true
+  return sel
+}
+
+function scopeWhere(rule: TableRule, user: PullUser, scoped: boolean): Record<string, unknown> {
+  if (!scoped) return {}
+  const ors: Record<string, unknown>[] = []
+  for (const f of rule.ownerFields ?? []) ors.push({ [f]: user.id })
+  for (const v of rule.ownerVia ?? []) {
+    // to-many relation → `{ logs: { some: { userId } } }`; to-one → `{ order: { customerId } }`
+    ors.push(v.many ? { [v.relation]: { some: { [v.field]: user.id } } } : { [v.relation]: { [v.field]: user.id } })
+  }
+  if (ors.length === 0) return { id: '___no_access___' } // ডিফেন্সিভ — কিছুই না ফেরত
+  return ors.length === 1 ? ors[0]! : { OR: ors }
+}
+
+export interface PullResult {
+  serverTime: Date
+  tables: Record<string, SyncPullTableResult>
+}
+
+export async function buildPull(
+  user: PullUser,
+  since: Date | null,
+  wantedTables: string[] | null,
+  clientLimit: number | null,
+): Promise<PullResult> {
+  const serverTime = new Date()
+  const hardCap = 500
+  const out: Record<string, SyncPullTableResult> = {}
+
+  for (const [key, rule] of Object.entries(REGISTRY)) {
+    if (wantedTables && !wantedTables.includes(key)) continue
+    const access = pullAccess(rule, user.rank)
+    if (!access.allowed) continue
+
+    const delegate = delegateFor(rule)
+    const where: Record<string, unknown> = { ...scopeWhere(rule, user, access.scoped), ...rule.pullWhere }
+    if (since) where[rule.cursorField] = { gte: since }
+
+    const take = Math.min(rule.pullLimit ?? hardCap, hardCap)
+    const args = {
+      where,
+      ...(selectFor(rule) ? { select: selectFor(rule) } : {}),
+      orderBy: { [rule.cursorField]: 'asc' as const },
+      take: Math.max(1, Math.min(clientLimit ?? take, take)),
+    }
+    // hasMore জানতে take+1 — ছোট টেবিলেও কাজ করে
+    let rows = await delegate.findMany({ ...args, take: args.take + 1 })
+    const hasMore = rows.length > args.take
+    rows = rows.slice(0, args.take)
+
+    // রোল-সংবেদনশীল ফিল্ড বাদ (যেমন rider-এর জন্য deliveryOtp নয়)
+    if (rule.hiddenForRoles && rule.hiddenForRoles.roles.includes(user.role as never)) {
+      rows = rows.map((r) => {
+        const copy = { ...r }
+        for (const f of rule.hiddenForRoles!.fields) delete copy[f]
+        return copy
+      })
+    }
+
+    out[key] = { rows, hasMore }
+  }
+
+  return { serverTime, tables: out }
+}
+
+/** pullWhere-এর জন্য OwnerVia টাইপ রি-এক্সপোর্ট (registry থেকে) */
+export type { OwnerVia }

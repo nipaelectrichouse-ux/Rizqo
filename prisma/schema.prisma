@@ -1,0 +1,911 @@
+// ============================================================================
+// রিজকো (Rizqo) — Multi-Category Offline-First Commerce + GPS Tracking + Growth ERP
+// Phase 1 — Database Foundation
+//
+// নিয়ম যা এই schema-তে কঠোরভাবে মানা হয়েছে:
+//   1. Syncable মডেলের `updatedAt` ম্যানুয়ালি নিয়ন্ত্রিত — @updatedAt ব্যবহার
+//      করা হয়নি। LWW (Last-Write-Wins) সিঙ্কে ডিভাইসের টাইমস্ট্যাম্পই সত্য।
+//      (তৈরির সময় সুবিধার জন্য @default(now()) আছে, আপডেট সবসময় অ্যাপ-লেয়ার
+//      থেকে স্পষ্টভাবে সেট হবে।)
+//   2. LedgerMovement immutable — কখনো update হয় না, তাই updatedAt নেই।
+//   3. Order ও WalletTxn-এ idempotencyKey @unique — অফলাইন অর্ডার রিট্রাই-সেফ।
+//   4. DemandSignal-এ keyword+categoryId ইচ্ছাকৃতভাবে unique নয় (একই কীওয়ার্ডের
+//      একাধিক সিগন্যাল একত্রিত হয় app-লেয়ারে)।
+//   5. relationMode = "prisma" — TiDB Cloud-এ ডাটাবেস-লেভেল FOREIGN KEY ছাড়াই
+//      রেফারেন্স ইন্টিগ্রিটি (migrate নিরাপদ; cascade ইমিউলেট হয় ক্লায়েন্টে)।
+//      তাই প্রতিটি relation ফিল্ডে স্পষ্ট @@index রাখা হয়েছে।
+//   6. সব id cuid() — অফলাইন ডিভাইস নিজে থেকেই কনফ্লিক্ট-মুক্ত id বানাতে পারে।
+// ============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider     = "mysql"
+  relationMode = "prisma"
+}
+
+// ----------------------------------------------------------------------------
+// ENUM সমূহ
+// ----------------------------------------------------------------------------
+
+/// RBAC রোল (§৭)
+enum Role {
+  super_admin
+  admin
+  manager
+  staff_sales
+  staff_warehouse
+  rider
+  customer
+}
+
+/// লগইন প্রোভাইডার — OTP নেই, ভবিষ্যতে FB/Google (§৩.১)
+enum AuthProvider {
+  phone_password
+  facebook
+  google
+}
+
+enum PushPlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+/// স্টক মোড (§৫.৪): TRACKED = append-only ledger, UNLIMITED = rate-book,
+/// DEMAND_ONLY = ডিমান্ড কিউ
+enum StockMode {
+  TRACKED
+  UNLIMITED
+  DEMAND_ONLY
+}
+
+/// ডেলিভারি গ্রুপ — split cart ও চার্জ হিসাবে ব্যবহৃত
+enum DeliveryGroup {
+  REGULAR
+  HEAVY
+  FRAGILE
+  FOOD
+}
+
+/// পেমেন্ট: COD ডিফল্ট, বাকি (credit limit), ওয়ালেট (§৪.১)
+enum PaymentMethod {
+  COD
+  DUE
+  WALLET
+}
+
+/// অর্ডার স্টেট মেশিন — OrderTimeline এই ট্রানজিশনগুলো লগ করে
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PACKING
+  READY
+  ASSIGNED
+  PICKED_UP
+  ON_THE_WAY
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+/// স্টক লেজারের মুভমেন্ট টাইপ (append-only)
+enum LedgerType {
+  STOCK_IN
+  PURCHASE
+  SALE
+  RETURN
+  DAMAGE
+  TRANSFER_IN
+  TRANSFER_OUT
+  STOCK_COUNT
+  ADJUSTMENT
+}
+
+enum WalletTxnType {
+  WELCOME_GIFT
+  REFERRAL_BONUS
+  SAVINGS_REWARD
+  ORDER_PAYMENT
+  REFUND
+  ADJUSTMENT
+}
+
+/// PENDING = লক (DELIVERED হলে আনলক), AVAILABLE = খরচযোগ্য
+enum WalletTxnStatus {
+  PENDING
+  AVAILABLE
+  SPENT
+  REVERSED
+}
+
+enum ReferralStatus {
+  PENDING
+  UNLOCKED
+  REJECTED
+}
+
+/// রেফারেল anti-fraud (§৫.৯)
+enum FraudFlag {
+  NONE
+  SUSPECTED
+  CONFIRMED
+}
+
+enum DueStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  WRITTEN_OFF
+}
+
+enum DemandSignalStatus {
+  OPEN
+  SOURCING
+  FULFILLED
+  CLOSED
+}
+
+/// Intent Scorer-এর ইভেন্ট টাইপ (§৫.৬) — শুধু নিজের অ্যাপ/অনুমোদিত চ্যানেল
+enum IntentEventType {
+  SEARCH
+  VIEW
+  ADD_TO_CART
+  REMOVE_FROM_CART
+  PURCHASE
+  REORDER
+  SHARE
+  PRICE_WATCH
+}
+
+enum NotificationStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+/// GPS ট্র্যাকিংয়ের উৎস (§৫.২)
+enum TrackingSource {
+  RIDER_APP
+  CUSTOMER_APP
+  ADMIN
+}
+
+// ----------------------------------------------------------------------------
+// ১. User — সব রোলের জন্য একক মডেল (role দিয়ে RBAC)
+// ----------------------------------------------------------------------------
+model User {
+  id               String    @id @default(cuid())
+  name             String?
+  phone            String    @unique
+  isVerified       Boolean   @default(false)
+  verifiedAt       DateTime?
+  isActive         Boolean   @default(true)
+  role             Role      @default(customer)
+
+  // রেফারেল (§৫.৯)
+  referralCode     String    @unique
+  referredByUserId String?
+  referredBy       User?     @relation("UserReferrals", fields: [referredByUserId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  referrals        User[]    @relation("UserReferrals")
+
+  // জোন + ক্রেডিট (বাকি খাতা)
+  zoneId           String?
+  zone             Zone?     @relation(fields: [zoneId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  creditLimit      Decimal   @default(0) @db.Decimal(12, 2)
+  dueBalance       Decimal   @default(0) @db.Decimal(12, 2)
+
+  // সাশ্রয় প্রোফাইল (§৪.১ — "মোট সাশ্রয়" দ্রুত দেখানোর জন্য denormalized)
+  totalSaved       Decimal   @default(0) @db.Decimal(12, 2)
+  savingsStreak    Int       @default(0)
+
+  // লগইন সুরক্ষা (§৩.৪): ৫ বার ভুল → ১০ মিনিট লক
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+
+  isBlocked        Boolean   @default(false)
+  blockedReason    String?
+  lastLoginAt      DateTime?
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) // manual — sync/LWW
+
+  // back-relations
+  authIdentities    AuthIdentity[]
+  deviceSessions    DeviceSession[]
+  deviceTokens      DeviceToken[]
+  securityQuestions SecurityQuestion[]
+  locations         CustomerLocation[] @relation("CustomerLocations")
+  customerOrders    Order[]            @relation("CustomerOrders")
+  riderOrders       Order[]            @relation("RiderOrders")
+  orderTimelines    OrderTimeline[]
+  trackingLogs      TrackingLog[]
+  ledgerMovements   LedgerMovement[]
+  walletAccount     WalletAccount?
+  intentEvents      IntentEvent[]
+  referralsGiven    Referral[]         @relation("Referrer")
+  referralsReceived Referral[]         @relation("ReferredUser")
+  auditLogs         AuditLog[]
+  dueLedgers        DueLedger[]
+  notificationLogs  NotificationLog[]
+  priceWatches      PriceWatch[]
+  savingsLogs       SavingsLog[]
+
+  @@index([referredByUserId])
+  @@index([zoneId])
+  @@index([role, isActive])
+}
+
+// ----------------------------------------------------------------------------
+// ২. AuthIdentity — প্রোভাইডার-ভিত্তিক লগইন, ভবিষ্যতে FB/Google-ready (§৩.২)
+// ----------------------------------------------------------------------------
+model AuthIdentity {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  provider   AuthProvider @default(phone_password)
+  identifier String       // ফোন: "01712345678" | ভবিষ্যতে: "fb_123456"
+  secretHash String?      // bcrypt(password) — social-only হলে null
+  isVerified Boolean      @default(false)
+  verifiedAt DateTime?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @default(now()) // manual — sync/LWW
+
+  @@unique([provider, identifier])
+  @@index([userId])
+}
+
+// ----------------------------------------------------------------------------
+// ৩. DeviceSession — ডিভাইস ট্রাস্ট ৩০ দিন (§৩.৭)
+// ----------------------------------------------------------------------------
+model DeviceSession {
+  id           String       @id @default(cuid())
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  deviceId     String
+  deviceName   String?
+  platform     PushPlatform @default(ANDROID)
+  token        String       @unique
+  lastActiveAt DateTime     @default(now())
+  expiresAt    DateTime
+  isRevoked    Boolean      @default(false)
+  revokedAt    DateTime?
+  createdAt    DateTime     @default(now())
+
+  @@unique([userId, deviceId])
+  @@index([userId])
+}
+
+// ----------------------------------------------------------------------------
+// ৪. DeviceToken — FCM পুশ টোকেন (§৫.১০)
+// ----------------------------------------------------------------------------
+model DeviceToken {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  deviceId   String?
+  fcmToken   String       @unique
+  platform   PushPlatform @default(ANDROID)
+  appVersion String?
+  isActive   Boolean      @default(true)
+  lastSeenAt DateTime     @default(now())
+  createdAt  DateTime     @default(now())
+
+  @@index([userId, isActive])
+}
+
+// ----------------------------------------------------------------------------
+// ৫. SecurityQuestion — OTP-বিহীন পাসওয়ার্ড রিসেট (ঐচ্ছিক ২টি প্রশ্ন) (§৩.৫)
+// ----------------------------------------------------------------------------
+model SecurityQuestion {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  question   String
+  answerHash String   // bcrypt
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ----------------------------------------------------------------------------
+// ৬. Zone — ডেলিভারি চার্জ ও ফ্রি-ডেলিভারি থ্রেশহোল্ড
+// ----------------------------------------------------------------------------
+model Zone {
+  id                    String   @id @default(cuid())
+  name                  String
+  upazila               String?
+  district              String?
+  deliveryCharge        Decimal  @default(0) @db.Decimal(10, 2)
+  minOrder              Decimal  @default(0) @db.Decimal(10, 2)
+  freeDeliveryThreshold Decimal  @default(0) @db.Decimal(10, 2)
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @default(now()) // manual — sync/LWW
+
+  users  User[]
+  orders Order[]
+
+  @@index([isActive])
+}
+
+// ----------------------------------------------------------------------------
+// ৭. Category — Multi-Category Catalog (§৫.৩): attributeSchemaJson দিয়ে
+//    ডায়নামিক ভ্যারিয়েন্ট/ফিল্টার ফর্ম রেন্ডার হয়
+// ----------------------------------------------------------------------------
+model Category {
+  id                  String        @id @default(cuid())
+  name                String
+  nameBn              String?
+  slug                String        @unique
+  parentId            String?
+  parent              Category?     @relation("CategoryTree", fields: [parentId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  children            Category[]    @relation("CategoryTree")
+  deliveryGroup       DeliveryGroup @default(REGULAR)
+  attributeSchemaJson Json?         // ভ্যারিয়েন্ট অ্যাট্রিবিউট স্কিমা
+  iconUrl             String?
+  sortOrder           Int           @default(0)
+  isActive            Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @default(now()) // manual — sync/LWW
+
+  products      Product[]
+  demandSignals DemandSignal[]
+
+  @@index([parentId])
+}
+
+// ----------------------------------------------------------------------------
+// ৮. Product — পাইকারি + বাজার দাম + সাশ্রয় অটো হিসাব (§৪.২)
+//    floor/ceiling = Auto Price System-এর সীমা (§৫.৫)
+// ----------------------------------------------------------------------------
+model Product {
+  id               String    @id @default(cuid())
+  title            String
+  titleBn          String?
+  slug             String    @unique
+  categoryId       String
+  category         Category  @relation(fields: [categoryId], references: [id], onUpdate: Cascade, onDelete: Restrict)
+  stockMode        StockMode @default(TRACKED)
+
+  basePrice    Decimal @default(0) @db.Decimal(10, 2) // পাইকারি বেস দাম
+  floorPrice   Decimal?            @db.Decimal(10, 2) // অটো-দামের নিচের সীমা
+  ceilingPrice Decimal?            @db.Decimal(10, 2) // অটো-দামের উপরের সীমা
+  retailPrice  Decimal @default(0) @db.Decimal(10, 2) // বাজার দাম (সাশ্রয় হিসাবের রেফারেন্স)
+  currentPrice Decimal @default(0) @db.Decimal(10, 2) // আজকের প্রযোজ্য দাম (rule-based ক্রন সেট করে)
+  priceRuleJson Json?                             // auto-price রুল কনফিগ
+
+  imagesJson  Json?
+  description String? @db.Text
+  trustBadges Json?   // ["১০০% অরিজিনাল", "৭ দিনে রিটার্ন"]
+
+  pairedProductIds Json? // Smart Pairing (§৫.৮)
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) // manual — sync/LWW
+
+  // back-relations
+  variants        ProductVariant[]
+  orderItems      OrderItem[]
+  priceHistory    PriceHistory[]
+  rateBookEntries RateBookEntry[]
+  priceWatches    PriceWatch[]
+  demandSignals   DemandSignal[]
+  ledgerMovements LedgerMovement[]
+
+  @@index([categoryId, isActive])
+}
+
+// ----------------------------------------------------------------------------
+// ৯. ProductVariant — ডায়নামিক ভ্যারিয়েন্ট (unitName/unitCapacity)
+// ----------------------------------------------------------------------------
+model ProductVariant {
+  id                String   @id @default(cuid())
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  sku               String   @unique
+  unitName          String   // বস্তা, কার্টন, পিস, রোল...
+  unitCapacity      Decimal? @db.Decimal(10, 2) // যেমন: ১০০ পিস/বস্তা
+  attributesJson    Json?
+  price             Decimal  @default(0) @db.Decimal(10, 2)
+  stockQty          Int      @default(0)
+  lowStockThreshold Int      @default(5)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @default(now()) // manual — sync/LWW
+
+  orderItems      OrderItem[]
+  ledgerMovements LedgerMovement[]
+
+  @@index([productId, isActive])
+}
+
+// ----------------------------------------------------------------------------
+// ১০. PriceHistory — append-only দামের ইতিহাস ("কমেছে" হাইলাইটের উৎস)
+// ----------------------------------------------------------------------------
+model PriceHistory {
+  id            String   @id @default(cuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  previousPrice Decimal? @db.Decimal(10, 2)
+  price         Decimal  @db.Decimal(10, 2)
+  reason        String?  // RULE_WEEKEND | MANUAL | RESTOCK | FESTIVAL...
+  changedAt     DateTime @default(now())
+
+  @@index([productId, changedAt])
+}
+
+// ----------------------------------------------------------------------------
+// ১১. CustomerLocation — Exact GPS Pin + অ্যাকুরেসি ব্যাজ + ল্যান্ডমার্ক (§৫.২)
+// ----------------------------------------------------------------------------
+model CustomerLocation {
+  id            String   @id @default(cuid())
+  customerId    String
+  customer      User     @relation("CustomerLocations", fields: [customerId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  label         String   // বাড়ি, দোকান...
+  receiverName  String?
+  receiverPhone String?
+  address       String?  @db.Text
+  lat           Float
+  lng           Float
+  accuracy      Float?   // মিটার — অ্যাকুরেসি ব্যাজের জন্য
+  landmarkNote  String?
+  isVerified    Boolean  @default(false) // রাইডার যাচাইয়ের পরে true
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) // manual — sync/LWW
+
+  orders Order[]
+
+  @@index([customerId])
+}
+
+// ----------------------------------------------------------------------------
+// ১২. Order — idempotencyKey unique (অফলাইন রিট্রাই-সেফ), OTP যাচাই
+// ----------------------------------------------------------------------------
+model Order {
+  id             String        @id @default(cuid())
+  orderNo        String        @unique // RZQ-YYMMDD-XXXX
+  customerId     String
+  customer       User          @relation("CustomerOrders", fields: [customerId], references: [id], onUpdate: Cascade, onDelete: Restrict)
+  locationId     String?
+  location       CustomerLocation? @relation(fields: [locationId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  zoneId         String?
+  zone           Zone?         @relation(fields: [zoneId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+
+  status        OrderStatus   @default(PENDING)
+  deliveryGroup DeliveryGroup @default(REGULAR)
+
+  subtotal       Decimal @default(0) @db.Decimal(12, 2)
+  deliveryCharge Decimal @default(0) @db.Decimal(10, 2)
+  total          Decimal @default(0) @db.Decimal(12, 2)
+  savingsAmount  Decimal @default(0) @db.Decimal(12, 2) // এই অর্ডারে কাস্টমারের মোট সাশ্রয়
+
+  paymentMethod    PaymentMethod @default(COD)
+  idempotencyKey   String        @unique
+  createdOfflineAt DateTime? // ডিভাইসে অফলাইনে তৈরি হলে সেই সময়
+  syncedAt         DateTime?
+
+  riderId String?
+  rider   User?   @relation("RiderOrders", fields: [riderId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  notes   String? @db.Text
+
+  deliveryOtp   String?   // ৬ ডিজিট — ডেলিভারি প্রুফ
+  otpVerifiedAt DateTime?
+  deliveredAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) // manual — sync/LWW
+
+  // back-relations
+  items             OrderItem[]
+  timeline          OrderTimeline[]
+  trackingLogs      TrackingLog[]
+  walletTxns        WalletTxn[]
+  dueEntries        DueLedger[]
+  unlockedReferrals Referral[]      @relation("ReferralUnlockOrder")
+  savingsLogs       SavingsLog[]
+
+  @@index([customerId, createdAt])
+  @@index([riderId, status])
+  @@index([status, createdAt])
+  @@index([locationId])
+  @@index([zoneId])
+}
+
+// ----------------------------------------------------------------------------
+// ১৩. OrderItem — দামের snapshot রাখে (অফলাইন-ফার্স্ট সেফটি + সাশ্রয় হিসাব)
+// ----------------------------------------------------------------------------
+model OrderItem {
+  id                  String          @id @default(cuid())
+  orderId             String
+  order               Order           @relation(fields: [orderId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  productId           String
+  product             Product         @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: Restrict)
+  variantId           String?
+  variant             ProductVariant? @relation(fields: [variantId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+
+  productNameSnapshot String?
+  quantity            Int     @default(1)
+  unitName            String
+  unitPrice           Decimal @db.Decimal(10, 2)
+  lineTotal           Decimal @db.Decimal(12, 2)
+
+  retailPriceSnapshot Decimal?            @db.Decimal(10, 2) // বাজার দাম সেই মুহূর্তে
+  savingsAmount       Decimal @default(0) @db.Decimal(10, 2) // (retail - unit) × qty
+
+  returnedQty          Int   @default(0)
+  rateBookSnapshotJson Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+// ----------------------------------------------------------------------------
+// ১৪. OrderTimeline — append-only স্টেট ট্রানজিশন লগ
+// ----------------------------------------------------------------------------
+model OrderTimeline {
+  id         String       @id @default(cuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  actorRole  Role?
+  note       String?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+  @@index([actorId])
+}
+
+// ----------------------------------------------------------------------------
+// ১৫. TrackingLog — GPS ব্রেডক্রাম্ব (রাইডার লাইভ + অফলাইন ব্যাচ আপলোড)
+// ----------------------------------------------------------------------------
+model TrackingLog {
+  id         String         @id @default(cuid())
+  actorId    String?
+  actor      User?          @relation(fields: [actorId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  orderId    String?
+  order      Order?         @relation(fields: [orderId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  lat        Float
+  lng        Float
+  accuracy   Float? // মিটার
+  speed      Float? // m/s
+  source     TrackingSource @default(RIDER_APP)
+  recordedAt DateTime       @default(now()) // ডিভাইসে রেকর্ড হওয়ার সময়
+
+  @@index([orderId, recordedAt])
+  @@index([actorId, recordedAt])
+}
+
+// ----------------------------------------------------------------------------
+// ১৬. LedgerMovement — স্টক লেজার (append-only, immutable — কখনো এডিট/ডিলিট নয়)
+// ----------------------------------------------------------------------------
+model LedgerMovement {
+  id            String          @id @default(cuid())
+  type          LedgerType
+  productId     String?
+  product       Product?        @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  variantId     String?
+  variant       ProductVariant? @relation(fields: [variantId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  quantity      Int
+  unitName      String?
+  unitCapacity  Decimal?        @db.Decimal(10, 2)
+  referenceType String?         // ORDER | TRANSFER | COUNT | MANUAL | DAMAGE
+  referenceId   String?
+  note          String?
+  actorId       String?
+  actor         User?           @relation(fields: [actorId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  createdAt     DateTime        @default(now())
+
+  @@index([productId, createdAt])
+  @@index([variantId, createdAt])
+  @@index([referenceType, referenceId])
+  @@index([actorId])
+}
+
+// ----------------------------------------------------------------------------
+// ১৭. WalletAccount — Unified Wallet (§৫.৮)
+// ----------------------------------------------------------------------------
+model WalletAccount {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  balance        Decimal  @default(0) @db.Decimal(12, 2) // খরচযোগ্য
+  pendingBalance Decimal  @default(0) @db.Decimal(12, 2) // DELIVERED-অপেক্ষায় লক
+  totalEarned    Decimal  @default(0) @db.Decimal(12, 2)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) // manual — sync/LWW
+
+  txns WalletTxn[]
+}
+
+// ----------------------------------------------------------------------------
+// ১৮. WalletTxn — idempotencyKey unique, unlockAt = PENDING→AVAILABLE সময়
+// ----------------------------------------------------------------------------
+model WalletTxn {
+  id             String          @id @default(cuid())
+  accountId      String
+  account        WalletAccount   @relation(fields: [accountId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  type           WalletTxnType
+  status         WalletTxnStatus @default(PENDING)
+  amount         Decimal         @db.Decimal(12, 2)
+  orderId        String?
+  order          Order?          @relation(fields: [orderId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  referralId     String?
+  referral       Referral?       @relation(fields: [referralId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  idempotencyKey String          @unique
+  unlockAt       DateTime?
+  unlockedAt     DateTime?
+  note           String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @default(now()) // manual — sync/LWW
+
+  @@index([accountId, createdAt])
+  @@index([orderId])
+  @@index([referralId])
+}
+
+// ----------------------------------------------------------------------------
+// ১৯. IntentEvent — Intent Scorer-এর কাঁচামাল (time-decay + affinity) (§৫.৬)
+//     প্রাইভেসি সীমা: শুধু নিজের অ্যাপ/ওয়েব চ্যানেল থেকে (§৮)
+// ----------------------------------------------------------------------------
+model IntentEvent {
+  id         String          @id @default(cuid())
+  customerId String?
+  customer   User?           @relation(fields: [customerId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  type       IntentEventType
+  productId  String?
+  categoryId String?
+  query      String?         @db.Text // সার্চ কুয়েরি (বাংলা/ইংরেজি)
+  weight     Float           @default(1)
+  metaJson   Json?
+  createdAt  DateTime        @default(now())
+
+  @@index([customerId, createdAt])
+  @@index([type, createdAt])
+  @@index([productId])
+}
+
+// ----------------------------------------------------------------------------
+// ২০. DemandSignal — ডিমান্ড কিউ (§৫.৭) — keyword+categoryId ইচ্ছাকৃতভাবে
+//     unique নয়; একত্রীকরণ app-লেয়ারে
+// ----------------------------------------------------------------------------
+model DemandSignal {
+  id           String             @id @default(cuid())
+  keyword      String
+  keywordNorm  String             // lowercase/trim — ম্যাচিংয়ের জন্য
+  categoryId   String?
+  category     Category?          @relation(fields: [categoryId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  productId    String?
+  product      Product?           @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  requestCount Int                @default(1)
+  score        Float              @default(0)
+  lastSeenAt   DateTime           @default(now())
+  status       DemandSignalStatus @default(OPEN)
+
+  @@index([keywordNorm])
+  @@index([status, score])
+  @@index([categoryId])
+  @@index([productId])
+}
+
+// ----------------------------------------------------------------------------
+// ২১. Referral — double-sided ৳৫০, DELIVERED হলে UNLOCK + anti-fraud (§৫.৯)
+// ----------------------------------------------------------------------------
+model Referral {
+  id            String         @id @default(cuid())
+  referrerId    String
+  referrer      User           @relation("Referrer", fields: [referrerId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  referredId    String
+  referred      User           @relation("ReferredUser", fields: [referredId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  code          String
+  status        ReferralStatus @default(PENDING)
+  fraudFlag     FraudFlag      @default(NONE)
+  fraudNote     String?
+  unlockOrderId String?
+  unlockOrder   Order?         @relation("ReferralUnlockOrder", fields: [unlockOrderId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  bonusAmount   Decimal        @default(50) @db.Decimal(10, 2)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) // manual — sync/LWW
+
+  walletTxns WalletTxn[]
+
+  @@unique([referrerId, referredId])
+  @@index([code])
+  @@index([status, fraudFlag])
+  @@index([referredId])
+}
+
+// ----------------------------------------------------------------------------
+// ২২. AuditLog — append-only; মাস্কড ভিউ "দেখুন" এখানে লগ হয় (§৭)
+// ----------------------------------------------------------------------------
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  action     String   // PASSWORD_RESET | REVEAL_PHONE | ORDER_STATUS_CHANGE ...
+  entityType String?
+  entityId   String?
+  metaJson   Json?
+  ip         String?
+  deviceId   String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+}
+
+// ----------------------------------------------------------------------------
+// ২৩. DueLedger — বাকি খাতা (credit limit)
+// ----------------------------------------------------------------------------
+model DueLedger {
+  id         String    @id @default(cuid())
+  customerId String
+  customer   User      @relation(fields: [customerId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  orderId    String?
+  order      Order?    @relation(fields: [orderId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  amount     Decimal   @db.Decimal(12, 2)
+  paidAmount Decimal   @default(0) @db.Decimal(12, 2)
+  status     DueStatus @default(UNPAID)
+  dueDate    DateTime?
+  settledAt  DateTime?
+  note       String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) // manual — sync/LWW
+
+  @@index([customerId, status])
+  @@index([orderId])
+}
+
+// ----------------------------------------------------------------------------
+// ২৪. RateBookEntry — UNLIMITED স্টক মোডের রেট-বুক (রেট কপি → WhatsApp)
+// ----------------------------------------------------------------------------
+model RateBookEntry {
+  id            String   @id @default(cuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  gauge         String?  // যেমন: 1.5 sqmm
+  unit          String   // রোল, পিস, কেজি...
+  rate          Decimal  @db.Decimal(10, 2)
+  effectiveFrom DateTime @default(now())
+  isCurrent     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) // manual — sync/LWW
+
+  @@index([productId, isCurrent])
+}
+
+// ----------------------------------------------------------------------------
+// ২৫. Notification — Admin composer থেকে টার্গেটেড পুশ (§৫.১০)
+// ----------------------------------------------------------------------------
+model Notification {
+  id           String               @id @default(cuid())
+  title        String
+  body         String               @db.Text
+  imageUrl     String?
+  deepLink     String?
+  targetType   String?              // ALL | ZONE | SEGMENT | USER
+  targetFilter Json?                // { zoneIds: [], userIds: [], roles: [] }
+  status       NotificationStatus   @default(DRAFT)
+  priority     NotificationPriority @default(NORMAL)
+  sentAt       DateTime?
+  scheduledAt  DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @default(now()) // manual — sync/LWW
+
+  logs NotificationLog[]
+}
+
+// ----------------------------------------------------------------------------
+// ২৬. NotificationLog — delivery report (delivered/opened) (KPI: >95% / >15%)
+// ----------------------------------------------------------------------------
+model NotificationLog {
+  id             String       @id @default(cuid())
+  notificationId String
+  notification   Notification @relation(fields: [notificationId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  deviceToken    String?
+  deliveredAt    DateTime?
+  openedAt       DateTime?
+  status         String?      // SENT | DELIVERED | OPENED | FAILED
+  createdAt      DateTime     @default(now())
+
+  @@index([notificationId])
+  @@index([userId, createdAt])
+}
+
+// ----------------------------------------------------------------------------
+// ২৭. PriceWatch — "দাম কমলে জানান" (§৪.১)
+// ----------------------------------------------------------------------------
+model PriceWatch {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  productId    String
+  product      Product   @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  notifyOnDrop Boolean   @default(true)
+  targetPrice  Decimal?  @db.Decimal(10, 2)
+  notifiedAt   DateTime?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) // manual — sync/LWW
+
+  @@unique([userId, productId])
+  @@index([productId, isActive])
+}
+
+// ----------------------------------------------------------------------------
+// ২৮. SavingsLog — প্রতি অর্ডারে সাশ্রয়ের লগ (সাশ্রয় স্ট্রিক/মাইলস্টোনের উৎস)
+// ----------------------------------------------------------------------------
+model SavingsLog {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  orderId    String?
+  order      Order?   @relation(fields: [orderId], references: [id], onUpdate: Cascade, onDelete: SetNull)
+  amount     Decimal  @db.Decimal(12, 2)
+  percentage Float?   // বাজার দামের কত % সাশ্রয়
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([orderId])
+}
+
+// ----------------------------------------------------------------------------
+// ২৯. Offer — ঈদ/রমজান/বিয়ে ক্যাম্পেইন
+// ----------------------------------------------------------------------------
+model Offer {
+  id             String    @id @default(cuid())
+  title          String
+  titleBn        String?
+  description    String?   @db.Text
+  type           String    // PERCENT | FLAT | FREE_DELIVERY | BUNDLE
+  value          Decimal?  @db.Decimal(10, 2)
+  conditionsJson Json?     // { minOrder, categoryIds, zoneIds, userSegment }
+  isActive       Boolean   @default(true)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) // manual — sync/LWW
+
+  @@index([isActive, endsAt])
+}
+
+// ----------------------------------------------------------------------------
+// ৩০. Banner — হোম স্ক্রিন ব্যানার
+// ----------------------------------------------------------------------------
+model Banner {
+  id        String    @id @default(cuid())
+  title     String
+  image     String
+  deepLink  String?
+  position  String    @default("HOME_TOP") // HOME_TOP | HOME_MID | CATEGORY
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now()) // manual — sync/LWW
+
+  @@index([position, isActive])
+}

@@ -1,0 +1,41 @@
+/**
+ * রিজকো — ID জেনারেশন (ক্লায়েন্ট + সার্ভার দুই জায়গায় চলে)
+ *
+ * অফলাইন-ফার্স্টের মূল চ্যালেঞ্জ: নেটওয়ার্ক ছাড়াই ডিভাইস নিজে কনফ্লিক্ট-মুক্ত
+ * আইডি বানাবে। crypto.randomUUID() সব আধুনিক ব্রাউজার + Node 19+ এ আছে।
+ * Schema-র @default(cuid()) শুধু সার্ভার-সাইড ইনসার্টে কাজে লাগে; ক্লায়েন্ট
+ * পুশ করার সময় নিজের আইডি পাঠায়।
+ */
+export function newId(): string {
+  const c = globalThis.crypto
+  if (c?.randomUUID) return c.randomUUID()
+  // ফলব্যাক (পুরনো ওয়েবভিউ): টাইমস্ট্যাম্প + র‍্যান্ডম
+  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+/** রেফারেল কোড — RZQ-XXXXXX (confusable অক্ষর বাদ: O/0, I/1/l) */
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export function newReferralCode(): string {
+  const c = globalThis.crypto
+  let out = ''
+  const bytes = new Uint8Array(6)
+  if (c?.getRandomValues) c.getRandomValues(bytes)
+  else for (let i = 0; i < 6; i++) bytes[i] = Math.floor(Math.random() * 256)
+  for (const b of bytes) out += CODE_ALPHABET[b % CODE_ALPHABET.length]
+  return `RZQ-${out}`
+}
+
+/** অর্ডার নম্বর — RZQ-YYMMDD-XXXX */
+export function newOrderNo(): string {
+  const d = new Date()
+  const y = String(d.getFullYear()).slice(2)
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const rand = Math.floor(Math.random() * 10000).toString().padStart(4, '0')
+  return `RZQ-${y}${m}${day}-${rand}`
+}
+
+/** আইডি ফরম্যাট যাচাই (uuid বা cuid বা id-প্রিফিক্সড) */
+export function isValidId(id: unknown): id is string {
+  return typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{5,40}$/.test(id)
+}

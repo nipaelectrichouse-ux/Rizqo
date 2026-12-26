@@ -1,0 +1,234 @@
+/**
+ * রিজকো — Sync ইঞ্জিন (ক্লায়েন্ট)
+ *
+ * চক্র: flushOutbox → pullChanges → স্টোর আপডেট
+ *   flush: আউটবক্স FIFO (createdAt) — ব্যাচে ২৫, applied/conflict/duplicate/
+ *          no_op হলে এন্ট্রি মুছে serverRow LWW-মার্জ; rejected হলে attempts++
+ *          (৮ বারের বেশি হলে স্থায়ীভাবে বাদ — dead letter)
+ *   pull:  since=কার্সর → টেবিলপ্রতি রো আসে → LWW মার্জ (লোকাল আন-পুশড নতুন
+ *          রো জেতে; সার্ভারের নতুন হলে সার্ভার জেতে)
+ *
+ * ট্রিগার: অ্যাপ লোড, 'online' ইভেন্ট, ৩০ সেকেন্ড ইন্টারভাল, enqueue-পরবর্তী
+ * ডিবাউন্স। গেস্ট (টোকেন নেই) হলে পুরো চক্র স্কিপ।
+ */
+import { getDb, getMeta, setMeta, getDeviceId, type SyncRow } from '@/lib/db'
+import { apiFetch, ApiError, OfflineError } from '@/lib/api-client'
+import type { SyncMutationResult, SyncPullResponse } from '@/lib/sync/types'
+
+const BATCH_SIZE = 25
+const MAX_ATTEMPTS = 8
+const PULL_INTERVAL_MS = 30_000
+const DEBOUNCE_MS = 1_500
+
+let running = false
+let started = false
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+// zustand স্টোর সার্কুলার ইমপোর্ট এড়াতে কলব্যাক-ভিত্তিক হুক
+type SyncNotifier = (patch: {
+  status?: 'idle' | 'syncing' | 'error' | 'offline'
+  lastSyncAt?: string
+  error?: string | null
+  pendingCount?: number
+}) => void
+
+let notify: SyncNotifier | null = null
+
+export function setSyncNotifier(fn: SyncNotifier | null): void {
+  notify = fn
+}
+
+async function rowTimestamp(row: SyncRow): Promise<number> {
+  const v =
+    (row.updatedAt as string | undefined) ??
+    (row.createdAt as string | undefined) ??
+    (row.recordedAt as string | undefined) ??
+    (row.changedAt as string | undefined) ??
+    (row.lastSeenAt as string | undefined)
+  const t = v ? Date.parse(v) : NaN
+  return Number.isNaN(t) ? 0 : t
+}
+
+// ─── Flush ───────────────────────────────────────────────────────────────────
+
+async function flushOutbox(): Promise<number> {
+  const db = getDb()
+  const deviceId = await getDeviceId()
+  let applied = 0
+
+  for (;;) {
+    const batch = await db.outbox
+      .orderBy('createdAt')
+      .filter((e) => e.attempts < MAX_ATTEMPTS)
+      .limit(BATCH_SIZE)
+      .toArray()
+    if (batch.length === 0) break
+
+    const res = await apiFetch<{ ok: true; results: SyncMutationResult[]; serverTime: string }>(
+      '/api/sync/push',
+      {
+        method: 'POST',
+        body: {
+          deviceId,
+          mutations: batch.map((e) => ({
+            id: e.id,
+            table: e.table,
+            op: e.op,
+            rowId: e.rowId,
+            row: e.row,
+            updatedAt: e.updatedAt,
+          })),
+        },
+      },
+    )
+
+    const byId = new Map(res.results.map((r) => [r.id, r]))
+    const toRemove: string[] = []
+    const failed: { key: string; changes: Partial<typeof batch[number]> }[] = []
+
+    for (const entry of batch) {
+      const r = byId.get(entry.id)
+      if (!r) {
+        failed.push({ key: entry.id, changes: { attempts: entry.attempts + 1, lastError: 'রেসপন্সে রেজাল্ট নেই' } })
+        continue
+      }
+      if (r.status === 'rejected') {
+        failed.push({ key: entry.id, changes: { attempts: entry.attempts + 1, lastError: r.message } })
+        continue
+      }
+      // applied / duplicate / no_op / conflict → সার্ভারের সিদ্ধান্তই চূড়ান্ত
+      toRemove.push(entry.id)
+      if (r.serverRow && typeof r.serverRow === 'object') {
+        const rowId = String((r.serverRow as Record<string, unknown>).id ?? entry.rowId)
+        await mergeServerRow(rowId, entry.table, r.serverRow as SyncRow)
+      }
+      applied += 1
+    }
+
+    if (toRemove.length) await db.outbox.bulkDelete(toRemove)
+    if (failed.length) {
+      await db.outbox.bulkPut(
+        batch
+          .filter((e) => failed.some((f) => f.key === e.id))
+          .map((e) => {
+            const f = failed.find((x) => x.key === e.id)!
+            return { ...e, ...f.changes }
+          }),
+      )
+    }
+
+    notify?.({ pendingCount: await db.outbox.count() })
+
+    // ব্যাচে কিছু ফেল করলে লুপ চালিয়ে গেলে ওগুলো আবার হাজির হবে — থামুন
+    if (failed.length) break
+  }
+
+  return applied
+}
+
+/** সার্ভার রো → Dexie (conflict/duplicate/pull — সবখানে এই মার্জ) */
+async function mergeServerRow(rowId: string, table: string, row: SyncRow): Promise<void> {
+  const db = getDb()
+  const t = db.table(table)
+  const existing = (await t.get(rowId)) as SyncRow | undefined
+  if (!existing) {
+    await t.put(row)
+    return
+  }
+  const [exT, newT] = await Promise.all([rowTimestamp(existing), rowTimestamp(row)])
+  if (newT >= exT) await t.put(row)
+}
+
+// ─── Pull ────────────────────────────────────────────────────────────────────
+
+async function pullChanges(): Promise<void> {
+  const db = getDb()
+  const since = await getMeta<string>('last_pull_cursor')
+
+  const res = await apiFetch<SyncPullResponse>('/api/sync/pull', {
+    method: 'POST',
+    body: since ? { since } : {},
+  })
+
+  for (const [table, { rows }] of Object.entries(res.tables)) {
+    if (!rows.length) continue
+    const t = db.table(table)
+    const keys = rows.map((r) => String((r as SyncRow).id))
+    const existing = (await t.bulkGet(keys)) as (SyncRow | undefined)[]
+    const toPut: SyncRow[] = []
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i] as SyncRow
+      const ex = existing[i]
+      if (!ex) {
+        toPut.push(row)
+        continue
+      }
+      // LWW: লোকাল রো আন-পুশড নতুন হলে (আউটবক্সে আছে) ওভাররাইট নয়
+      const [exT, newT] = [await rowTimestamp(ex), await rowTimestamp(row)]
+      if (newT >= exT) toPut.push(row)
+    }
+    if (toPut.length) await t.bulkPut(toPut)
+  }
+
+  await setMeta('last_pull_cursor', res.cursor)
+}
+
+// ─── মূল চক্র ────────────────────────────────────────────────────────────────
+
+export async function runSync(): Promise<'done' | 'skipped' | 'offline' | 'auth' | 'failed'> {
+  if (running) return 'skipped'
+  running = true
+  try {
+    const token = await getMeta<string>('session_token')
+    if (!token) return 'skipped' // গেস্ট — সিঙ্ক নয়
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      notify?.({ status: 'offline', error: null })
+      return 'offline'
+    }
+
+    notify?.({ status: 'syncing', error: null })
+    try {
+      await flushOutbox()
+      await pullChanges()
+      const last = new Date().toISOString()
+      const db = getDb()
+      notify?.({ status: 'idle', lastSyncAt: last, error: null, pendingCount: await db.outbox.count() })
+      return 'done'
+    } catch (e) {
+      if (e instanceof OfflineError) {
+        notify?.({ status: 'offline', error: e.message })
+        return 'offline'
+      }
+      if (e instanceof ApiError && e.status === 401) {
+        // সেশন শেষ — auth স্টোর শুনবে
+        notify?.({ status: 'error', error: 'সেশন শেষ — আবার লগইন করুন' })
+        return 'auth'
+      }
+      notify?.({ status: 'error', error: e instanceof Error ? e.message : 'সিঙ্ক ব্যর্থ' })
+      return 'failed'
+    }
+  } finally {
+    running = false
+  }
+}
+
+/** enqueue-পরবর্তী ডিবাউন্সড সিঙ্ক */
+export function scheduleSync(delayMs = DEBOUNCE_MS): void {
+  if (typeof window === 'undefined') return
+  if (debounceTimer) clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(() => {
+    debounceTimer = null
+    void runSync()
+  }, delayMs)
+}
+
+/** অ্যাপ লাইফটাইমে একবার — online/interval লিসেনার */
+export function startSyncLoop(): void {
+  if (started || typeof window === 'undefined') return
+  started = true
+  window.addEventListener('online', () => void runSync())
+  window.addEventListener('offline', () => notify?.({ status: 'offline' }))
+  window.setInterval(() => void runSync(), PULL_INTERVAL_MS)
+  void runSync()
+}
