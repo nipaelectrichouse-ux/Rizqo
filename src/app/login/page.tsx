@@ -1,0 +1,113 @@
+'use client'
+
+/**
+ * রিজকো — লগইন/রেজিস্ট্রেশন (OTP নেই — ফোন + পাসওয়ার্ড §৩)
+ * ?ref=RZQ-XXXXXX — রেফারেল কোডসহ ডিপ-লিংক (§৫.৯)
+ */
+import { Suspense, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useAuthStore } from '@/stores/auth'
+import { useRouter, useSearchParams } from 'next/navigation'
+
+const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100'
+const btnCls = 'w-full rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-50'
+
+function LoginInner() {
+  const router = useRouter()
+  const { status, error, busy, init, login, register } = useAuthStore()
+  const params = useSearchParams()
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [f, setF] = useState({ name: '', phone: '', password: '', referralCode: '' })
+
+  useEffect(() => {
+    void init()
+    const ref = params.get('ref')
+    if (ref) {
+      const t = setTimeout(() => {
+        setMode('register')
+        setF((p) => ({ ...p, referralCode: ref }))
+      }, 0)
+      return () => clearTimeout(t)
+    }
+  }, [init, params])
+
+  // লগইন থাকলে অ্যাপে
+  useEffect(() => {
+    if (status === 'authenticated') router.push('/')
+  }, [status, router])
+
+  if (status === 'loading' || status === 'authenticated') {
+    return <main className="flex flex-1 items-center justify-center p-8"><p className="animate-pulse text-neutral-500">রিজকো লোড হচ্ছে…</p></main>
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-4">
+      <div className="mb-6 text-center">
+        <h1 className="text-3xl font-bold text-teal-700">রিজকো</h1>
+        <p className="text-sm text-neutral-500">রিযকের ভাণ্ডার, সবকিছু কম দামে</p>
+      </div>
+
+      <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex rounded-lg bg-neutral-100 p-1">
+          {(['login', 'register'] as const).map((m) => (
+            <button key={m} onClick={() => setMode(m)} className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium ${mode === m ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>
+              {m === 'login' ? 'লগইন' : 'নতুন অ্যাকাউন্ট'}
+            </button>
+          ))}
+        </div>
+
+        {error && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
+        <div className="space-y-3">
+          {mode === 'register' && (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-600">নাম</label>
+              <input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="আপনার নাম" />
+            </div>
+          )}
+          <div>
+            <label className="mb-1 block text-xs font-medium text-neutral-600">ফোন নম্বর</label>
+            <input className={inputCls} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="01712345678" inputMode="numeric" />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-neutral-600">পাসওয়ার্ড</label>
+            <input type="password" className={inputCls} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} placeholder="৮+ অক্ষর" />
+          </div>
+          {mode === 'register' && (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-600">রেফারেল কোড (ঐচ্ছিক — বন্ধুর কোড দিলে দুজনেই ৳৫০ পাবেন)</label>
+              <input className={inputCls} value={f.referralCode} onChange={(e) => setF({ ...f, referralCode: e.target.value.toUpperCase() })} placeholder="RZQ-XXXXXX" />
+            </div>
+          )}
+
+          <button
+            className={btnCls}
+            disabled={busy}
+            onClick={() => void (mode === 'login'
+              ? login({ phone: f.phone, password: f.password })
+              : register({ name: f.name, phone: f.phone, password: f.password, referralCode: f.referralCode || undefined }))}
+          >
+            {busy ? 'অপেক্ষা করুন…' : mode === 'login' ? 'লগইন করুন' : 'অ্যাকাউন্ট খুলুন — ৳৫০ স্বাগত উপহার'}
+          </button>
+
+          <p className="text-center text-xs text-neutral-400">
+            OTP নেই — ফোন + পাসওয়ার্ডেই ঢুকুন। পাসওয়ার্ড ভুলে গেলে লগইনের পর সিকিউরিটি প্রশ্ন সেট করুন।
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-4 text-center text-xs text-neutral-400">
+        <Link href="/" className="underline">অ্যাপে ফিরে যান</Link>
+      </p>
+    </main>
+  )
+}
+
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="flex flex-1 items-center justify-center p-8"><p className="animate-pulse text-neutral-500">লোড হচ্ছে…</p></main>}>
+      <LoginInner />
+    </Suspense>
+  )
+}

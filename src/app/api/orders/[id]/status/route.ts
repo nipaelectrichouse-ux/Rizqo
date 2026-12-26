@@ -1,0 +1,278 @@
+/**
+ * রিজকো — POST /api/orders/[id]/status (§৪.৩ স্টেট মেশিন)
+ *
+ *   PENDING → CONFIRMED → PACKING → READY → ASSIGNED → PICKED_UP → ON_THE_WAY
+ *   → DELIVERED (OTP প্রুফ)
+ *   CANCELLED: PENDING/CONFIRMED-এ কাস্টমার/স্টাফ — স্টক ফেরত + রিফান্ড
+ *   RETURNED: DELIVERED-এর পরে স্টাফ — স্টক ফেরত
+ *
+ * DELIVERED-এ: রেফারেল আনলক (দ্বিতীয়ার্থ ৳৫০ দুই পক্ষকে — §৫.৯)
+ * প্রতি ট্রানজিশনে OrderTimeline (append-only) + FCM পুশ (Phase 6)
+ */
+import { prisma } from '@/lib/prisma'
+import { AppError, fail, ok, readJson, str } from '@/lib/api'
+import { withUser, ROLE_RANK, isStaff } from '@/lib/auth/guard'
+import { audit } from '@/lib/audit'
+import { newId } from '@/lib/id'
+import { notifyOrderStatus } from '@/lib/push/notify'
+import type { OrderStatus, Role } from '@/generated/prisma/client'
+
+const STAFF_RANK = 50
+
+const VALID: Record<OrderStatus, OrderStatus[]> = {
+  PENDING: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PACKING', 'CANCELLED'],
+  PACKING: ['READY', 'CANCELLED'],
+  READY: ['ASSIGNED', 'CANCELLED'],
+  ASSIGNED: ['PICKED_UP', 'CANCELLED'],
+  PICKED_UP: ['ON_THE_WAY'],
+  ON_THE_WAY: ['DELIVERED'],
+  DELIVERED: ['RETURNED'],
+  CANCELLED: [],
+  RETURNED: [],
+}
+
+/** কে এই ট্রানজিশন করতে পারবে */
+function canTransition(
+  from: OrderStatus,
+  to: OrderStatus,
+  role: Role,
+  isAssignedRider: boolean,
+  isOwnCustomer: boolean,
+): boolean {
+  if (!VALID[from].includes(to)) return false
+  if (to === 'CANCELLED') return isOwnCustomer && (from === 'PENDING' || from === 'CONFIRMED') ? true : isStaff(role)
+  if (to === 'CONFIRMED' || to === 'PACKING' || to === 'READY') return ROLE_RANK[role] >= STAFF_RANK
+  if (to === 'ASSIGNED') return ROLE_RANK[role] >= STAFF_RANK
+  if (to === 'PICKED_UP' || to === 'ON_THE_WAY') return isAssignedRider || ROLE_RANK[role] >= STAFF_RANK
+  if (to === 'DELIVERED') return isAssignedRider || ROLE_RANK[role] >= STAFF_RANK
+  if (to === 'RETURNED') return ROLE_RANK[role] >= STAFF_RANK
+  return false
+}
+
+interface StatusBody {
+  status?: string
+  otp?: string
+  riderId?: string
+  note?: string
+}
+
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
+  const { id } = await ctx.params
+  return withUser(async ({ user, deviceId }) => {
+    try {
+      const body = await readJson<StatusBody>(req)
+      const to = str(body.status, { field: 'স্ট্যাটাস', max: 20, required: true }) as OrderStatus
+      if (!(Object.keys(VALID) as string[]).includes(to)) {
+        throw new AppError(400, 'VALIDATION', 'অবৈধ স্ট্যাটাস')
+      }
+
+      const order = await prisma.order.findUnique({
+        where: { id },
+        include: {
+          items: {
+            include: {
+              variant: { select: { id: true, stockQty: true } },
+              product: { select: { id: true, stockMode: true } },
+            },
+          },
+        },
+      })
+      if (!order) throw new AppError(404, 'NOT_FOUND', 'অর্ডার পাওয়া যায়নি')
+
+      const isOwnCustomer = order.customerId === user.id
+      const isAssignedRider = order.riderId === user.id
+      if (!canTransition(order.status, to, user.role, isAssignedRider, isOwnCustomer)) {
+        throw new AppError(403, 'FORBIDDEN', `${order.status} → ${to} এই রোলে সম্ভব নয়`)
+      }
+
+      const now = new Date()
+      const data: Record<string, unknown> = { status: to, updatedAt: now }
+
+      // ─── ASSIGNED: রাইডার নিশ্চিত ───────────────────────────────────────────
+      if (to === 'ASSIGNED') {
+        if (typeof body.riderId !== 'string' || !body.riderId) {
+          throw new AppError(400, 'VALIDATION', 'রাইডার নির্বাচন করুন')
+        }
+        const rider = await prisma.user.findUnique({ where: { id: body.riderId }, select: { role: true, isActive: true, isBlocked: true } })
+        if (!rider || rider.role !== 'rider' || !rider.isActive || rider.isBlocked) {
+          throw new AppError(400, 'VALIDATION', 'রাইডার অবৈধ')
+        }
+        data.riderId = body.riderId
+      }
+
+      // ─── DELIVERED: OTP প্রুফ + রেফারেল আনলক ───────────────────────────────
+      if (to === 'DELIVERED') {
+        const otp = str(body.otp, { field: 'ডেলিভারি OTP', min: 6, max: 6 })
+        if (!otp || otp !== order.deliveryOtp) {
+          throw new AppError(400, 'OTP_MISMATCH', 'ভুল OTP — কাস্টমারকে জিজ্ঞেস করুন')
+        }
+        data.otpVerifiedAt = now
+        data.deliveredAt = now
+      }
+
+      // ─── CANCELLED/RETURNED: স্টক ফেরত + রিফান্ড ───────────────────────────
+      if (to === 'CANCELLED' || to === 'RETURNED') {
+        for (const item of order.items) {
+          if (item.variantId && item.product?.stockMode === 'TRACKED') {
+            data.stockRestock = true
+            await prisma.$transaction(async (tx) => {
+              await tx.ledgerMovement.create({
+                data: {
+                  id: newId(),
+                  type: 'RETURN',
+                  productId: item.productId,
+                  variantId: item.variantId,
+                  quantity: item.quantity,
+                  unitName: item.unitName,
+                  referenceType: 'ORDER',
+                  referenceId: order.id,
+                  note: to === 'CANCELLED' ? 'অর্ডার বাতিল — স্টক ফেরত' : 'অর্ডার রিটার্ন — স্টক ফেরত',
+                  actorId: user.id,
+                  createdAt: now,
+                },
+              })
+              await tx.productVariant.update({
+                where: { id: item.variantId! },
+                data: { stockQty: { increment: item.quantity }, updatedAt: now },
+              })
+            })
+          }
+        }
+        if (order.paymentMethod === 'WALLET') {
+          const wallet = await prisma.walletAccount.findUnique({ where: { userId: order.customerId } })
+          if (wallet) {
+            await prisma.$transaction(async (tx) => {
+              await tx.walletAccount.update({
+                where: { id: wallet.id },
+                data: { balance: { increment: order.total }, updatedAt: now },
+              })
+              await tx.walletTxn.create({
+                data: {
+                  id: newId(),
+                  accountId: wallet.id,
+                  type: 'REFUND',
+                  status: 'AVAILABLE',
+                  amount: order.total,
+                  orderId: order.id,
+                  idempotencyKey: `refund:${order.id}:${to}`,
+                  note: to === 'CANCELLED' ? 'বাতিল অর্ডারের রিফান্ড' : 'রিটার্ন রিফান্ড',
+                  createdAt: now,
+                  updatedAt: now,
+                },
+              })
+            })
+          }
+        }
+        if (order.paymentMethod === 'DUE' && to === 'CANCELLED') {
+          await prisma.$transaction(async (tx) => {
+            const due = await tx.dueLedger.findFirst({ where: { orderId: order.id, status: { in: ['UNPAID', 'PARTIAL'] } } })
+            if (due) {
+              await tx.dueLedger.update({
+                where: { id: due.id },
+                data: { status: 'WRITTEN_OFF', note: 'অর্ডার বাতিল — বাকি বাতিল', updatedAt: now },
+              })
+            }
+            await tx.user.update({ where: { id: order.customerId }, data: { dueBalance: { decrement: order.total } } })
+          })
+        }
+      }
+
+      // ─── আপডেট + টাইমলাইন ──────────────────────────────────────────────────
+      delete data.stockRestock
+      const updated = await prisma.$transaction(async (tx) => {
+        const o = await tx.order.update({ where: { id }, data: data as never })
+        await tx.orderTimeline.create({
+          data: {
+            id: newId(),
+            orderId: id,
+            fromStatus: order.status,
+            toStatus: to,
+            actorId: user.id,
+            actorRole: user.role,
+            note: typeof body.note === 'string' ? body.note.slice(0, 300) : null,
+            createdAt: now,
+          },
+        })
+        return o
+      })
+
+      // DELIVERED → রেফারেল আনলক (দ্বিতীয়ার্থ বোনাস — §৫.৯)
+      if (to === 'DELIVERED') {
+        const pendings = await prisma.referral.findMany({
+          where: { referredId: order.customerId, status: 'PENDING', fraudFlag: 'NONE' },
+        })
+        for (const ref of pendings) {
+          await prisma.$transaction(async (tx) => {
+            await tx.referral.update({
+              where: { id: ref.id },
+              data: { status: 'UNLOCKED', unlockOrderId: order.id, updatedAt: now },
+            })
+            // রেফারার বোনাস
+            const referrerWallet = await tx.walletAccount.findUnique({ where: { userId: ref.referrerId } })
+            if (referrerWallet) {
+              await tx.walletTxn.create({
+                data: {
+                  id: newId(),
+                  accountId: referrerWallet.id,
+                  type: 'REFERRAL_BONUS',
+                  status: 'AVAILABLE',
+                  amount: ref.bonusAmount,
+                  orderId: order.id,
+                  referralId: ref.id,
+                  idempotencyKey: `refbonus:${ref.id}:referrer`,
+                  note: 'রেফারেল বোনাস আনলক',
+                  createdAt: now,
+                  updatedAt: now,
+                },
+              })
+              await tx.walletAccount.update({
+                where: { id: referrerWallet.id },
+                data: { balance: { increment: ref.bonusAmount }, totalEarned: { increment: ref.bonusAmount }, updatedAt: now },
+              })
+            }
+            // রেফারড (নতুন ইউজার) বোনাস — দ্বিতীয়ার্থ
+            const referredWallet = await tx.walletAccount.findUnique({ where: { userId: ref.referredId } })
+            if (referredWallet) {
+              await tx.walletTxn.create({
+                data: {
+                  id: newId(),
+                  accountId: referredWallet.id,
+                  type: 'REFERRAL_BONUS',
+                  status: 'AVAILABLE',
+                  amount: ref.bonusAmount,
+                  orderId: order.id,
+                  referralId: ref.id,
+                  idempotencyKey: `refbonus:${ref.id}:referred`,
+                  note: 'প্রথম ডেলিভারির বোনাস',
+                  createdAt: now,
+                  updatedAt: now,
+                },
+              })
+              await tx.walletAccount.update({
+                where: { id: referredWallet.id },
+                data: { balance: { increment: ref.bonusAmount }, totalEarned: { increment: ref.bonusAmount }, updatedAt: now },
+              })
+            }
+          })
+        }
+      }
+
+      audit({
+        action: 'ORDER_STATUS_CHANGE',
+        actorId: user.id,
+        entityType: 'Order',
+        entityId: id,
+        meta: { from: order.status, to, otp: to === 'DELIVERED' },
+        deviceId,
+      })
+
+      // FCM পুশ (ফায়ার-অ্যান্ড-ফরগেট — Phase 6)
+      notifyOrderStatus({ orderId: id, orderNo: order.orderNo, customerId: order.customerId, status: to }).catch(() => {})
+
+      return ok({ order: updated })
+    } catch (e) {
+      return fail(e)
+    }
+  })(req)
+}

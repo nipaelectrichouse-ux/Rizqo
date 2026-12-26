@@ -1,0 +1,180 @@
+'use client'
+
+/**
+ * রিজকো — রাইডার অ্যাপ (§৫.২): অ্যাসাইনড অর্ডার, স্ট্যাটাস ফ্লো, OTP প্রুফ,
+ * ব্যাকগ্রাউন্ড GPS ব্রেডক্রাম্ব (consent-ভিত্তিক — চালু করলেই শুধু ট্র্যাক হয়)
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/stores/auth'
+import { apiFetch, ApiError } from '@/lib/api-client'
+import { enqueue, makeRow } from '@/lib/sync/outbox'
+import { SyncBadge } from '@/components/sync-badge'
+import { startSyncLoop } from '@/lib/sync/client'
+
+interface RiderOrder {
+  id: string; orderNo: string; status: string; total: string; paymentMethod: string; customerId: string
+  customer?: { name?: string; phone?: string }
+  location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
+  items?: { productNameSnapshot?: string; quantity?: number; unitName?: string }[]
+}
+
+const STATUS_BN: Record<string, string> = {
+  ASSIGNED: 'অ্যাসাইনড — পিকআপ করুন', PICKED_UP: 'পিকআপ হয়েছে — রওনা দিন',
+  ON_THE_WAY: 'পথে — ডেলিভারি করুন', DELIVERED: 'সম্পন্ন ✔',
+}
+const btn = 'rounded-lg bg-teal-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
+const btn2 = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium hover:bg-neutral-100'
+const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm'
+
+export default function RiderApp() {
+  const router = useRouter()
+  const { status: authStatus, user, logout } = useAuthStore()
+  const [orders, setOrders] = useState<RiderOrder[]>([])
+  const [msg, setMsg] = useState<string | null>(null)
+  const [otpFor, setOtpFor] = useState<string | null>(null)
+  const [otp, setOtp] = useState('')
+  const [tracking, setTracking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const watchId = useRef<number | null>(null)
+  const lastPush = useRef(0)
+
+  const load = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ orders: RiderOrder[] }>('/api/admin/orders?mine=1&take=50')
+      setOrders(res.orders)
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'লোড ব্যর্থ')
+    }
+  }, [])
+
+  useEffect(() => {
+    startSyncLoop()
+    const t = setTimeout(() => void load(), 0)
+    return () => clearTimeout(t)
+  }, [load])
+
+  useEffect(() => {
+    if (authStatus === 'guest') router.push('/login')
+  }, [authStatus])
+
+  // ─── GPS ট্র্যাকার (consent টগল; অ্যাক্টিভ অর্ডার থাকলে অর্ডার আইডি যুক্ত) ────
+  const activeOrder = orders.find((o) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.status))
+
+  const toggleTracking = async () => {
+    if (tracking) {
+      if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current)
+      watchId.current = null
+      setTracking(false)
+      setMsg('GPS ট্র্যাকিং বন্ধ')
+      return
+    }
+    if (!navigator.geolocation) { setMsg('এই ডিভাইসে GPS নেই'); return }
+    // consent: টগল চাপাই সম্মতি (§৫.২) — শুধু রাইডার ডিউটি টাইমে
+    watchId.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const now = Date.now()
+        if (now - lastPush.current < 15_000) return // ১৫ সেকেন্ড মিনিমাম গ্যাপ — ব্যাট্রি বাঁচাতে
+        lastPush.current = now
+        const row = makeRow({})
+        void enqueue({
+          table: 'tracking_logs',
+          op: 'insert',
+          rowId: row.id as string,
+          row: {
+            id: row.id,
+            orderId: activeOrder?.id ?? null,
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy ?? null,
+            speed: pos.coords.speed ?? null,
+            source: 'RIDER_APP',
+            recordedAt: new Date().toISOString(),
+          },
+          updatedAt: new Date().toISOString(),
+        })
+      },
+      () => setMsg('GPS পারমিশন দিন'),
+      { enableHighAccuracy: true, maximumAge: 10_000 },
+    )
+    setTracking(true)
+    setMsg('GPS ট্র্যাকিং চালু — ডিউটি শেষে বন্ধ করুন')
+  }
+
+  const transition = async (orderId: string, next: string, otpVal?: string) => {
+    setBusy(true)
+    try {
+      await apiFetch(`/api/orders/${orderId}/status`, { body: { status: next, ...(otpVal ? { otp: otpVal } : {}) } })
+      setMsg(`${next} ✔`)
+      setOtpFor(null)
+      setOtp('')
+      await load()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setBusy(false)
+    setTimeout(() => setMsg(null), 2500)
+  }
+
+  useEffect(() => () => { if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current) }, [])
+
+  if (authStatus === 'loading' || authStatus === 'guest') {
+    return <main className="flex flex-1 items-center justify-center p-8"><p className="animate-pulse text-neutral-500">লোড হচ্ছে…</p></main>
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-2xl flex-1 p-4 pb-16">
+      <header className="mb-3 flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-bold text-teal-700">রাইডার — {user?.name}</h1>
+          <p className="text-xs text-neutral-500">ডিউটি প্যানেল</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <SyncBadge />
+          <button className={btn2} onClick={() => void logout()}>লগআউট</button>
+        </div>
+      </header>
+
+      <button onClick={() => void toggleTracking()} className={`mb-4 w-full rounded-xl py-3 text-sm font-semibold ${tracking ? 'bg-red-500 text-white' : 'bg-teal-600 text-white'}`}>
+        {tracking ? '⏹ GPS ট্র্যাকিং বন্ধ করুন' : '▶ GPS ট্র্যাকিং চালু করুন (ডিউটি টাইম)'}
+      </button>
+
+      {msg && <p className="mb-3 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-800">{msg}</p>}
+
+      <div className="space-y-3">
+        {orders.filter((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'RETURNED').map((o) => (
+          <article key={o.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold">{o.orderNo} <span className="ml-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">{STATUS_BN[o.status] ?? o.status}</span></p>
+              <span className="text-sm font-bold">{Number(o.total).toLocaleString('bn-BD')} ৳ <span className="text-xs font-normal text-neutral-400">({o.paymentMethod})</span></span>
+            </div>
+            <p className="mt-1 text-xs text-neutral-600">{o.items?.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(' · ')}</p>
+            <p className="mt-2 text-sm">📍 {o.location?.address} {o.location?.landmarkNote ? `(${o.location.landmarkNote})` : ''}</p>
+            <p className="text-xs text-neutral-500">{o.location?.receiverName} — {o.location?.receiverPhone} · জিপিএস: {o.location?.lat}, {o.location?.lng}</p>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {o.status === 'ASSIGNED' && <button className={btn} disabled={busy} onClick={() => void transition(o.id, 'PICKED_UP')}>পিকআপ করেছি</button>}
+              {o.status === 'PICKED_UP' && <button className={btn} disabled={busy} onClick={() => void transition(o.id, 'ON_THE_WAY')}>রওনা দিয়েছি</button>}
+              {o.status === 'ON_THE_WAY' && (
+                otpFor === o.id ? (
+                  <div className="flex items-center gap-2">
+                    <input className={`${input} w-28 tracking-widest`} placeholder="৬ ডিজিট OTP" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
+                    <button className={btn} disabled={busy || otp.length !== 6} onClick={() => void transition(o.id, 'DELIVERED', otp)}>ডেলিভারি সম্পন্ন</button>
+                    <button className={btn2} onClick={() => setOtpFor(null)}>বাতিল</button>
+                  </div>
+                ) : (
+                  <button className={btn} onClick={() => setOtpFor(o.id)}>OTP দিয়ে ডেলিভারি</button>
+                )
+              )}
+            </div>
+          </article>
+        ))}
+        {orders.filter((o) => !['DELIVERED', 'CANCELLED', 'RETURNED'].includes(o.status)).length === 0 && (
+          <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কোনো অ্যাসাইনড অর্ডার নেই — অ্যাডমিন অ্যাসাইন করলে এখানে দেখা যাবে</p>
+        )}
+      </div>
+
+      <p className="mt-6 text-xs text-neutral-400">GPS ডাটা শুধু ডেলিভারি যাচাই ও কাস্টমার ট্র্যাকিংয়ের জন্য (§৫.২ প্রাইভেসি নীতি) — ডিউটি বন্ধ করলে ট্র্যাক হয় না।</p>
+    </main>
+  )
+}
