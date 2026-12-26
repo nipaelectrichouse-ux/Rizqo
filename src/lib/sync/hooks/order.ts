@@ -11,6 +11,7 @@
  *   + DUE → dueBalance↑ + DueLedger(UNPAID)  (credit limit যাচাইসহ)
  *
  * idempotencyKey unique — অফলাইন রিট্রাই-সেফ (P2002 → duplicate + serverRow)।
+ * কুপন: raw.couponCode সার্ভারে যাচাই → discountAmount + usedCount increment।
  */
 import { prisma } from '@/lib/prisma'
 import { AppError } from '@/lib/api'
