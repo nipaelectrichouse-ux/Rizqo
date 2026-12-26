@@ -64,40 +64,47 @@ export async function buildPull(
 ): Promise<PullResult> {
   const serverTime = new Date()
   const hardCap = 500
+
+  // প্রতিটি টেবিলের কোয়েরি স্বাধীন — সিরিয়াল লুপে Vercel(US)→TiDB(SG) RTT
+  // ~৭০০ms/কোয়েরি × ২২ টেবিল ≈ ১৭ সেকেন্ড, ক্লায়েন্ট ২০s টাইমআউট ভেঙে
+  // সিঙ্ক 'ত্রুটি' দেখাত ও শপ খালি থাকত। তাই Promise.all-এ সমান্তরাল পুল।
+  const prepared = Object.entries(REGISTRY)
+    .map(([key, rule]) => ({ key, rule, access: pullAccess(rule, user.rank) }))
+    .filter(({ key, access }) => (!wantedTables || wantedTables.includes(key)) && access.allowed)
+
+  const results = await Promise.all(
+    prepared.map(async ({ key, rule, access }): Promise<[string, SyncPullTableResult] | null> => {
+      const delegate = delegateFor(rule)
+      const where: Record<string, unknown> = { ...scopeWhere(rule, user, access.scoped), ...rule.pullWhere }
+      if (since) where[rule.cursorField] = { gte: since }
+
+      const take = Math.min(rule.pullLimit ?? hardCap, hardCap)
+      const args = {
+        where,
+        ...(selectFor(rule) ? { select: selectFor(rule) } : {}),
+        orderBy: { [rule.cursorField]: 'asc' as const },
+        take: Math.max(1, Math.min(clientLimit ?? take, take)),
+      }
+      // hasMore জানতে take+1 — ছোট টেবিলেও কাজ করে
+      let rows = await delegate.findMany({ ...args, take: args.take + 1 })
+      const hasMore = rows.length > args.take
+      rows = rows.slice(0, args.take)
+
+      // রোল-সংবেদনশীল ফিল্ড বাদ (যেমন rider-এর জন্য deliveryOtp নয়)
+      if (rule.hiddenForRoles && rule.hiddenForRoles.roles.includes(user.role as never)) {
+        rows = rows.map((r) => {
+          const copy = { ...r }
+          for (const f of rule.hiddenForRoles!.fields) delete copy[f]
+          return copy
+        })
+      }
+
+      return [key, { rows, hasMore }]
+    }),
+  )
+
   const out: Record<string, SyncPullTableResult> = {}
-
-  for (const [key, rule] of Object.entries(REGISTRY)) {
-    if (wantedTables && !wantedTables.includes(key)) continue
-    const access = pullAccess(rule, user.rank)
-    if (!access.allowed) continue
-
-    const delegate = delegateFor(rule)
-    const where: Record<string, unknown> = { ...scopeWhere(rule, user, access.scoped), ...rule.pullWhere }
-    if (since) where[rule.cursorField] = { gte: since }
-
-    const take = Math.min(rule.pullLimit ?? hardCap, hardCap)
-    const args = {
-      where,
-      ...(selectFor(rule) ? { select: selectFor(rule) } : {}),
-      orderBy: { [rule.cursorField]: 'asc' as const },
-      take: Math.max(1, Math.min(clientLimit ?? take, take)),
-    }
-    // hasMore জানতে take+1 — ছোট টেবিলেও কাজ করে
-    let rows = await delegate.findMany({ ...args, take: args.take + 1 })
-    const hasMore = rows.length > args.take
-    rows = rows.slice(0, args.take)
-
-    // রোল-সংবেদনশীল ফিল্ড বাদ (যেমন rider-এর জন্য deliveryOtp নয়)
-    if (rule.hiddenForRoles && rule.hiddenForRoles.roles.includes(user.role as never)) {
-      rows = rows.map((r) => {
-        const copy = { ...r }
-        for (const f of rule.hiddenForRoles!.fields) delete copy[f]
-        return copy
-      })
-    }
-
-    out[key] = { rows, hasMore }
-  }
+  for (const r of results) if (r) out[r[0]] = r[1]
 
   return { serverTime, tables: out }
 }

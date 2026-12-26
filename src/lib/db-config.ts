@@ -43,7 +43,7 @@ export function parseDatabaseUrl(url: string): DbParts {
  * TiDB-safe mariadb PoolConfig।
  * - sslaccept=strict            → সার্টিফিকেট যাচাইসহ TLS (প্রোডাকশন রেকমেন্ডেড)
  * - sslaccept=accept_invalid_certs → TLS, কিন্তু সার্ট যাচাই ছাড়া (dev)
- * - connectionLimit=5 — TiDB Serverless কানেকশন কোটা বাঁচাতে
+ * - connectionLimit=10 — sync/pull সমান্তরাল কোয়েরির জন্য (TiDB Serverless কোটার মধ্যে)
  */
 export function mariadbConfigFromUrl(url: string): PoolConfig {
   const p = parseDatabaseUrl(url)
@@ -58,7 +58,7 @@ export function mariadbConfigFromUrl(url: string): PoolConfig {
     ssl,
     connectTimeout: 15_000,
     acquireTimeout: 15_000,
-    connectionLimit: 5,
+    connectionLimit: 10,
     prepareCacheLength: 0, // Prisma adapter-এর ডিফল্ট
   }
 }

@@ -148,6 +148,9 @@ async function pullChanges(): Promise<void> {
   const res = await apiFetch<SyncPullResponse>('/api/sync/pull', {
     method: 'POST',
     body: since ? { since } : {},
+    // pull-এ অনেক টেবিল + serverless কোল্ড স্টার্ট থাকতে পারে — 20s ডিফল্টে
+    // অবৈধ রেসপন্স ড্রপ হয়ে সিঙ্ক 'ত্রুটি' দেখাত (প্যারালাইজের পরেও সেফটি মার্জিন)
+    timeoutMs: 45_000,
   })
 
   for (const [table, { rows }] of Object.entries(res.tables)) {
