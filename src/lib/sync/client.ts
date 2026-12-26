@@ -158,7 +158,7 @@ async function pullChanges(): Promise<void> {
     // সার্ভার এমন টেবিলও পাঠাতে পারে যার ক্লায়েন্ট Dexie স্টোর নেই (যেমন
     // audit_logs/demand_signals — স্টাফ টেবিল)। db.table() এর জন্য NotFoundError
     // ছুঁড়লে কার্সর সেভ হয় না ও প্রতি পুল ফুল-স্ন্যাপশট+ত্রুটি হয় — তাই স্কিপ।
-    if (!db.tableNames.includes(table)) continue
+    if (!db.tables.some((t) => t.name === table)) continue
     const t = db.table(table)
     const keys = rows.map((r) => String((r as SyncRow).id))
     const existing = (await t.bulkGet(keys)) as (SyncRow | undefined)[]
