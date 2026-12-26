@@ -53,7 +53,7 @@ interface AuditRow {
 interface PriceHistEntry { id: string; previousPrice?: string | null; price: string; reason?: string | null; changedAt: string }
 interface CategoryRow { id: string; name: string; slug: string; deliveryGroup: string; sortOrder: number; isActive: boolean; productCount?: number }
 interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
-interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; createdAt: string; wallet?: { balance: string } }
+interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; createdAt: string; walletAccount?: { balance: string } }
 interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
 interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
 interface ReportData {
@@ -637,7 +637,7 @@ export default function AdminPanel() {
                         {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
                       </select>
                     </td>
-                    <td className="p-3 text-xs">{taka(u.wallet?.balance)}</td>
+                    <td className="p-3 text-xs">{taka(u.walletAccount?.balance)}</td>
                     <td className="p-3 text-xs">
                       {creditEdit?.id === u.id ? (
                         <div className="flex gap-1"><input className={`${input} w-20 text-xs`} value={creditEdit.value} onChange={(e) => setCreditEdit({ id: u.id, value: e.target.value })} /><button className={btn} onClick={async () => {

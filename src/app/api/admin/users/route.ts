@@ -34,7 +34,7 @@ const PUBLIC_SELECT = {
   dueBalance: true,
   totalSaved: true,
   createdAt: true,
-  wallet: { select: { balance: true } },
+  walletAccount: { select: { balance: true } },
 }
 
 export const GET = withUser(async (ctx) => {
