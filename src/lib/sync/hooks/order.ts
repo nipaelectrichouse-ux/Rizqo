@@ -408,6 +408,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     }
     if (e instanceof AppError) return { ...base, message: e.message }
     console.error('[rizqo] order hook error:', e)
-    return { ...base, message: 'অর্ডার প্রক্রিয়াকরণে সমস্যা — আবার চেষ্টা হবে' }
+    const dbg = e instanceof Error ? e.message.slice(0, 400).replace(/\n/g, ' ') : String(e).slice(0, 400)
+    return { ...base, message: `DBG:${dbg}` }
   }
 }
