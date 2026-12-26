@@ -494,6 +494,9 @@ model Order {
   total          Decimal @default(0) @db.Decimal(12, 2)
   savingsAmount  Decimal @default(0) @db.Decimal(12, 2) // এই অর্ডারে কাস্টমারের মোট সাশ্রয়
 
+  couponCode    String? // প্রয়োগ হওয়া কুপন কোড (রিডেম্পশন ট্র্যাকিং)
+  discountAmount Decimal @default(0) @db.Decimal(12, 2) // কুপন ছাড়
+
   paymentMethod    PaymentMethod @default(COD)
   idempotencyKey   String        @unique
   createdOfflineAt DateTime? // ডিভাইসে অফলাইনে তৈরি হলে সেই সময়
@@ -908,4 +911,29 @@ model Banner {
   updatedAt DateTime  @default(now()) // manual — sync/LWW
 
   @@index([position, isActive])
+}
+
+// ----------------------------------------------------------------------------
+// ৩১. Coupon — কুপন/প্রোমো কোড (চেকআউটে প্রয়োগ হয়)
+//     type: PERCENT (٪ ছাড়) | FLAT (৳ সমতল ছাড়) | FREE_DELIVERY (ডেলিভারি ফ্রি)
+//     validation: isActive + startsAt/endsAt + minOrder + usageLimit + perUserLimit
+// ----------------------------------------------------------------------------
+model Coupon {
+  id           String    @id @default(cuid())
+  code         String    @unique // বড় হাতের, স্পেস ছাড়া — RIZQO100
+  description  String?
+  type         String    @default("PERCENT") // PERCENT | FLAT | FREE_DELIVERY
+  value        Decimal   @default(0) @db.Decimal(12, 2) // PERCENT: %, FLAT: ৳
+  minOrder     Decimal   @default(0) @db.Decimal(12, 2) // সাবটোটাল ন্যূনতম
+  maxDiscount  Decimal?  @db.Decimal(12, 2) // PERCENT-এর ছাড় সীমা (null = আনলিমিটেড)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  usageLimit   Int?      // মোট কতবার (null = আনলিমিটেড)
+  usedCount    Int       @default(0)
+  perUserLimit Int       @default(1) // প্রতি কাস্টমার কতবার
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) // manual
+
+  @@index([isActive])
 }

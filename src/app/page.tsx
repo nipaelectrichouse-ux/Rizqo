@@ -20,6 +20,7 @@ import { useSyncStore } from '@/stores/sync'
 import { getDb, getMeta, setMeta, type SyncRow } from '@/lib/db'
 import { startSyncLoop } from '@/lib/sync/client'
 import { insertRemote } from '@/lib/sync/outbox'
+import { ApiError } from '@/lib/api-client'
 import { enqueueIntent } from '@/lib/sync/intent'
 import { SyncBadge } from '@/components/sync-badge'
 import { apiFetch } from '@/lib/api-client'
@@ -130,6 +131,8 @@ export default function CustomerApp() {
   const [zoneId, setZoneId] = useState<string>('')
   const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: '23.7808', lng: '90.2794' })
   const [locForm, setLocForm] = useState(false)
+  const [couponInput, setCouponInput] = useState('')
+  const [couponInfo, setCouponInfo] = useState<{ code: string; discount: number; freeDelivery: boolean; message: string; valid: boolean } | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
   // প্রথম-অর্ডার ভেরিফিকেশন (সিকিউরিটি প্রশ্ন)
@@ -202,6 +205,15 @@ export default function CustomerApp() {
   }, [banners.length])
 
   const { subtotal, savings, count } = cartTotals(cart.items)
+
+  // চেকআউট প্রিভিউ — জোনের ডেলিভারি চার্জ + কুপন ছাড় (চূড়ান্ত হিসাব সার্ভার করবে)
+  const selZone = zones.find((z) => String(z.id) === zoneId)
+  const deliveryPreview = selZone
+    ? (Number(selZone.freeDeliveryThreshold) > 0 && subtotal >= Number(selZone.freeDeliveryThreshold) ? 0 : Number(selZone.deliveryCharge))
+    : 0
+  const couponDiscount = couponInfo?.valid ? (couponInfo.freeDelivery ? 0 : Math.min(couponInfo.discount, subtotal)) : 0
+  const deliveryFinal = couponInfo?.valid && couponInfo.freeDelivery ? 0 : deliveryPreview
+  const grandTotal = Math.max(subtotal + deliveryFinal - couponDiscount, 0)
 
   // ─── ফিল্টার + ক্যাটাগরি ──────────────────────────────────────────────────────
   const q = search.trim().toLowerCase()
@@ -292,6 +304,7 @@ export default function CustomerApp() {
       customerId: user?.id ?? '', idempotencyKey: idemKey, paymentMethod: payMethod,
       locationId: locId, zoneId: zoneId || undefined, items, status: 'PENDING', orderNo: 'local-pending',
       notes: null,
+      ...(couponInfo?.valid && couponInfo.code ? { couponCode: couponInfo.code } : {}),
       ...(needVerify && secAnswer.trim() ? { securityAnswer: secAnswer.trim() } : {}),
     })
     for (const i of cart.items) void enqueueIntent('PURCHASE', i.productId, { total: subtotal, quantity: i.quantity })
@@ -299,8 +312,23 @@ export default function CustomerApp() {
     setCheckout(false)
     setCartOpen(false)
     setSecAnswer('')
+    setCouponInput('')
+    setCouponInfo(null)
     toast(needVerify ? 'অর্ডার গ্রহণ! ভেরিফিকেশন সঠিক হলে নিশ্চিত হবে।' : 'অর্ডার গ্রহণ হয়েছে! অফলাইনে থাকলেও নেট এলেই সার্ভারে চলে যাবে।')
     void reload()
+  }
+
+  /** কুপন প্রিভিউ — সার্ভারে যাচাই, ছাড় কত হবে সেটা দেখায় */
+  const applyCoupon = async (): Promise<void> => {
+    if (!couponInput.trim()) return
+    try {
+      const res = await apiFetch<{ valid: boolean; message: string; discount: number; freeDelivery: boolean; code: string }>('/api/coupons/validate', { body: { code: couponInput.trim(), subtotal } })
+      setCouponInfo(res.valid
+        ? { code: res.code, discount: res.discount, freeDelivery: res.freeDelivery, message: res.message, valid: true }
+        : { code: '', discount: 0, freeDelivery: false, message: res.message, valid: false })
+    } catch (e) {
+      setCouponInfo({ code: '', discount: 0, freeDelivery: false, message: e instanceof ApiError ? e.message : 'কুপন যাচাই ব্যর্থ — নেট চেক করুন', valid: false })
+    }
   }
 
   // চেকআউট খুললে ভেরিফিকেশন প্রশ্ন আনা (অযাচাইকৃত কাস্টমার)
@@ -797,7 +825,8 @@ export default function CustomerApp() {
               ))}
             </div>
             <div className="border-t border-neutral-200 pt-3">
-              <div className="mb-2 flex justify-between text-sm"><span>সাবটোটাল</span><b>{taka(subtotal)}</b></div>
+              <div className="mb-1 flex justify-between text-sm"><span>সাবটোটাল</span><b>{taka(subtotal)}</b></div>
+              {deliveryPreview > 0 && <div className="mb-1 flex justify-between text-xs text-neutral-500"><span>ডেলিভারি চার্জ (চেকআউটে)</span><b>{taka(deliveryPreview)}</b></div>}
               <div className="mb-3 flex justify-between text-sm text-green-700"><span>আপনার সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
               <button className={`${btnCls} w-full`} disabled={!cart.items.length} onClick={() => void openCheckout()}>চেকআউট →</button>
             </div>
@@ -854,6 +883,20 @@ export default function CustomerApp() {
               ))}
             </div>
 
+            {/* কুপন/প্রোমো কোড */}
+            <label className="mb-1 mt-3 block text-xs font-medium text-neutral-600">কুপন/প্রোমো কোড</label>
+            <div className="flex gap-1.5">
+              <input
+                className={inputCls}
+                placeholder="যেমন EID50"
+                value={couponInput}
+                onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCouponInfo(null) }}
+                onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon() }}
+              />
+              <button className={`${btnCls} shrink-0 px-4`} disabled={!couponInput.trim()} onClick={() => void applyCoupon()}>প্রয়োগ</button>
+            </div>
+            {couponInfo && <p className={`mt-1 text-xs ${couponInfo.valid ? 'text-green-700' : 'text-red-600'}`}>{couponInfo.message}</p>}
+
             {/* প্রথম-অর্ডার ভেরিফিকেশন — OTP নেই, সিকিউরিটি প্রশ্ন */}
             {user && !user.isVerified && (
               <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
@@ -871,7 +914,10 @@ export default function CustomerApp() {
 
             <div className="mt-3 rounded-lg bg-neutral-50 p-3 text-sm">
               <div className="flex justify-between"><span>সাবটোটাল</span><b>{taka(subtotal)}</b></div>
-              <div className="flex justify-between text-green-700"><span>সাশ্রয়</span><b>{taka(savings)}</b></div>
+              <div className="flex justify-between"><span>ডেলিভারি চার্জ{selZone ? ` (${String(selZone.name)})` : ''}</span><b>{deliveryFinal === 0 && selZone ? 'ফ্রি' : deliveryPreview === 0 && !selZone ? 'জোন বাছুন' : taka(deliveryFinal)}</b></div>
+              {couponDiscount > 0 && <div className="flex justify-between text-green-700"><span>কুপন ছাড় ({couponInfo?.code})</span><b>-{taka(couponDiscount)}</b></div>}
+              <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
+              <div className="mt-1.5 flex justify-between border-t border-neutral-200 pt-1.5"><span>সর্বমোট (ক্যাশ ডেলিভারিতে)</span><b>{taka(grandTotal)}</b></div>
             </div>
 
             <p className="mt-2 text-[11px] text-neutral-400">চূড়ান্ত দাম সার্ভার যাচাই করবে (অফলাইনে দেওয়া অর্ডারও পরে সিঙ্ক হবে)। ডেলিভারির সময় OTP দেখান।</p>
@@ -881,7 +927,7 @@ export default function CustomerApp() {
               disabled={!cart.items.length || !locId || Boolean(user && !user.isVerified && secQs.length === 0)}
               onClick={() => void placeOrder()}
             >
-              অর্ডার নিশ্চিত করুন — {taka(subtotal)}
+              অর্ডার নিশ্চিত করুন — {taka(grandTotal)}
             </button>
           </div>
         </div>

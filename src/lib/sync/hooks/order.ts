@@ -34,6 +34,8 @@ interface RawOrderRow {
   zoneId?: unknown
   notes?: unknown
   idempotencyKey?: unknown
+  /** কুপন/প্রোমো কোড (ঐচ্ছিক) — সার্ভারে যাচাই হয় */
+  couponCode?: unknown
   /** প্রথম অর্ডার ভেরিফিকেশন (OTP নেই — সিকিউরিটি প্রশ্নের উত্তর) */
   securityAnswer?: unknown
   [key: string]: unknown
@@ -175,11 +177,48 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     if (zone && subtotal.lt(zone.minOrder)) {
       return { ...base, message: `এই জোনে সর্বনিম্ন অর্ডার ৳${zone.minOrder}` }
     }
-    const deliveryCharge =
+    const deliveryChargeBase =
       zone && zone.freeDeliveryThreshold.gt(0) && subtotal.gte(zone.freeDeliveryThreshold)
         ? new Prisma.Decimal(0)
         : (zone?.deliveryCharge ?? new Prisma.Decimal(0))
-    const total = subtotal.add(deliveryCharge)
+
+    // ─── কুপন যাচাই + ছাড় হিসাব (সার্ভার-ট্রাস্টেড) ────────────────────────────────
+    let couponCode: string | null = null
+    let discountAmount = new Prisma.Decimal(0)
+    let deliveryCharge = deliveryChargeBase
+    const rawCoupon = typeof raw.couponCode === 'string' ? raw.couponCode.trim().toUpperCase() : ''
+    if (rawCoupon) {
+      const coupon = await prisma.coupon.findUnique({ where: { code: rawCoupon } })
+      if (!coupon || !coupon.isActive) return { ...base, message: `কুপন '${rawCoupon}' চলছে না` }
+      const t = ctx.now.getTime()
+      if (coupon.startsAt && coupon.startsAt.getTime() > t) return { ...base, message: `কুপন '${rawCoupon}' এখনো চালু হয়নি` }
+      if (coupon.endsAt && coupon.endsAt.getTime() < t) return { ...base, message: `কুপন '${rawCoupon}' এর মেয়াদ শেষ` }
+      if (coupon.usageLimit != null && coupon.usedCount >= coupon.usageLimit) {
+        return { ...base, message: `কুপন '${rawCoupon}' এর ব্যবহার সীমা শেষ` }
+      }
+      if (subtotal.lt(coupon.minOrder)) {
+        return { ...base, message: `কুপন '${rawCoupon}' এর জন্য সর্বনিম্ন অর্ডার ৳${coupon.minOrder}` }
+      }
+      const pastUses = await prisma.order.count({
+        where: { customerId: ctx.userId, couponCode: coupon.code, status: { notIn: ['CANCELLED'] } },
+      })
+      if (pastUses >= coupon.perUserLimit) {
+        return { ...base, message: `কুপন '${rawCoupon}' আগেই ব্যবহার করেছেন` }
+      }
+      if (coupon.type === 'PERCENT') {
+        let d = subtotal.mul(coupon.value).div(100)
+        if (coupon.maxDiscount != null && d.gt(coupon.maxDiscount)) d = coupon.maxDiscount
+        if (d.gt(subtotal)) d = subtotal
+        discountAmount = d
+      } else if (coupon.type === 'FLAT') {
+        discountAmount = coupon.value.gt(subtotal) ? subtotal : coupon.value
+      } else if (coupon.type === 'FREE_DELIVERY') {
+        deliveryCharge = new Prisma.Decimal(0)
+      }
+      couponCode = coupon.code
+    }
+
+    const total = subtotal.add(deliveryCharge).sub(discountAmount)
 
     // ডেলিভারি গ্রুপ — সবচেয়ে স্পেশাল গ্রুপটা জেতে (FOOD > HEAVY > FRAGILE > REGULAR)
     const deliveryGroup = resolved.reduce(
@@ -230,7 +269,9 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           subtotal,
           deliveryCharge,
           total,
-          savingsAmount: savingsTotal,
+          savingsAmount: savingsTotal.add(discountAmount),
+          ...(couponCode ? { couponCode } : {}),
+          discountAmount,
           paymentMethod: paymentMethod as never,
           idempotencyKey,
           createdOfflineAt: wasOffline ? deviceTime : null,
@@ -336,6 +377,10 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           },
         })
         await tx.user.update({ where: { id: ctx.userId }, data: { dueBalance: { increment: total } } })
+      }
+
+      if (couponCode && discountAmount.gt(0)) {
+        await tx.coupon.update({ where: { code: couponCode }, data: { usedCount: { increment: 1 }, updatedAt: now } })
       }
 
       void order

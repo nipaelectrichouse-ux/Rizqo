@@ -426,7 +426,8 @@ export const ModelName = {
   PriceWatch: 'PriceWatch',
   SavingsLog: 'SavingsLog',
   Offer: 'Offer',
-  Banner: 'Banner'
+  Banner: 'Banner',
+  Coupon: 'Coupon'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -442,7 +443,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "offer" | "banner"
+    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "offer" | "banner" | "coupon"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2426,6 +2427,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Coupon: {
+      payload: Prisma.$CouponPayload<ExtArgs>
+      fields: Prisma.CouponFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CouponFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CouponFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload>
+        }
+        findFirst: {
+          args: Prisma.CouponFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CouponFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload>
+        }
+        findMany: {
+          args: Prisma.CouponFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload>[]
+        }
+        create: {
+          args: Prisma.CouponCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload>
+        }
+        createMany: {
+          args: Prisma.CouponCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.CouponDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload>
+        }
+        update: {
+          args: Prisma.CouponUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload>
+        }
+        deleteMany: {
+          args: Prisma.CouponDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CouponUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.CouponUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CouponPayload>
+        }
+        aggregate: {
+          args: Prisma.CouponAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCoupon>
+        }
+        groupBy: {
+          args: Prisma.CouponGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CouponGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CouponCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CouponCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2671,6 +2738,8 @@ export const OrderScalarFieldEnum = {
   deliveryCharge: 'deliveryCharge',
   total: 'total',
   savingsAmount: 'savingsAmount',
+  couponCode: 'couponCode',
+  discountAmount: 'discountAmount',
   paymentMethod: 'paymentMethod',
   idempotencyKey: 'idempotencyKey',
   createdOfflineAt: 'createdOfflineAt',
@@ -2975,6 +3044,27 @@ export const BannerScalarFieldEnum = {
 export type BannerScalarFieldEnum = (typeof BannerScalarFieldEnum)[keyof typeof BannerScalarFieldEnum]
 
 
+export const CouponScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  description: 'description',
+  type: 'type',
+  value: 'value',
+  minOrder: 'minOrder',
+  maxDiscount: 'maxDiscount',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  usageLimit: 'usageLimit',
+  usedCount: 'usedCount',
+  perUserLimit: 'perUserLimit',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CouponScalarFieldEnum = (typeof CouponScalarFieldEnum)[keyof typeof CouponScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3143,6 +3233,7 @@ export const OrderOrderByRelevanceFieldEnum = {
   customerId: 'customerId',
   locationId: 'locationId',
   zoneId: 'zoneId',
+  couponCode: 'couponCode',
   idempotencyKey: 'idempotencyKey',
   riderId: 'riderId',
   notes: 'notes',
@@ -3345,6 +3436,16 @@ export const BannerOrderByRelevanceFieldEnum = {
 } as const
 
 export type BannerOrderByRelevanceFieldEnum = (typeof BannerOrderByRelevanceFieldEnum)[keyof typeof BannerOrderByRelevanceFieldEnum]
+
+
+export const CouponOrderByRelevanceFieldEnum = {
+  id: 'id',
+  code: 'code',
+  description: 'description',
+  type: 'type'
+} as const
+
+export type CouponOrderByRelevanceFieldEnum = (typeof CouponOrderByRelevanceFieldEnum)[keyof typeof CouponOrderByRelevanceFieldEnum]
 
 
 
@@ -3715,6 +3816,7 @@ export type GlobalOmitConfig = {
   savingsLog?: Prisma.SavingsLogOmit
   offer?: Prisma.OfferOmit
   banner?: Prisma.BannerOmit
+  coupon?: Prisma.CouponOmit
 }
 
 /* Types for Logging */

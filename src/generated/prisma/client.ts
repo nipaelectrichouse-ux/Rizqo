@@ -191,3 +191,8 @@ export type Offer = Prisma.OfferModel
  * 
  */
 export type Banner = Prisma.BannerModel
+/**
+ * Model Coupon
+ * 
+ */
+export type Coupon = Prisma.CouponModel

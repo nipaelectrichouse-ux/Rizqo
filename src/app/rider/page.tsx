@@ -31,6 +31,8 @@ export default function RiderApp() {
   const router = useRouter()
   const { status: authStatus, user, logout, init } = useAuthStore()
   const [orders, setOrders] = useState<RiderOrder[]>([])
+  const [history, setHistory] = useState<RiderOrder[]>([])
+  const [showHistory, setShowHistory] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [otpFor, setOtpFor] = useState<string | null>(null)
   const [otp, setOtp] = useState('')
@@ -43,6 +45,7 @@ export default function RiderApp() {
     try {
       const res = await apiFetch<{ orders: RiderOrder[] }>('/api/admin/orders?mine=1&take=50')
       setOrders(res.orders)
+      setHistory(res.orders.filter((o) => ['DELIVERED', 'RETURNED', 'CANCELLED'].includes(o.status)).slice(0, 20))
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : 'লোড ব্যর্থ')
     }
@@ -143,6 +146,23 @@ export default function RiderApp() {
       {msg && <p className="mb-3 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-800">{msg}</p>}
 
       <div className="space-y-3">
+        {/* ডেলিভারি হিস্ট্রি টগল */}
+        <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
+          <p className="text-sm font-medium">
+            ডেলিভারি হিস্ট্রি <span className="text-xs text-neutral-400">— সম্পন্ন {history.filter((h) => h.status === 'DELIVERED').length} · মোট আয়ের অর্ডার ভ্যালু {history.filter((h) => h.status === 'DELIVERED').reduce((s, h) => s + Number(h.total), 0).toLocaleString('bn-BD')} ৳</span>
+          </p>
+          <button className={btn2} onClick={() => setShowHistory(!showHistory)}>{showHistory ? 'গোপন করুন' : 'দেখুন'}</button>
+        </div>
+        {showHistory && history.map((h) => (
+          <article key={h.id} className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-sm">
+            <div className="flex items-center justify-between">
+              <p className="font-medium">{h.orderNo} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${h.status === 'DELIVERED' ? 'bg-green-100 text-green-700' : 'bg-neutral-200 text-neutral-600'}`}>{h.status === 'DELIVERED' ? 'ডেলিভারি সম্পন্ন ✔' : h.status === 'RETURNED' ? 'রিটার্ন' : 'বাতিল'}</span></p>
+              <span className="text-xs">{Number(h.total).toLocaleString('bn-BD')} ৳ · {h.paymentMethod}</span>
+            </div>
+            <p className="mt-1 text-xs text-neutral-500">{h.customer?.name} — {h.location?.address ?? ''}</p>
+          </article>
+        ))}
+        {showHistory && history.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-4 text-center text-sm text-neutral-400">এখনো কোনো ডেলিভারি হয়নি</p>}
         {orders.filter((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'RETURNED').map((o) => (
           <article key={o.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
@@ -174,8 +194,6 @@ export default function RiderApp() {
           <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কোনো অ্যাসাইনড অর্ডার নেই — অ্যাডমিন অ্যাসাইন করলে এখানে দেখা যাবে</p>
         )}
       </div>
-
-      <p className="mt-6 text-xs text-neutral-400">GPS ডাটা শুধু ডেলিভারি যাচাই ও কাস্টমার ট্র্যাকিংয়ের জন্য (§৫.২ প্রাইভেসি নীতি) — ডিউটি বন্ধ করলে ট্র্যাক হয় না।</p>
     </main>
   )
 }

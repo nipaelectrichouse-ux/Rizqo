@@ -223,6 +223,7 @@ const orders: TableRule = {
   pullFields: [
     'orderNo', 'customerId', 'locationId', 'zoneId', 'status', 'deliveryGroup',
     'subtotal', 'deliveryCharge', 'total', 'savingsAmount', 'paymentMethod',
+    'couponCode', 'discountAmount',
     'createdOfflineAt', 'riderId', 'notes', 'deliveryOtp', 'otpVerifiedAt', 'deliveredAt',
   ],
   hiddenForRoles: { roles: ['rider'], fields: ['deliveryOtp'] }, // OTP রাইডার দেখবে না — যাচাই API-তে

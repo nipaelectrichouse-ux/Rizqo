@@ -80,7 +80,8 @@ export const ModelName = {
   PriceWatch: 'PriceWatch',
   SavingsLog: 'SavingsLog',
   Offer: 'Offer',
-  Banner: 'Banner'
+  Banner: 'Banner',
+  Coupon: 'Coupon'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -305,6 +306,8 @@ export const OrderScalarFieldEnum = {
   deliveryCharge: 'deliveryCharge',
   total: 'total',
   savingsAmount: 'savingsAmount',
+  couponCode: 'couponCode',
+  discountAmount: 'discountAmount',
   paymentMethod: 'paymentMethod',
   idempotencyKey: 'idempotencyKey',
   createdOfflineAt: 'createdOfflineAt',
@@ -609,6 +612,27 @@ export const BannerScalarFieldEnum = {
 export type BannerScalarFieldEnum = (typeof BannerScalarFieldEnum)[keyof typeof BannerScalarFieldEnum]
 
 
+export const CouponScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  description: 'description',
+  type: 'type',
+  value: 'value',
+  minOrder: 'minOrder',
+  maxDiscount: 'maxDiscount',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  usageLimit: 'usageLimit',
+  usedCount: 'usedCount',
+  perUserLimit: 'perUserLimit',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CouponScalarFieldEnum = (typeof CouponScalarFieldEnum)[keyof typeof CouponScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -777,6 +801,7 @@ export const OrderOrderByRelevanceFieldEnum = {
   customerId: 'customerId',
   locationId: 'locationId',
   zoneId: 'zoneId',
+  couponCode: 'couponCode',
   idempotencyKey: 'idempotencyKey',
   riderId: 'riderId',
   notes: 'notes',
@@ -979,4 +1004,14 @@ export const BannerOrderByRelevanceFieldEnum = {
 } as const
 
 export type BannerOrderByRelevanceFieldEnum = (typeof BannerOrderByRelevanceFieldEnum)[keyof typeof BannerOrderByRelevanceFieldEnum]
+
+
+export const CouponOrderByRelevanceFieldEnum = {
+  id: 'id',
+  code: 'code',
+  description: 'description',
+  type: 'type'
+} as const
+
+export type CouponOrderByRelevanceFieldEnum = (typeof CouponOrderByRelevanceFieldEnum)[keyof typeof CouponOrderByRelevanceFieldEnum]
 

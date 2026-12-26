@@ -51,6 +51,19 @@ interface AuditRow {
   actor?: { name?: string; role?: string } | null
 }
 interface PriceHistEntry { id: string; previousPrice?: string | null; price: string; reason?: string | null; changedAt: string }
+interface CategoryRow { id: string; name: string; slug: string; deliveryGroup: string; sortOrder: number; isActive: boolean; productCount?: number }
+interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
+interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; createdAt: string; wallet?: { balance: string } }
+interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
+interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
+interface ReportData {
+  [key: string]: unknown
+  ordersToday: number; orders7d: number; orders30d: number; revenue30d: string; customers: number; riders: number
+  pendingOrders: number; activeProducts: number; couponDiscount30d: string
+  topProducts: { name: string; qty: number; amount: number }[]
+  lowStock: { sku: string; unitName: string; stockQty: number; lowStockThreshold: number; product: { title: string } }[]
+  dailySales: { date: string; revenue: number }[]
+}
 
 const taka = (n: unknown): string => `৳${Number(n ?? 0).toLocaleString('bn-BD')}`
 const bnTime = (iso: unknown): string => {
@@ -65,7 +78,7 @@ const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
 export default function AdminPanel() {
   const router = useRouter()
   const { status: authStatus, user, logout, init } = useAuthStore()
-  const [tab, setTab] = useState<'orders' | 'products' | 'demand' | 'push' | 'due' | 'audit'>('orders')
+  const [tab, setTab] = useState<'orders' | 'products' | 'demand' | 'push' | 'due' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners'>('orders')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
   const [products, setProducts] = useState<AdminProduct[]>([])
@@ -80,6 +93,21 @@ export default function AdminPanel() {
   const [busy, setBusy] = useState(false)
   const [revealed, setRevealed] = useState<Record<string, { customerPhone: string; receiverPhone: string | null }>>({})
   const [histModal, setHistModal] = useState<{ title: string; entries: PriceHistEntry[] } | null>(null)
+  const [report, setReport] = useState<ReportData | null>(null)
+  const [cats, setCats] = useState<CategoryRow[]>([])
+  const [zones, setZones] = useState<ZoneRow[]>([])
+  const [users, setUsers] = useState<UserRow[]>([])
+  const [userSearch, setUserSearch] = useState('')
+  const [userRole, setUserRole] = useState('')
+  const [coupons, setCoupons] = useState<CouponRow[]>([])
+  const [banners, setBanners] = useState<BannerRow[]>([])
+  const [showProdForm, setShowProdForm] = useState(false)
+  const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
+  const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000' })
+  const [couponForm, setCouponForm] = useState({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
+  const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
+  const [prodForm, setProdForm] = useState({ title: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0' })
+  const [creditEdit, setCreditEdit] = useState<{ id: string; value: string } | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -199,6 +227,39 @@ export default function AdminPanel() {
     } catch { /* নগণ্য */ }
   }, [])
 
+  const loadReport = useCallback(async () => {
+    try { setReport(await apiFetch<ReportData>('/api/admin/reports')) } catch { /* নগণ্য */ }
+  }, [])
+
+  const loadCats = useCallback(async () => {
+    try { const r = await apiFetch<{ categories: CategoryRow[] }>('/api/admin/categories?includeInactive=1'); setCats(r.categories ?? []) } catch { /* নগণ্য */ }
+  }, [])
+
+  const loadZones = useCallback(async () => {
+    try { const r = await apiFetch<{ zones: ZoneRow[] }>('/api/admin/zones?includeInactive=1'); setZones(r.zones ?? []) } catch { /* নগণ্য */ }
+  }, [])
+
+  const loadUsers = useCallback(async (search = '', role = '') => {
+    try {
+      const q = new URLSearchParams({ take: '100', ...(search ? { search } : {}), ...(role ? { role } : {}) })
+      const r = await apiFetch<{ users: UserRow[] }>('/api/admin/users?' + q.toString())
+      setUsers(r.users ?? [])
+    } catch { /* নগণ্য */ }
+  }, [])
+
+  const loadCoupons = useCallback(async () => {
+    try { const r = await apiFetch<{ coupons: CouponRow[] }>('/api/admin/coupons?includeInactive=1'); setCoupons(r.coupons ?? []) } catch { /* নগণ্য */ }
+  }, [])
+
+  const loadBanners = useCallback(async () => {
+    try { const r = await apiFetch<{ banners: BannerRow[] }>('/api/admin/banners?includeInactive=1'); setBanners(r.banners ?? []) } catch { /* নগণ্য */ }
+  }, [])
+
+  const tabLoader: Partial<Record<typeof tab, () => void>> = {
+    reports: loadReport, categories: loadCats, users: () => void loadUsers(userSearch, userRole),
+    zones: loadZones, coupons: loadCoupons, banners: loadBanners,
+  }
+
   /** প্রোডাক্টের দামের ইতিহাস মডাল */
   const openHistory = async (p: AdminProduct) => {
     try {
@@ -230,8 +291,8 @@ export default function AdminPanel() {
       </header>
 
       <nav className="mb-4 flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
-        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট ও দাম'], ['demand', 'চাহিদা কিউ'], ['push', 'পুশ'], ['due', 'বাকি খাতা'], ['audit', 'অডিট লগ']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => { setTab(k); if (k === 'due') void loadDue(); if (k === 'audit') void loadAudit() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
+        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['due', 'বাকি খাতা'], ['audit', 'অডিট']] as const).map(([k, l]) => (
+          <button key={k} onClick={() => { setTab(k); if (k === 'due') void loadDue(); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
         ))}
       </nav>
 
@@ -285,7 +346,63 @@ export default function AdminPanel() {
       )}
 
       {tab === 'products' && (
-        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="space-y-3">
+          <div className="flex justify-end">
+            <button className={btn} onClick={() => setShowProdForm(!showProdForm)}>{showProdForm ? 'ফর্ম বন্ধ' : '+ নতুন প্রোডাক্ট'}</button>
+          </div>
+          {showProdForm && (
+            <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+              <p className="mb-2 text-sm font-semibold">নতুন প্রোডাক্ট + ভ্যারিয়েন্ট</p>
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                <input className={input} placeholder="প্রোডাক্টের নাম *" value={prodForm.title} onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })} />
+                <select className={input} value={prodForm.categoryId} onChange={(e) => setProdForm({ ...prodForm, categoryId: e.target.value })}>
+                  <option value="">ক্যাটাগরি *</option>
+                  {cats.filter((c) => c.isActive).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <select className={input} value={prodForm.stockMode} onChange={(e) => setProdForm({ ...prodForm, stockMode: e.target.value })}>
+                  <option value="TRACKED">স্টক ট্র্যাকড</option><option value="UNLIMITED">আনলিমিটেড</option><option value="DEMAND_ONLY">ডিমান্ড কিউ</option>
+                </select>
+                <input className={input} placeholder="বাজার দাম (রিটেইল)" inputMode="numeric" value={prodForm.retailPrice} onChange={(e) => setProdForm({ ...prodForm, retailPrice: e.target.value })} />
+                <input className={input} placeholder="আজকের পাইকারি দাম *" inputMode="numeric" value={prodForm.currentPrice} onChange={(e) => setProdForm({ ...prodForm, currentPrice: e.target.value })} />
+                <input className={input} placeholder="ফ্লোর (সর্বনিম্ন)" inputMode="numeric" value={prodForm.floorPrice} onChange={(e) => setProdForm({ ...prodForm, floorPrice: e.target.value })} />
+                <input className={input} placeholder="সিলিং (সর্বোচ্চ)" inputMode="numeric" value={prodForm.ceilingPrice} onChange={(e) => setProdForm({ ...prodForm, ceilingPrice: e.target.value })} />
+                <input className={input} placeholder="SKU * (যেমন LED12W)" value={prodForm.sku} onChange={(e) => setProdForm({ ...prodForm, sku: e.target.value })} />
+                <input className={input} placeholder="ইউনিট (পিস/বস্তা)" value={prodForm.unitName} onChange={(e) => setProdForm({ ...prodForm, unitName: e.target.value })} />
+                <input className={input} placeholder="ইউনিট ক্যাপাসিটি" inputMode="numeric" value={prodForm.unitCapacity} onChange={(e) => setProdForm({ ...prodForm, unitCapacity: e.target.value })} />
+                <input className={input} placeholder="ভ্যারিয়েন্ট দাম (খালি = আজকের দাম)" inputMode="numeric" value={prodForm.price} onChange={(e) => setProdForm({ ...prodForm, price: e.target.value })} />
+                <input className={input} placeholder="স্টক (পিস)" inputMode="numeric" value={prodForm.stockQty} onChange={(e) => setProdForm({ ...prodForm, stockQty: e.target.value })} />
+              </div>
+              <textarea className={`${input} mt-2 w-full`} rows={2} placeholder="বর্ণনা" value={prodForm.description} onChange={(e) => setProdForm({ ...prodForm, description: e.target.value })} />
+              <button
+                className={`${btn} mt-2`}
+                disabled={busy || !prodForm.title || !prodForm.categoryId || !prodForm.currentPrice || !prodForm.sku || !prodForm.unitName}
+                onClick={async () => {
+                  setBusy(true)
+                  try {
+                    await apiFetch('/api/admin/products', {
+                      body: {
+                        title: prodForm.title, categoryId: prodForm.categoryId, stockMode: prodForm.stockMode,
+                        ...(prodForm.retailPrice ? { retailPrice: Number(prodForm.retailPrice) } : {}),
+                        currentPrice: Number(prodForm.currentPrice),
+                        ...(prodForm.floorPrice ? { floorPrice: Number(prodForm.floorPrice) } : {}),
+                        ...(prodForm.ceilingPrice ? { ceilingPrice: Number(prodForm.ceilingPrice) } : {}),
+                        ...(prodForm.description ? { description: prodForm.description } : {}),
+                        variants: [{ sku: prodForm.sku, unitName: prodForm.unitName, unitCapacity: Number(prodForm.unitCapacity) || 1, ...(prodForm.price ? { price: Number(prodForm.price) } : {}), stockQty: Number(prodForm.stockQty) || 0 }],
+                      },
+                    })
+                    setMsg('প্রোডাক্ট তৈরি হয়েছে ✔')
+                    setProdForm({ title: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0' })
+                    setShowProdForm(false)
+                    await load()
+                  } catch (e2) { setMsg(e2 instanceof ApiError ? e2.message : 'ব্যর্থ') }
+                  setBusy(false)
+                  setTimeout(() => setMsg(null), 3000)
+                }}
+              >প্রোডাক্ট তৈরি করুন</button>
+              <p className="mt-1.5 text-xs text-neutral-400">SKU ইউনিক হতে হবে। স্টক পরে ওয়্যারহাউজ পেজ থেকেও ঢোকানো যাবে।</p>
+            </div>
+          )}
+          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
               <tr><th className="p-3">প্রোডাক্ট</th><th className="p-3">বাজার</th><th className="p-3">আজকের দাম</th><th className="p-3">সীমা</th><th className="p-3">স্টক</th><th className="p-3"></th></tr>
@@ -315,6 +432,7 @@ export default function AdminPanel() {
             </tbody>
           </table>
           <p className="border-t border-neutral-100 p-3 text-xs text-neutral-400">দাম কমালে &quot;দাম কমলে জানান&quot; ওয়াচকারীরা স্বয়ংক্রিয় পুশ পাবেন। floor/ceiling সীমা সম্মানিত হয়।</p>
+          </div>
         </div>
       )}
 
@@ -395,6 +513,298 @@ export default function AdminPanel() {
               </tbody>
             </table>
             {auditLogs.length === 0 && <p className="p-8 text-center text-sm text-neutral-400">কোনো অডিট লগ নেই</p>}
+          </div>
+        </div>
+      )}
+
+      {tab === 'reports' && (
+        <div className="space-y-3">
+          {!report ? (
+            <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                {([['আজকের অর্ডার', report.ordersToday, ''], ['৭ দিনের অর্ডার', report.orders7d, ''], ['৩০ দিনের অর্ডার', report.orders30d, ''], ['৩০ দিনে রেভিনিউ (ডেলিভারি)', Number(report.revenue30d), '']] as const).map(([l, v]) => (
+                  <div key={String(l)} className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">{l}</p><p className="text-lg font-bold text-teal-700">{typeof v === 'number' && String(l).includes('রেভিনিউ') ? taka(v) : String(v)}</p></div>
+                ))}
+                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">অপেক্ষমাণ অর্ডার</p><p className="text-lg font-bold text-amber-600">{report.pendingOrders}</p></div>
+                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">কাস্টমার</p><p className="text-lg font-bold">{report.customers}</p></div>
+                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">সচল প্রোডাক্ট</p><p className="text-lg font-bold">{report.activeProducts}</p></div>
+                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">কুপন ছাড় (৩০ দিন)</p><p className="text-lg font-bold text-neutral-700">{taka(Number(report.couponDiscount30d))}</p></div>
+              </div>
+              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <p className="mb-2 text-sm font-semibold">টপ বিক্রি প্রোডাক্ট (৩০ দিন)</p>
+                <ul className="divide-y divide-neutral-100">
+                  {report.topProducts.map((t) => (
+                    <li key={t.name} className="flex items-center justify-between py-2 text-sm"><span>{t.name}</span><span className="text-xs font-medium text-teal-700">{t.qty} ইউনিট · {taka(t.amount)}</span></li>
+                  ))}
+                  {report.topProducts.length === 0 && <li className="py-4 text-center text-sm text-neutral-400">এখনো বিক্রি নেই</li>}
+                </ul>
+              </div>
+              {report.lowStock.length > 0 && (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm">
+                  <p className="mb-2 text-sm font-semibold text-red-700">স্টক কম (রিঅর্ডার করুন)</p>
+                  <ul className="text-sm text-red-800">
+                    {report.lowStock.map((v) => <li key={v.sku} className="py-0.5">{v.product.title} — {v.unitName}: {v.stockQty} (সীমা {v.lowStockThreshold})</li>)}
+                  </ul>
+                </div>
+              )}
+              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <p className="mb-2 text-sm font-semibold">শেষ ১৪ দিনের ডেলিভারি রেভিনিউ</p>
+                <div className="flex items-end gap-1" style={{ height: 96 }}>
+                  {(() => {
+                    const max = Math.max(...report.dailySales.map((d) => d.revenue), 1)
+                    return report.dailySales.map((d) => (
+                      <div key={d.date} className="flex flex-1 flex-col items-center justify-end" title={`${d.date}: ${taka(d.revenue)}`}>
+                        <div className="w-full rounded-t bg-teal-500" style={{ height: `${Math.max((d.revenue / max) * 80, 2)}px` }} />
+                        <span className="mt-0.5 text-[9px] text-neutral-400">{d.date.slice(8)}</span>
+                      </div>
+                    ))
+                  })()}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === 'categories' && (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+            <p className="mb-2 text-sm font-semibold">নতুন ক্যাটাগরি</p>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              <input className={input} placeholder="নাম * (যেমন ইলেকট্রিক্যাল)" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} />
+              <input className={input} placeholder="slug (খালি = অটো)" value={catForm.slug} onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })} />
+              <select className={input} value={catForm.deliveryGroup} onChange={(e) => setCatForm({ ...catForm, deliveryGroup: e.target.value })}>
+                <option value="REGULAR">REGULAR (সাধারণ)</option><option value="HEAVY">HEAVY (ভারী)</option><option value="FRAGILE">FRAGILE (ভঙ্গুর)</option><option value="FOOD">FOOD (খাদ্য)</option>
+              </select>
+              <input className={input} placeholder="ক্রম" inputMode="numeric" value={catForm.sortOrder} onChange={(e) => setCatForm({ ...catForm, sortOrder: e.target.value })} />
+            </div>
+            <button className={`${btn} mt-2`} disabled={busy || !catForm.name} onClick={async () => {
+              setBusy(true)
+              try {
+                await apiFetch('/api/admin/categories', { body: { name: catForm.name, ...(catForm.slug ? { slug: catForm.slug } : {}), deliveryGroup: catForm.deliveryGroup, sortOrder: Number(catForm.sortOrder) || 0 } })
+                setMsg('ক্যাটাগরি তৈরি হয়েছে ✔'); setCatForm({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' }); await loadCats()
+              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+              setBusy(false); setTimeout(() => setMsg(null), 3000)
+            }}>তৈরি করুন</button>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ক্যাটাগরি</th><th className="p-3">গ্রুপ</th><th className="p-3">প্রোডাক্ট</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
+              <tbody>
+                {cats.map((c) => (
+                  <tr key={c.id} className="border-t border-neutral-100">
+                    <td className="p-3 font-medium">{c.name}<br /><span className="text-xs text-neutral-400">{c.slug} · ক্রম {c.sortOrder}</span></td>
+                    <td className="p-3 text-xs">{c.deliveryGroup}</td>
+                    <td className="p-3 text-xs">{c.productCount ?? 0}</td>
+                    <td className="p-3 text-xs">{c.isActive ? <span className="text-green-700">সচল</span> : <span className="text-neutral-400">বন্ধ</span>}</td>
+                    <td className="p-3"><button className={btn2} onClick={async () => {
+                      try { await apiFetch('/api/admin/categories', { method: 'PATCH', body: { id: c.id, isActive: !c.isActive } }); await loadCats() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+                    }}>{c.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+                  </tr>
+                ))}
+                {cats.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-sm text-neutral-400">কোনো ক্যাটাগরি নেই</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === 'users' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+            <input className={input} placeholder="নাম/ফোন/রেফারেল কোড সার্চ" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void loadUsers(userSearch, userRole) }} />
+            <select className={input} value={userRole} onChange={(e) => { setUserRole(e.target.value); void loadUsers(userSearch, e.target.value) }}>
+              <option value="">সব রোল</option>
+              {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+            <button className={btn2} onClick={() => void loadUsers(userSearch, userRole)}>সার্চ</button>
+            <label className="flex items-center gap-1 text-xs text-neutral-500"><input type="checkbox" onChange={(e) => { const url = e.target.checked ? '?includeBlocked=1&take=100' : '?take=100'; apiFetch<{ users: UserRow[] }>('/api/admin/users' + url).then((r) => setUsers(r.users ?? [])).catch(() => {}) }} /> ব্লকড-ও দেখাও</label>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th><th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">বাকি/সীমা</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id} className="border-t border-neutral-100">
+                    <td className="p-3"><span className="font-medium">{u.name}</span><br /><span className="text-xs text-neutral-500">{u.phone} · {u.referralCode ?? ''}</span></td>
+                    <td className="p-3">
+                      <select className={`${input} text-xs`} value={u.role} onChange={async (e) => {
+                        try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'changeRole', role: e.target.value } }); setMsg('রোল বদল হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                        setTimeout(() => setMsg(null), 2500)
+                      }}>
+                        {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    </td>
+                    <td className="p-3 text-xs">{taka(u.wallet?.balance)}</td>
+                    <td className="p-3 text-xs">
+                      {creditEdit?.id === u.id ? (
+                        <div className="flex gap-1"><input className={`${input} w-20 text-xs`} value={creditEdit.value} onChange={(e) => setCreditEdit({ id: u.id, value: e.target.value })} /><button className={btn} onClick={async () => {
+                          try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'setCredit', creditLimit: Number(creditEdit.value) } }); setMsg('ক্রেডিট লিমিট সেট হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                          setCreditEdit(null); setTimeout(() => setMsg(null), 2500)
+                        }}>সেভ</button></div>
+                      ) : (
+                        <>{taka(u.dueBalance)} / <button className="underline" onClick={() => setCreditEdit({ id: u.id, value: String(u.creditLimit) })}>{taka(u.creditLimit)}</button></>
+                      )}
+                    </td>
+                    <td className="p-3 text-xs">
+                      {u.isBlocked ? <span className="text-red-600">ব্লকড{u.blockedReason ? ` — ${u.blockedReason}` : ''}</span> : u.isVerified ? <span className="text-green-700">ভেরিফায়েড</span> : <span className="text-amber-600">অযাচাইকৃত</span>}
+                    </td>
+                    <td className="p-3"><button className={`${btn2} ${u.isBlocked ? 'text-green-700' : 'text-red-600'}`} onClick={async () => {
+                      try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: u.isBlocked ? 'unblock' : 'block' } }); setMsg(u.isBlocked ? 'আনব্লক হয়েছে ✔' : 'ব্লক হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                      setTimeout(() => setMsg(null), 2500)
+                    }}>{u.isBlocked ? 'আনব্লক' : 'ব্লক'}</button></td>
+                  </tr>
+                ))}
+                {users.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-neutral-400">মোট {users.length} জন দেখানো হচ্ছে। রোল বদল শুধু admin/super_admin পারবে; ব্লক = লগইন/অর্ডার বন্ধ।</p>
+        </div>
+      )}
+
+      {tab === 'zones' && (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+            <p className="mb-2 text-sm font-semibold">নতুন ডেলিভারি জোন</p>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+              <input className={input} placeholder="জোনের নাম * (যেমন উত্তরা)" value={zoneForm.name} onChange={(e) => setZoneForm({ ...zoneForm, name: e.target.value })} />
+              <input className={input} placeholder="জেলা" value={zoneForm.district} onChange={(e) => setZoneForm({ ...zoneForm, district: e.target.value })} />
+              <input className={input} placeholder="উপজেলা/থানা" value={zoneForm.upazila} onChange={(e) => setZoneForm({ ...zoneForm, upazila: e.target.value })} />
+              <input className={input} placeholder="ডেলিভারি চার্জ ৳" inputMode="numeric" value={zoneForm.deliveryCharge} onChange={(e) => setZoneForm({ ...zoneForm, deliveryCharge: e.target.value })} />
+              <input className={input} placeholder="মিনিমাম অর্ডার ৳" inputMode="numeric" value={zoneForm.minOrder} onChange={(e) => setZoneForm({ ...zoneForm, minOrder: e.target.value })} />
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <input className={`${input} w-48`} placeholder="ফ্রি ডেলিভারি সীমা ৳" inputMode="numeric" value={zoneForm.freeDeliveryThreshold} onChange={(e) => setZoneForm({ ...zoneForm, freeDeliveryThreshold: e.target.value })} />
+              <button className={btn} disabled={busy || !zoneForm.name} onClick={async () => {
+                setBusy(true)
+                try {
+                  await apiFetch('/api/admin/zones', { body: { name: zoneForm.name, district: zoneForm.district, upazila: zoneForm.upazila, deliveryCharge: Number(zoneForm.deliveryCharge) || 0, minOrder: Number(zoneForm.minOrder) || 0, freeDeliveryThreshold: Number(zoneForm.freeDeliveryThreshold) || 0 } })
+                  setMsg('জোন তৈরি হয়েছে ✔'); setZoneForm({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000' }); await loadZones()
+                } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+                setBusy(false); setTimeout(() => setMsg(null), 3000)
+              }}>তৈরি করুন</button>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">জোন</th><th className="p-3">চার্জ</th><th className="p-3">মিনিমাম</th><th className="p-3">ফ্রি ডেলিভারি</th><th className="p-3">কাস্টমার</th><th className="p-3"></th></tr></thead>
+              <tbody>
+                {zones.map((z) => (
+                  <tr key={z.id} className="border-t border-neutral-100">
+                    <td className="p-3 font-medium">{z.name}<br /><span className="text-xs text-neutral-400">{z.upazila ? `${z.upazila}, ` : ''}{z.district ?? ''} {z.isActive ? '' : '· বন্ধ'}</span></td>
+                    <td className="p-3 text-xs">{taka(z.deliveryCharge)}</td>
+                    <td className="p-3 text-xs">{taka(z.minOrder)}</td>
+                    <td className="p-3 text-xs">{Number(z.freeDeliveryThreshold) > 0 ? `${taka(z.freeDeliveryThreshold)}+ এ ফ্রি` : '—'}</td>
+                    <td className="p-3 text-xs">{z.customerCount ?? 0}</td>
+                    <td className="p-3"><button className={btn2} onClick={async () => {
+                      try { await apiFetch('/api/admin/zones', { method: 'PATCH', body: { id: z.id, isActive: !z.isActive } }); await loadZones() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+                    }}>{z.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+                  </tr>
+                ))}
+                {zones.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-neutral-400">কোনো জোন নেই</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === 'coupons' && (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+            <p className="mb-2 text-sm font-semibold">নতুন কুপন/প্রোমো</p>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              <input className={input} placeholder="কোড * (যেমন EID50)" value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })} />
+              <select className={input} value={couponForm.type} onChange={(e) => setCouponForm({ ...couponForm, type: e.target.value })}>
+                <option value="PERCENT">PERCENT (% ছাড়)</option><option value="FLAT">FLAT (৳ ছাড়)</option><option value="FREE_DELIVERY">FREE_DELIVERY (ডেলিভারি ফ্রি)</option>
+              </select>
+              <input className={input} placeholder={couponForm.type === 'PERCENT' ? 'value: % (১-৯০)' : 'value: ৳'} inputMode="numeric" value={couponForm.value} onChange={(e) => setCouponForm({ ...couponForm, value: e.target.value })} />
+              <input className={input} placeholder="সর্বনিম্ন অর্ডার ৳" inputMode="numeric" value={couponForm.minOrder} onChange={(e) => setCouponForm({ ...couponForm, minOrder: e.target.value })} />
+              <input className={input} placeholder="সর্বোচ্চ ছাড় ৳ (% এর জন্য)" inputMode="numeric" value={couponForm.maxDiscount} onChange={(e) => setCouponForm({ ...couponForm, maxDiscount: e.target.value })} />
+              <input className={input} placeholder="মোট ব্যবহার সীমা (খালি = আনলিমিটেড)" inputMode="numeric" value={couponForm.usageLimit} onChange={(e) => setCouponForm({ ...couponForm, usageLimit: e.target.value })} />
+              <input className={input} placeholder="প্রতি কাস্টমার কতবার" inputMode="numeric" value={couponForm.perUserLimit} onChange={(e) => setCouponForm({ ...couponForm, perUserLimit: e.target.value })} />
+              <input className={input} type="date" value={couponForm.endsAt} onChange={(e) => setCouponForm({ ...couponForm, endsAt: e.target.value })} />
+            </div>
+            <input className={`${input} mt-2 w-full`} placeholder="বিবরণ (যেমন: ঈদ অফার — ১০% ছাড়)" value={couponForm.description} onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })} />
+            <button className={`${btn} mt-2`} disabled={busy || !couponForm.code} onClick={async () => {
+              setBusy(true)
+              try {
+                await apiFetch('/api/admin/coupons', {
+                  body: {
+                    code: couponForm.code, type: couponForm.type, value: Number(couponForm.value) || 0, minOrder: Number(couponForm.minOrder) || 0,
+                    ...(couponForm.maxDiscount ? { maxDiscount: Number(couponForm.maxDiscount) } : {}),
+                    ...(couponForm.usageLimit ? { usageLimit: Number(couponForm.usageLimit) } : {}),
+                    perUserLimit: Number(couponForm.perUserLimit) || 1,
+                    ...(couponForm.endsAt ? { endsAt: new Date(couponForm.endsAt + 'T23:59:59+06:00').toISOString() } : {}),
+                    ...(couponForm.description ? { description: couponForm.description } : {}),
+                  },
+                })
+                setMsg('কুপন তৈরি হয়েছে ✔ — এখন চেকআউটে কোড কাজ করবে')
+                setCouponForm({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
+                await loadCoupons()
+              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+              setBusy(false); setTimeout(() => setMsg(null), 3000)
+            }}>কুপন তৈরি করুন</button>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">কোড</th><th className="p-3">ছাড়</th><th className="p-3">শর্ত</th><th className="p-3">ব্যবহার</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
+              <tbody>
+                {coupons.map((c) => (
+                  <tr key={c.id} className="border-t border-neutral-100">
+                    <td className="p-3"><span className="rounded bg-teal-50 px-2 py-0.5 font-mono text-xs font-bold text-teal-800">{c.code}</span><br /><span className="text-xs text-neutral-400">{c.description ?? ''}</span></td>
+                    <td className="p-3 text-xs">{c.type === 'PERCENT' ? `${Number(c.value)}%` : c.type === 'FLAT' ? taka(c.value) : 'ডেলিভারি ফ্রি'}{c.type === 'PERCENT' && c.maxDiscount ? ` (সর্বোচ্চ ${taka(c.maxDiscount)})` : ''}</td>
+                    <td className="p-3 text-xs">মিনিমাম {taka(c.minOrder)}{c.endsAt ? ` · মেয়াদ ${new Date(c.endsAt).toLocaleDateString('bn-BD')}` : ''}</td>
+                    <td className="p-3 text-xs">{c.usedCount}{c.usageLimit ? `/${c.usageLimit}` : ''} · জনপ্রতি {c.perUserLimit}</td>
+                    <td className="p-3 text-xs">{c.isActive ? <span className="text-green-700">সচল</span> : <span className="text-neutral-400">বন্ধ</span>}</td>
+                    <td className="p-3"><button className={btn2} onClick={async () => {
+                      try { await apiFetch('/api/admin/coupons', { method: 'PATCH', body: { id: c.id, isActive: !c.isActive } }); await loadCoupons() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+                    }}>{c.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+                  </tr>
+                ))}
+                {coupons.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-neutral-400">কোনো কুপন নেই</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab === 'banners' && (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+            <p className="mb-2 text-sm font-semibold">নতুন ব্যানার (হোম স্ক্রিনে দেখাবে)</p>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+              <input className={input} placeholder="টাইটেল *" value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} />
+              <input className={input} placeholder="ইমেজ URL * (imgbb আপলোড করে নিন)" value={bannerForm.image} onChange={(e) => setBannerForm({ ...bannerForm, image: e.target.value })} />
+              <input className={input} placeholder="ডিপ-লিংক (ঐচ্ছিক)" value={bannerForm.deepLink} onChange={(e) => setBannerForm({ ...bannerForm, deepLink: e.target.value })} />
+              <select className={input} value={bannerForm.position} onChange={(e) => setBannerForm({ ...bannerForm, position: e.target.value })}>
+                <option value="HOME_TOP">HOME_TOP (উপরে)</option><option value="HOME_MID">HOME_MID (মাঝে)</option><option value="CATEGORY">CATEGORY</option>
+              </select>
+              <input className={input} placeholder="ক্রম" inputMode="numeric" value={bannerForm.sortOrder} onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: e.target.value })} />
+            </div>
+            <button className={`${btn} mt-2`} disabled={busy || !bannerForm.title || !bannerForm.image} onClick={async () => {
+              setBusy(true)
+              try {
+                await apiFetch('/api/admin/banners', { body: { title: bannerForm.title, image: bannerForm.image, ...(bannerForm.deepLink ? { deepLink: bannerForm.deepLink } : {}), position: bannerForm.position, sortOrder: Number(bannerForm.sortOrder) || 0 } })
+                setMsg('ব্যানার তৈরি হয়েছে ✔'); setBannerForm({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' }); await loadBanners()
+              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+              setBusy(false); setTimeout(() => setMsg(null), 3000)
+            }}>ব্যানার তৈরি করুন</button>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {banners.map((b) => (
+              <article key={b.id} className={`rounded-xl border bg-white p-3 shadow-sm ${b.isActive ? 'border-neutral-200' : 'border-neutral-100 opacity-60'}`}>
+                {b.image && <img src={b.image} alt={b.title} className="mb-2 h-24 w-full rounded-lg object-cover" />}
+                <p className="text-sm font-semibold">{b.title} <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px]">{b.position}</span></p>
+                {b.deepLink && <p className="text-xs text-neutral-400">{b.deepLink}</p>}
+                <div className="mt-2 flex gap-1.5">
+                  <button className={btn2} onClick={async () => { try { await apiFetch('/api/admin/banners', { method: 'PATCH', body: { id: b.id, isActive: !b.isActive } }); await loadBanners() } catch { /* নগণ্য */ } }}>{b.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button>
+                </div>
+              </article>
+            ))}
+            {banners.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 md:col-span-2">কোনো ব্যানার নেই</p>}
           </div>
         </div>
       )}
