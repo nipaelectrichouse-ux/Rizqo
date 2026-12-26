@@ -1,4 +1,4 @@
-# রিজকো (রিজকো) — Multi-Category Offline-First Commerce + GPS Tracking + Growth ERP
+# রিজকো (Rizqo) — Multi-Category Offline-First Commerce + GPS Tracking + Growth ERP
 
 > **রিযকের ভাণ্ডার, সবকিছু কম দামে** — পাইকারি দাম সোজা ঘরে।
 
@@ -23,18 +23,16 @@
 - `/rider` — রাইডার ডিউটি (GPS টগল, OTP ডেলিভারি)
 - `/warehouse` — স্টক ইন + লেজার + কম-স্টক সতর্কতা
 
-## ডেভেলপমেন্ট
+## আর্কিটেকচার নোট
 
-```bash
-npm install
-cp .env.example .env          # প্রকৃত মান বসান
-npm run db:setup              # (scripts/db-setup.mjs) কানেকশন যাচাই
-npm run db:push               # schema → TiDB
-npm run db:seed               # zone + super_admin + ক্যাটাগরি + ডেমো
-npm run dev                   # http://localhost:3000
-```
+- **Prisma 7 + driver adapter** (`@prisma/adapter-mariadb`) — TiDB Cloud Serverless, `relationMode: prisma` (DB-লেভেল FK নেই → migrate নিরাপদ)
+- **৩০ মডেল** (`prisma/schema.prisma`) — সব `id cuid()`, syncable টেবিলে `updatedAt` ম্যানুয়াল (`@updatedAt` নিষিদ্ধ — invariant checker ধরে)
+- **Sync প্রোটোকল** — `POST /api/sync/push` (ব্যাচ ≤১০০ মিউটেশন, প্রতিটি আলাদা স্ট্যাটাস: applied/no_op/conflict/duplicate/rejected) + `POST /api/sync/pull` (কার্সর, রোল-স্কোপড, হোয়াইটলিস্টেড ফিল্ড)
+- **রাইডার OTP** — কাস্টমার দেখে, রাইডার টাইপ করে; রাইডারের pull-এ OTP ফিল্ডই আসে না (`hiddenForRoles`)
+- **দামের সত্য** — সব হিসাব সার্ভারে (hooks/order.ts); অফলাইন অর্ডার সিঙ্ক হলে সার্ভার টোটাল বসায়
+- `.env` কখনো commit হয় না (`.env.example` টেমপ্লেট রিপোতে আছে); GitHub Actions APK: `.github/workflows/android.yml`
 
-টেস্ট:
+## টেস্ট
 
 ```bash
 node scripts/test-phase2.mjs      # Auth + Sync — ৪০ টেস্ট
@@ -43,21 +41,122 @@ npm run db:check                  # schema invariants (CI-ও চলে)
 npm run typecheck && npm run lint
 ```
 
-## আর্কিটেকচার নোট
+---
 
-- **Prisma 7 + driver adapter** (`@prisma/adapter-mariadb`) — TiDB Cloud Serverless, `relationMode: prisma` (DB-লেভেল FK নেই → migrate নিরাপদ)
-- **30 মডেল** (`prisma/schema.prisma`) — সব `id cuid()`, syncable টেবিলে `updatedAt` ম্যানুয়াল (`@updatedAt` নিষিদ্ধ — invariant checker ধরে)
-- **Sync প্রোটোকল** — `POST /api/sync/push` (ব্যাচ ≤১০০ মিউটেশন, প্রতিটি আলাদা স্ট্যাটাস: applied/no_op/conflict/duplicate/rejected) + `POST /api/sync/pull` (কার্সর, রোল-স্কোপড, হোয়াইটলিস্টেড ফিল্ড)
-- **রাইডার OTP** — কাস্টমার দেখে, রাইডার টাইপ করে; রাইডারের pull-এ OTP ফিল্ডই আসে না (`hiddenForRoles`)
-- **দামের সত্য** — সব হিসাব সার্ভারে (hooks/order.ts); অফলাইন অর্ডার সিঙ্ক হলে সার্ভার টোটাল বসায়
-- `.env` কখনো commit হয় না; GitHub Actions APK: `.github/workflows/android.yml`
+# 🚀 ডিপ্লয় গাইড — A থেকে Z
 
-## ডিপ্লয়
+## ধাপ ০: যা যা লাগবে (অ্যাকাউন্ট/কী চেকলিস্ট)
 
-1. GitHub repo → Vercel import
-2. Env vars (.env.example অনুযায়ী) + `CRON_SECRET`
-3. TiDB-তে `npm run db:push && npm run db:seed` (একবার)
-4. `vercel.json` ক্রন অটো রেজিস্টার হয়
+| সার্ভিস | কাজ | কোথায় বসবে |
+|---|---|---|
+| **GitHub** | কোড হোস্ট + Actions APK | repo (এই রিপো) |
+| **Vercel** | Next.js হোস্টিং + Cron | Vercel env vars |
+| **TiDB Cloud** | মূল ডাটাবেস (Serverless, ap-southeast-1) | `DATABASE_URL` |
+| **ImgBB** | প্রোডাক্ট ছবি হোস্টিং | `IMGBB_API_KEY` |
+| **Firebase** | FCM পুশ (Android + Web) | `FCM_SERVICE_ACCOUNT_JSON/FILE` |
+| **ডোমেইন** (ঐচ্ছিক) | rizqo.com / rizqo.shop | Vercel → Domains |
+
+## ধাপ ১: TiDB Cloud ডাটাবেস
+
+1. [tidbcloud.com](https://tidbcloud.com) → **Create Cluster** → টাইপ: **Serverless**, রিজিয়ন: **Singapore (ap-southeast-1)** — বাংলাদেশ থেকে সবচেয়ে কাছে।
+2. Cluster খুলে **Connect** → **Connection string (MySQL protocol)** কপি করুন। ফরম্যাট হবে:
+   ```
+   mysql://<user>.root:<password>@gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/sys?sslaccept=accept_invalid_certs
+   ```
+3. পাথের শেষের `/sys` বদলে `/rizqo` দিন (নিজস্ব ডাটাবেস — এটাই `DATABASE_URL`)।
+
+## ধাপ ২: লোকাল সেটআপ
+
+```bash
+git clone https://github.com/nipaelectrichouse-ux/Rizqo.git
+cd Rizqo
+npm install
+
+cp .env.example .env       # এবং প্রকৃত মান বসান (নিচে env vars টেবিল)
+npm run db:setup           # কানেকশন যাচাই (scripts/db-setup.mjs)
+npm run db:push            # ৩০ মডেলের schema → TiDB
+npm run db:seed            # zone + super_admin + ৩ ক্যাটাগরি + ডেমো প্রোডাক্ট
+
+npm run dev                # http://localhost:3000
+```
+
+`.env`-এর `ADMIN_PHONE` / `ADMIN_PASSWORD` দিয়েই প্রথম super_admin তৈরি হয় — লগইন করে `/admin`-এ যান।
+
+হেলথ চেক: `curl http://localhost:3000/api/health` → `{"ok":true,"checks":{"database":"ok",...}}`
+
+## ধাপ ৩: Vercel ডিপ্লয়
+
+1. [vercel.com](https://vercel.com) → **Add New → Project** → GitHub repo `Rizqo` **Import** করুন। Framework preset নিজেই ধরে নেবে (**Next.js**) — build command বদলাতে হবে না।
+2. **Environment Variables**-এ নিচের সবগুলো দিন (Production + Preview দুটোতেই):
+
+| Env var | মান | বাধ্যতামূলক? |
+|---|---|---|
+| `DATABASE_URL` | ধাপ ১-এর TiDB স্ট্রিং (`/rizqo` সহ) | ✅ |
+| `IMGBB_API_KEY` | [api.imgbb.com](https://api.imgbb.com) থেকে ফ্রি কী | ✅ |
+| `FCM_SERVICE_ACCOUNT_JSON` | Firebase service-account **এক লাইনে পুরো JSON** (নিচে ধাপ ৪) | পুশ চাইলে ✅ |
+| `ADMIN_PHONE` / `ADMIN_PASSWORD` | প্রথম সিডের জন্য (Vercel-এ seed চালালে) | ঐচ্ছিক |
+| `CRON_SECRET` | যেকোনো লম্বা র‍্যান্ডম স্ট্রিং — cron route গার্ড করে | রিকমেন্ডেড |
+| `SESSION_DAYS` ইত্যাদি | `.env.example`-এর বিজনেস রুলগুলো | ঐচ্ছিক (ডিফল্ট আছে) |
+
+> নোট: অ্যাপ সব API কল relative URL (`/api/…`) দিয়ে করে — তাই `NEXT_PUBLIC_API_URL`-এর দরকার নেই। JWT নেই (DB-সেশন টোকেন) — `JWT_SECRET`-ও লাগে না।
+
+3. **Deploy** চাপুন। শেষ হলে `https://<your-project>.vercel.app/api/health` খুলে `ok:true` দেখুন।
+4. **Cron অটো-রেজিস্টার হয়** (`vercel.json` থেকে): প্রতি ১৫ মিনিটে শিডিউলড পুশ, প্রতি রাত ২২:০০ UTC (ভোর ৪টা ঢাকা) অটো-প্রাইস। ভেরসেল ফ্রি প্ল্যানে cron চলে (Hobby: দিনে একবার সীমিত — প্রোডাকশনে Pro রিকমেন্ডেড)।
+5. ডেমো ডাটা বাদ দিতে চাইলে: `SEED_DEMO=false` দিয়ে লোকালে আবার `npm run db:seed` (idempotent — ডিমো প্রোডাক্ট deactivate হবে)।
+
+**আপডেট ডিপ্লয়**: `git push origin main` করলেই Vercel নিজে থেকে নতুন বিল্ড ডিপ্লয় করে — আলাদা deploy workflow লাগে না।
+
+## ধাপ ৪: Firebase FCM (পুশ নোটিফিকেশন)
+
+1. [console.firebase.google.com](https://console.firebase.google.com) → প্রজেক্ট তৈরি (যেমন `rizqobd`)।
+2. **Project Settings → Service accounts → Generate new private key** → নামানো JSON ফাইলটাই FCM v1 অথ।
+3. **Vercel-এ**: JSON-টা এক লাইনে করুন (`jq -c . service-account.json` বা যেকোনো JSON minifier) → পুরোটা `FCM_SERVICE_ACCOUNT_JSON` env var-এ পেস্ট করুন।
+4. **লোকালে**: ফাইলটা `secrets/firebase-service-account.json` পাথে রাখুন (`.env` এই পাথ করা আছে)।
+5. **Android**: Firebase Console → **Android app যোগ করুন** → package name: `com.rizqo.bd` (capacitor.config.ts-এর appId) → `google-services.json` নামিয়ে `android/app/`-এ রাখুন (ধাপ ৬-এর পর)। এটা ছাড়া APK-তে পুশ রেজিস্টার হবে না।
+
+## ধাপ ৫: ImgBB (প্রোডাক্ট ছবি)
+
+[api.imgbb.com](https://api.imgbb.com) → ফ্রি API key → `IMGBB_API_KEY`। `/api/upload` route ছবি নিয়ে ImgBB-তে হোস্ট করে — প্রোডাক্টের `imageUrl` এই URL পায়।
+
+## ধাপ ৬: Android APK (Capacitor sideload — Play Store নয়)
+
+**সহজ পথ — GitHub Actions (debug APK):**
+
+1. GitHub repo → **Actions** → "রিজকো — Android APK (Capacitor)" workflow → **Run workflow** (অথবা `src/**` বদলালে push-এ অটো চলে)।
+2. শেষ হলে run-এর **Artifacts** সেকশনে `rizqo-debug-apk` নামিয়ে ফোনে ইনস্টল করুন।
+3. APK-র ভেতরের সার্ভার URL বদলাতে: workflow চালানোর আগে `capacitor.config.ts`-এ `RIZQO_SERVER_URL` env দিন (ডিফল্ট `https://rizqo.vercel.app` — নিজের Vercel URL বসান)।
+
+**প্রোডাকশন (signed) APK — ম্যানুয়াল:**
+
+```bash
+npm i -D @capacitor/android
+npx cap add android
+# Firebase: android/app/google-services.json রাখুন (ধাপ ৪.৫)
+npx cap sync android
+cd android && ./gradlew assembleRelease   # signing keystore লাগবে
+```
+
+Keystore বানানো: `keytool -genkey -v -keystore rizqo.keystore -alias rizqo -keyalg RSA -keysize 2048 -validity 10000`
+Signing config-এর জন্য `android/app/build.gradle`-এ `signingConfigs` যোগ করতে হবে — GitHub secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) রেখে workflow-এ release build যোগ করা যায় (ভবিষ্যৎ কাজ)।
+
+## ধাপ ৭: ডোমেইন (ঐচ্ছিক)
+
+Vercel → Project → **Settings → Domains** → `rizqo.com` / `rizqo.shop` যোগ করুন → ডোমেইন রেজিস্ট্রারে Vercel-এর বলা DNS রেকর্ড (A/CNAME) বসান। SSL অটো।
+
+## ট্রাবলশুটিং
+
+| সমস্যা | কারণ/সমাধান |
+|---|---|
+| `/api/health`-এ `database: "error"` | `DATABASE_URL` ভুল বা TiDB-তে `/rizqo` ডাটাবেস নেই — ধাপ ১ আবার দেখুন; `npm run db:push` চালানো হয়েছে কি না নিশ্চিত করুন |
+| `error parsing connection string` | URL-টা সোজা mariadb driver-এ দেওয়া হয়েছে — রানটাইমে সবসময় `src/lib/prisma.ts` adapter ব্যবহার করে (URL ভাঙার দরকার নেই) |
+| পুশ আসে না | Vercel env-এ `FCM_SERVICE_ACCOUNT_JSON` নেই, বা APK-তে `google-services.json` নেই; Notification → নীরব সময় (২২:০০–৮:০০ ঢাকা) দেখুন |
+| Cron চলে না | Vercel Pro দরকার হতে পারে; `CRON_SECRET` দিলে cron কল হেডারে সেটা আশা করে — vercel.json-এর পাথ অক্ষত রাখুন |
+| লগইনে 429 | ফোন-ভিত্তিক রেট লিমিট — ১০ মিনিট অপেক্ষা বা `MAX_LOGIN_FAILURES` বাড়ান |
+
+## সিকিউরিটি নোট
+
+- `.env` ও `secrets/` কখনো রিপোতে যায় না (`.gitignore` কভার করে)।
+- চ্যাট/সাপোর্টে ক্রেডেনশিয়াল শেয়ার করা হলে **অবশ্যই রোটেট করুন**: TiDB password, ImgBB key, Firebase service-account (নতুন key generate → পুরনোটা revoke), GitHub PAT।
 
 ---
 
