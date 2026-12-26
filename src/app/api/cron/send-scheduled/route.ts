@@ -1,22 +1,27 @@
 /**
- * রিজকো — POST /api/cron/send-scheduled — Vercel Cron (প্রতি ১৫ মিনিট)
- * SCHEDULED নোটিফিকেশন (কম্পোজার/নীরব-সময় সরানো) পাঠায়।
- * সুরক্ষা: Authorization: Bearer $CRON_SECRET (Vercel Cron অটো যোগ করে)
+ * রিজকো — POST/GET /api/cron/send-scheduled — শিডিউলড নোটিফিকেশন ডিসপ্যাচ
+ * (কম্পোজার/নীরব-সময় সরানো)।
  *
- * vercel.json → crons: path "/api/cron/send-scheduled", schedule "star-slash-15 star star star star"
+ * শিডিউল: প্রতি ১৫ মিনিট — vercel.json (Vercel Hobby-তে দিনে ১ বার সীমিত, তাই
+ * বাইরের ফ্রি ক্রন সার্ভিসও ব্যবহার করা যায় — রেডি ইউআরএল /admin/cron প্যানেলে)।
+ *
+ * সুরক্ষা (৩ পথ): Authorization: Bearer $CRON_SECRET (Vercel Cron) ·
+ * ?key=$CRON_SECRET / x-cron-key (বাইরের সার্ভিস) · ERP অ্যাডমিন সেশন (প্যানেল)।
+ * প্রতিটি রান AuditLog-এ CRON_RUN হিসেবে লগ হয়।
  */
 import { prisma } from '@/lib/prisma'
 import { fail, ok } from '@/lib/api'
 import { fanOut } from '@/app/api/admin/notifications/route'
-import type { NextRequest } from 'next/server'
+import { assertCronAuth, cronForbiddenBody, recordCronRun } from '@/lib/cron/guard'
 
-export async function POST(req: NextRequest): Promise<Response> {
+
+const JOB_ID = 'send-scheduled'
+
+async function runJob(req: Request): Promise<Response> {
+  const startedAt = Date.now()
   try {
-    const secret = process.env.CRON_SECRET
-    const auth = req.headers.get('authorization')
-    if (secret && auth !== `Bearer ${secret}`) {
-      return Response.json({ ok: false, error: { code: 'FORBIDDEN', message: 'ক্রন সিক্রেট মেলেনি' } }, { status: 403 })
-    }
+    const guard = await assertCronAuth(req)
+    if (!guard.allowed) return cronForbiddenBody()
 
     const due = await prisma.notification.findMany({
       where: { status: 'SCHEDULED', scheduledAt: { lte: new Date() } },
@@ -34,8 +39,23 @@ export async function POST(req: NextRequest): Promise<Response> {
       })
     }
 
-    return ok({ processed: due.length, sent: totalSent })
+    const processed = due.length
+    const durationMs = Date.now() - startedAt
+    recordCronRun(JOB_ID, { processed, sent: totalSent, durationMs, via: guard.via })
+    return ok({ job: JOB_ID, processed, sent: totalSent, durationMs, via: guard.via })
   } catch (e) {
+    recordCronRun(JOB_ID, {
+      error: e instanceof Error ? e.message.slice(0, 300) : String(e).slice(0, 300),
+      durationMs: Date.now() - startedAt,
+    })
     return fail(e)
   }
+}
+
+export async function GET(req: Request): Promise<Response> {
+  return runJob(req)
+}
+
+export async function POST(req: Request): Promise<Response> {
+  return runJob(req)
 }

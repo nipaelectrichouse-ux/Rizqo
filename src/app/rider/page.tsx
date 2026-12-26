@@ -29,7 +29,7 @@ const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm'
 
 export default function RiderApp() {
   const router = useRouter()
-  const { status: authStatus, user, logout } = useAuthStore()
+  const { status: authStatus, user, logout, init } = useAuthStore()
   const [orders, setOrders] = useState<RiderOrder[]>([])
   const [msg, setMsg] = useState<string | null>(null)
   const [otpFor, setOtpFor] = useState<string | null>(null)
@@ -50,9 +50,10 @@ export default function RiderApp() {
 
   useEffect(() => {
     startSyncLoop()
+    void init() // সরাসরি /rider খুললেও সেশন হাইড্রেট হয় (নইলে loading-এ আটকায়)
     const t = setTimeout(() => void load(), 0)
     return () => clearTimeout(t)
-  }, [load])
+  }, [load, init])
 
   useEffect(() => {
     if (authStatus === 'guest') router.push('/login')

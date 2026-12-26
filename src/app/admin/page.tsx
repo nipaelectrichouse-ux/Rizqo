@@ -64,7 +64,7 @@ const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
 
 export default function AdminPanel() {
   const router = useRouter()
-  const { status: authStatus, user, logout } = useAuthStore()
+  const { status: authStatus, user, logout, init } = useAuthStore()
   const [tab, setTab] = useState<'orders' | 'products' | 'demand' | 'push' | 'due' | 'audit'>('orders')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
@@ -101,9 +101,10 @@ export default function AdminPanel() {
 
   useEffect(() => {
     startSyncLoop()
+    void init() // সরাসরি /admin খুললেও সেশন হাইড্রেট হয় (নইলে loading-এ আটকায়)
     const t = setTimeout(() => void load(), 0)
     return () => clearTimeout(t)
-  }, [load])
+  }, [load, init])
 
   useEffect(() => {
     if (authStatus === 'guest') router.push('/login')
@@ -222,6 +223,7 @@ export default function AdminPanel() {
         </div>
         <div className="flex items-center gap-2">
           <SyncBadge />
+          <Link href="/admin/cron" className={btn2}>ক্রন</Link>
           <button className={btn2} onClick={() => void load()}>রিফ্রেশ</button>
           <button className={btn2} onClick={() => void logout()}>লগআউট</button>
         </div>
@@ -429,7 +431,7 @@ export default function AdminPanel() {
       )}
 
       <p className="mt-6 text-center text-xs text-neutral-400">
-        <Link href="/" className="underline">কাস্টমার অ্যাপ</Link> · <Link href="/rider" className="underline">রাইডার</Link> · <Link href="/warehouse" className="underline">ওয়্যারহাউজ</Link>
+        <Link href="/admin/cron" className="underline">ক্রন প্যানেল</Link> · <Link href="/" className="underline">কাস্টমার অ্যাপ</Link> · <Link href="/rider" className="underline">রাইডার</Link> · <Link href="/warehouse" className="underline">ওয়্যারহাউজ</Link>
       </p>
     </main>
   )

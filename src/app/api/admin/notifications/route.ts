@@ -58,11 +58,12 @@ export const POST = withUser(async ({ req }) => {
       scheduledAt = new Date(body.scheduledAt)
     }
     // নীরব সময় (২২:০০–৮:০০) — HIGH না হলে সকাল ৮টায় সরানো
+    // ঢাকার ঘণ্টা ২২–২৩ হলে পরের দিন সকাল ৮টা: ৩২-ঘণ্টা (২২→১০ঘ, ২৩→৯ঘ);
+    // ০–৭ হলে আজকের সকাল ৮টা: ৮-ঘণ্টা। (send-scheduled ক্রন এটা পাঠাবে)
     const hour = dhakaHour()
     const inQuietHours = hour >= 22 || hour < 8
     if (inQuietHours && priority !== 'HIGH' && !scheduledAt) {
-      scheduledAt = new Date(now.getTime() + (8 - hour + (hour >= 22 ? 10 : 0)) * 3600_000)
-      if (scheduledAt.getTime() < now.getTime()) scheduledAt = new Date(now.getTime() + 8 * 3600_000)
+      scheduledAt = new Date(now.getTime() + (hour >= 22 ? 32 - hour : 8 - hour) * 3600_000)
     }
 
     const notification = await prisma.notification.create({

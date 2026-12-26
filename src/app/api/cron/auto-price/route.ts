@@ -1,7 +1,9 @@
 /**
- * রিজকো — POST /api/cron/auto-price — রুল-ভিত্তিক অটো দাম (§৫.৫)
+ * রিজকো — POST/GET /api/cron/auto-price — রুল-ভিত্তিক অটো দাম (§৫.৫)
  *
- * Vercel Cron: প্রতিদিন ২২:০০ UTC = ভোর ৪টা (ঢাকা)।
+ * শিডিউল: প্রতিদিন ২২:০০ UTC = ভোর ৪টা (ঢাকা) — vercel.json (Vercel Hobby-তে
+ * সীমিত হলেও এই একবার চলে; চাইলে /admin/cron প্যানেলের ইউআরএল বাইরের ফ্রি ক্রনেও
+ * বসানো যায়)।
  *
  * **রুল-ভিত্তিক, র‍্যান্ডম নয়** (স্পেকের কঠোর নিয়ম):
  *   ১. Product.priceRuleJson থাকলে সেটাই সত্য:
@@ -13,13 +15,19 @@
  *   ৪. দাম বদলালে: PriceHistory (reason: RULE_WEEKEND / RULE_RESET / RULE_DAILY)
  *      + কমলে PriceWatch-এদের FCM (§৪.১ "দাম কমলে জানান")।
  *
- * সুরক্ষা: Authorization: Bearer $CRON_SECRET
+ * সুরক্ষা (৩ পথ): Authorization: Bearer $CRON_SECRET (Vercel Cron) ·
+ * ?key=$CRON_SECRET / x-cron-key (বাইরের সার্ভিস) · ERP অ্যাডমিন সেশন (প্যানেল)।
+ * প্রতিটি রান AuditLog-এ CRON_RUN হিসেবে লগ হয়।
  */
 import { prisma } from '@/lib/prisma'
 import { fail, ok } from '@/lib/api'
 import { newId } from '@/lib/id'
 import { sendFcmToUser } from '@/lib/push/fcm'
+import { assertCronAuth, cronForbiddenBody, recordCronRun } from '@/lib/cron/guard'
 import type { Prisma } from '@/generated/prisma/client'
+
+
+const JOB_ID = 'auto-price'
 
 interface PriceRule {
   weekendBoostPct?: number
@@ -28,13 +36,11 @@ interface PriceRule {
   dailyDropPct?: number
 }
 
-export async function POST(req: Request): Promise<Response> {
+async function runJob(req: Request): Promise<Response> {
+  const startedAt = Date.now()
   try {
-    const secret = process.env.CRON_SECRET
-    const auth = req.headers.get('authorization')
-    if (secret && auth !== `Bearer ${secret}`) {
-      return Response.json({ ok: false, error: { code: 'FORBIDDEN', message: 'ক্রন সিক্রেট মেলেনি' } }, { status: 403 })
-    }
+    const guard = await assertCronAuth(req)
+    if (!guard.allowed) return cronForbiddenBody()
 
     // ঢাকার বার (UTC+6)
     const dhaka = new Date(Date.now() + 6 * 3600_000)
@@ -111,8 +117,23 @@ export async function POST(req: Request): Promise<Response> {
       }
     }
 
-    return ok({ processed: products.length, changed, dropped, dow })
+    const processed = products.length
+    const durationMs = Date.now() - startedAt
+    recordCronRun(JOB_ID, { processed, changed, dropped, dow, durationMs, via: guard.via })
+    return ok({ job: JOB_ID, processed, changed, dropped, dow, durationMs, via: guard.via })
   } catch (e) {
+    recordCronRun(JOB_ID, {
+      error: e instanceof Error ? e.message.slice(0, 300) : String(e).slice(0, 300),
+      durationMs: Date.now() - startedAt,
+    })
     return fail(e)
   }
+}
+
+export async function GET(req: Request): Promise<Response> {
+  return runJob(req)
+}
+
+export async function POST(req: Request): Promise<Response> {
+  return runJob(req)
 }

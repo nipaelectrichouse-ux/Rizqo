@@ -24,7 +24,7 @@ const LEDGER_BN: Record<string, string> = {
 
 export default function WarehousePanel() {
   const router = useRouter()
-  const { status: authStatus, user, logout } = useAuthStore()
+  const { status: authStatus, user, logout, init } = useAuthStore()
   const [products, setProducts] = useState<WProduct[]>([])
   const [ledger, setLedger] = useState<LedgerRow[]>([])
   const [stockIn, setStockIn] = useState<{ variantId: string; quantity: string }>({ variantId: '', quantity: '10' })
@@ -44,9 +44,10 @@ export default function WarehousePanel() {
 
   useEffect(() => {
     startSyncLoop()
+    void init() // সরাসরি /warehouse খুললেও সেশন হাইড্রেট হয় (নইলে loading-এ আটকায়)
     const t = setTimeout(() => void load(), 0)
     return () => clearTimeout(t)
-  }, [load])
+  }, [load, init])
 
   useEffect(() => {
     if (authStatus === 'guest') router.push('/login')
