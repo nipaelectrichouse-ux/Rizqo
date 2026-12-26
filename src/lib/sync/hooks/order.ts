@@ -385,7 +385,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       }
 
       void order
-    })
+    }, { timeout: 30_000, maxWait: 10_000 })
 
     const full = await prisma.order.findUnique({
       where: { id: orderId },

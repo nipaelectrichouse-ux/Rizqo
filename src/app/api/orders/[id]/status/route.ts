@@ -136,7 +136,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
                 where: { id: item.variantId! },
                 data: { stockQty: { increment: item.quantity }, updatedAt: now },
               })
-            })
+            }, { timeout: 30_000, maxWait: 10_000 })
           }
         }
         if (order.paymentMethod === 'WALLET') {
@@ -161,7 +161,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
                   updatedAt: now,
                 },
               })
-            })
+            }, { timeout: 30_000, maxWait: 10_000 })
           }
         }
         if (order.paymentMethod === 'DUE' && to === 'CANCELLED') {
@@ -174,7 +174,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
               })
             }
             await tx.user.update({ where: { id: order.customerId }, data: { dueBalance: { decrement: Number(order.total) } } })
-          })
+          }, { timeout: 30_000, maxWait: 10_000 })
         }
       }
 
@@ -195,7 +195,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
           },
         })
         return o
-      })
+      }, { timeout: 30_000, maxWait: 10_000 })
 
       // DELIVERED → রেফারেল আনলক (দ্বিতীয়ার্থ বোনাস — §৫.৯)
       if (to === 'DELIVERED') {
@@ -254,7 +254,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
                 data: { balance: { increment: Number(ref.bonusAmount) }, totalEarned: { increment: Number(ref.bonusAmount) }, updatedAt: now },
               })
             }
-          })
+          }, { timeout: 30_000, maxWait: 10_000 })
         }
       }
 

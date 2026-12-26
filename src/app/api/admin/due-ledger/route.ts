@@ -91,7 +91,7 @@ export const POST = withUser(async ({ req, user, sessionId }) => {
           updatedAt: now,
         },
       })
-    })
+    }, { timeout: 30_000, maxWait: 10_000 })
 
     await audit({
       action: 'DUE_SETTLE',
