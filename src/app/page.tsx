@@ -14,6 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore, cartTotals, type CartItem } from '@/stores/cart'
 import { useSyncStore } from '@/stores/sync'
@@ -694,6 +695,23 @@ export default function CustomerApp() {
               >লিংক কপি</button>
             </div>
           </div>
+
+          {/* স্টাফ প্যানেল লিংক — রোল অনুযায়ী (লগইন করে প্যানেল খুঁজতে না ঘোরাতে হয়) */}
+          {(() => {
+            const r = user?.role ?? ''
+            const staffPanels: { href: string; label: string; roles: string[] }[] = [
+              { href: '/admin', label: 'অ্যাডমিন প্যানেল খুলুন', roles: ['super_admin', 'admin', 'manager', 'staff_sales', 'staff_warehouse'] },
+              { href: '/warehouse', label: 'ওয়্যারহাউস প্যানেল খুলুন', roles: ['staff_warehouse'] },
+              { href: '/rider', label: 'রাইডার ডিউটি প্যানেল খুলুন', roles: ['rider'] },
+            ]
+            const mine = staffPanels.find((p) => p.roles.includes(r))
+            if (!mine) return null
+            return (
+              <Link href={mine.href} className="mb-3 block w-full rounded-lg bg-teal-600 py-2.5 text-center text-sm font-semibold text-white hover:bg-teal-700">
+                {mine.label}
+              </Link>
+            )
+          })()}
 
           <button onClick={() => void logout()} className="w-full rounded-lg border border-red-200 bg-white py-2.5 text-sm font-semibold text-red-600">লগআউট</button>
         </section>
