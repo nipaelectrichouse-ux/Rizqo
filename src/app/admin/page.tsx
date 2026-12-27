@@ -320,7 +320,8 @@ export default function AdminPanel() {
 
   const tabLoader: Partial<Record<typeof tab, () => void>> = {
     reports: loadReport, categories: loadCats, users: () => void loadUsers(userSearch, userRole),
-    zones: loadZones, coupons: loadCoupons, banners: loadBanners, reviews: loadReviews,
+    zones: loadZones, coupons: loadCoupons, banners: loadBanners,
+    reviews: () => { loadReviews(); loadQuestions() }, // রিভিউ + প্রশ্ন-উত্তর একসাথে
   }
 
   /** রিভিউ মডারেশন — লিস্ট */
