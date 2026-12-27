@@ -32,6 +32,8 @@ export type OrderAvgAggregateOutputType = {
   total: runtime.Decimal | null
   savingsAmount: runtime.Decimal | null
   discountAmount: runtime.Decimal | null
+  pointsEarned: number | null
+  pointsRedeemed: number | null
 }
 
 export type OrderSumAggregateOutputType = {
@@ -40,6 +42,8 @@ export type OrderSumAggregateOutputType = {
   total: runtime.Decimal | null
   savingsAmount: runtime.Decimal | null
   discountAmount: runtime.Decimal | null
+  pointsEarned: number | null
+  pointsRedeemed: number | null
 }
 
 export type OrderMinAggregateOutputType = {
@@ -56,6 +60,8 @@ export type OrderMinAggregateOutputType = {
   savingsAmount: runtime.Decimal | null
   couponCode: string | null
   discountAmount: runtime.Decimal | null
+  pointsEarned: number | null
+  pointsRedeemed: number | null
   paymentMethod: $Enums.PaymentMethod | null
   idempotencyKey: string | null
   createdOfflineAt: Date | null
@@ -83,6 +89,8 @@ export type OrderMaxAggregateOutputType = {
   savingsAmount: runtime.Decimal | null
   couponCode: string | null
   discountAmount: runtime.Decimal | null
+  pointsEarned: number | null
+  pointsRedeemed: number | null
   paymentMethod: $Enums.PaymentMethod | null
   idempotencyKey: string | null
   createdOfflineAt: Date | null
@@ -110,6 +118,8 @@ export type OrderCountAggregateOutputType = {
   savingsAmount: number
   couponCode: number
   discountAmount: number
+  pointsEarned: number
+  pointsRedeemed: number
   paymentMethod: number
   idempotencyKey: number
   createdOfflineAt: number
@@ -131,6 +141,8 @@ export type OrderAvgAggregateInputType = {
   total?: true
   savingsAmount?: true
   discountAmount?: true
+  pointsEarned?: true
+  pointsRedeemed?: true
 }
 
 export type OrderSumAggregateInputType = {
@@ -139,6 +151,8 @@ export type OrderSumAggregateInputType = {
   total?: true
   savingsAmount?: true
   discountAmount?: true
+  pointsEarned?: true
+  pointsRedeemed?: true
 }
 
 export type OrderMinAggregateInputType = {
@@ -155,6 +169,8 @@ export type OrderMinAggregateInputType = {
   savingsAmount?: true
   couponCode?: true
   discountAmount?: true
+  pointsEarned?: true
+  pointsRedeemed?: true
   paymentMethod?: true
   idempotencyKey?: true
   createdOfflineAt?: true
@@ -182,6 +198,8 @@ export type OrderMaxAggregateInputType = {
   savingsAmount?: true
   couponCode?: true
   discountAmount?: true
+  pointsEarned?: true
+  pointsRedeemed?: true
   paymentMethod?: true
   idempotencyKey?: true
   createdOfflineAt?: true
@@ -209,6 +227,8 @@ export type OrderCountAggregateInputType = {
   savingsAmount?: true
   couponCode?: true
   discountAmount?: true
+  pointsEarned?: true
+  pointsRedeemed?: true
   paymentMethod?: true
   idempotencyKey?: true
   createdOfflineAt?: true
@@ -323,6 +343,8 @@ export type OrderGroupByOutputType = {
   savingsAmount: runtime.Decimal
   couponCode: string | null
   discountAmount: runtime.Decimal
+  pointsEarned: number
+  pointsRedeemed: number
   paymentMethod: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt: Date | null
@@ -373,6 +395,8 @@ export type OrderWhereInput = {
   savingsAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.StringNullableFilter<"Order"> | string | null
   discountAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFilter<"Order"> | number
+  pointsRedeemed?: Prisma.IntFilter<"Order"> | number
   paymentMethod?: Prisma.EnumPaymentMethodFilter<"Order"> | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFilter<"Order"> | string
   createdOfflineAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
@@ -395,6 +419,7 @@ export type OrderWhereInput = {
   dueEntries?: Prisma.DueLedgerListRelationFilter
   unlockedReferrals?: Prisma.ReferralListRelationFilter
   savingsLogs?: Prisma.SavingsLogListRelationFilter
+  pointTxns?: Prisma.PointTxnListRelationFilter
 }
 
 export type OrderOrderByWithRelationInput = {
@@ -411,6 +436,8 @@ export type OrderOrderByWithRelationInput = {
   savingsAmount?: Prisma.SortOrder
   couponCode?: Prisma.SortOrderInput | Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  pointsEarned?: Prisma.SortOrder
+  pointsRedeemed?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   createdOfflineAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -433,6 +460,7 @@ export type OrderOrderByWithRelationInput = {
   dueEntries?: Prisma.DueLedgerOrderByRelationAggregateInput
   unlockedReferrals?: Prisma.ReferralOrderByRelationAggregateInput
   savingsLogs?: Prisma.SavingsLogOrderByRelationAggregateInput
+  pointTxns?: Prisma.PointTxnOrderByRelationAggregateInput
   _relevance?: Prisma.OrderOrderByRelevanceInput
 }
 
@@ -454,6 +482,8 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   savingsAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.StringNullableFilter<"Order"> | string | null
   discountAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFilter<"Order"> | number
+  pointsRedeemed?: Prisma.IntFilter<"Order"> | number
   paymentMethod?: Prisma.EnumPaymentMethodFilter<"Order"> | $Enums.PaymentMethod
   createdOfflineAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   syncedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
@@ -475,6 +505,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   dueEntries?: Prisma.DueLedgerListRelationFilter
   unlockedReferrals?: Prisma.ReferralListRelationFilter
   savingsLogs?: Prisma.SavingsLogListRelationFilter
+  pointTxns?: Prisma.PointTxnListRelationFilter
 }, "id" | "orderNo" | "idempotencyKey">
 
 export type OrderOrderByWithAggregationInput = {
@@ -491,6 +522,8 @@ export type OrderOrderByWithAggregationInput = {
   savingsAmount?: Prisma.SortOrder
   couponCode?: Prisma.SortOrderInput | Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  pointsEarned?: Prisma.SortOrder
+  pointsRedeemed?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   createdOfflineAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -526,6 +559,8 @@ export type OrderScalarWhereWithAggregatesInput = {
   savingsAmount?: Prisma.DecimalWithAggregatesFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   discountAmount?: Prisma.DecimalWithAggregatesFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntWithAggregatesFilter<"Order"> | number
+  pointsRedeemed?: Prisma.IntWithAggregatesFilter<"Order"> | number
   paymentMethod?: Prisma.EnumPaymentMethodWithAggregatesFilter<"Order"> | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringWithAggregatesFilter<"Order"> | string
   createdOfflineAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
@@ -550,6 +585,8 @@ export type OrderCreateInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -571,6 +608,7 @@ export type OrderCreateInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateInput = {
@@ -587,6 +625,8 @@ export type OrderUncheckedCreateInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -605,6 +645,7 @@ export type OrderUncheckedCreateInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUpdateInput = {
@@ -618,6 +659,8 @@ export type OrderUpdateInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -639,6 +682,7 @@ export type OrderUpdateInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateInput = {
@@ -655,6 +699,8 @@ export type OrderUncheckedUpdateInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -673,6 +719,7 @@ export type OrderUncheckedUpdateInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateManyInput = {
@@ -689,6 +736,8 @@ export type OrderCreateManyInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -713,6 +762,8 @@ export type OrderUpdateManyMutationInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -739,6 +790,8 @@ export type OrderUncheckedUpdateManyInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -782,6 +835,8 @@ export type OrderCountOrderByAggregateInput = {
   savingsAmount?: Prisma.SortOrder
   couponCode?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  pointsEarned?: Prisma.SortOrder
+  pointsRedeemed?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   createdOfflineAt?: Prisma.SortOrder
@@ -801,6 +856,8 @@ export type OrderAvgOrderByAggregateInput = {
   total?: Prisma.SortOrder
   savingsAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  pointsEarned?: Prisma.SortOrder
+  pointsRedeemed?: Prisma.SortOrder
 }
 
 export type OrderMaxOrderByAggregateInput = {
@@ -817,6 +874,8 @@ export type OrderMaxOrderByAggregateInput = {
   savingsAmount?: Prisma.SortOrder
   couponCode?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  pointsEarned?: Prisma.SortOrder
+  pointsRedeemed?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   createdOfflineAt?: Prisma.SortOrder
@@ -844,6 +903,8 @@ export type OrderMinOrderByAggregateInput = {
   savingsAmount?: Prisma.SortOrder
   couponCode?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  pointsEarned?: Prisma.SortOrder
+  pointsRedeemed?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
   idempotencyKey?: Prisma.SortOrder
   createdOfflineAt?: Prisma.SortOrder
@@ -863,6 +924,8 @@ export type OrderSumOrderByAggregateInput = {
   total?: Prisma.SortOrder
   savingsAmount?: Prisma.SortOrder
   discountAmount?: Prisma.SortOrder
+  pointsEarned?: Prisma.SortOrder
+  pointsRedeemed?: Prisma.SortOrder
 }
 
 export type OrderScalarRelationFilter = {
@@ -1159,6 +1222,22 @@ export type OrderUpdateOneWithoutSavingsLogsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutSavingsLogsInput, Prisma.OrderUpdateWithoutSavingsLogsInput>, Prisma.OrderUncheckedUpdateWithoutSavingsLogsInput>
 }
 
+export type OrderCreateNestedOneWithoutPointTxnsInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutPointTxnsInput, Prisma.OrderUncheckedCreateWithoutPointTxnsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutPointTxnsInput
+  connect?: Prisma.OrderWhereUniqueInput
+}
+
+export type OrderUpdateOneWithoutPointTxnsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutPointTxnsInput, Prisma.OrderUncheckedCreateWithoutPointTxnsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutPointTxnsInput
+  upsert?: Prisma.OrderUpsertWithoutPointTxnsInput
+  disconnect?: Prisma.OrderWhereInput | boolean
+  delete?: Prisma.OrderWhereInput | boolean
+  connect?: Prisma.OrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutPointTxnsInput, Prisma.OrderUpdateWithoutPointTxnsInput>, Prisma.OrderUncheckedUpdateWithoutPointTxnsInput>
+}
+
 export type OrderCreateWithoutCustomerInput = {
   id?: string
   orderNo: string
@@ -1170,6 +1249,8 @@ export type OrderCreateWithoutCustomerInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1190,6 +1271,7 @@ export type OrderCreateWithoutCustomerInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutCustomerInput = {
@@ -1205,6 +1287,8 @@ export type OrderUncheckedCreateWithoutCustomerInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1223,6 +1307,7 @@ export type OrderUncheckedCreateWithoutCustomerInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutCustomerInput = {
@@ -1246,6 +1331,8 @@ export type OrderCreateWithoutRiderInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1266,6 +1353,7 @@ export type OrderCreateWithoutRiderInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutRiderInput = {
@@ -1282,6 +1370,8 @@ export type OrderUncheckedCreateWithoutRiderInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1299,6 +1389,7 @@ export type OrderUncheckedCreateWithoutRiderInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutRiderInput = {
@@ -1344,6 +1435,8 @@ export type OrderScalarWhereInput = {
   savingsAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.StringNullableFilter<"Order"> | string | null
   discountAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFilter<"Order"> | number
+  pointsRedeemed?: Prisma.IntFilter<"Order"> | number
   paymentMethod?: Prisma.EnumPaymentMethodFilter<"Order"> | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFilter<"Order"> | string
   createdOfflineAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
@@ -1384,6 +1477,8 @@ export type OrderCreateWithoutZoneInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1404,6 +1499,7 @@ export type OrderCreateWithoutZoneInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutZoneInput = {
@@ -1419,6 +1515,8 @@ export type OrderUncheckedCreateWithoutZoneInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1437,6 +1535,7 @@ export type OrderUncheckedCreateWithoutZoneInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutZoneInput = {
@@ -1476,6 +1575,8 @@ export type OrderCreateWithoutLocationInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1496,6 +1597,7 @@ export type OrderCreateWithoutLocationInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutLocationInput = {
@@ -1511,6 +1613,8 @@ export type OrderUncheckedCreateWithoutLocationInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1529,6 +1633,7 @@ export type OrderUncheckedCreateWithoutLocationInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutLocationInput = {
@@ -1568,6 +1673,8 @@ export type OrderCreateWithoutItemsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1588,6 +1695,7 @@ export type OrderCreateWithoutItemsInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutItemsInput = {
@@ -1604,6 +1712,8 @@ export type OrderUncheckedCreateWithoutItemsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1621,6 +1731,7 @@ export type OrderUncheckedCreateWithoutItemsInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutItemsInput = {
@@ -1650,6 +1761,8 @@ export type OrderUpdateWithoutItemsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1670,6 +1783,7 @@ export type OrderUpdateWithoutItemsInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutItemsInput = {
@@ -1686,6 +1800,8 @@ export type OrderUncheckedUpdateWithoutItemsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1703,6 +1819,7 @@ export type OrderUncheckedUpdateWithoutItemsInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutTimelineInput = {
@@ -1716,6 +1833,8 @@ export type OrderCreateWithoutTimelineInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1736,6 +1855,7 @@ export type OrderCreateWithoutTimelineInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutTimelineInput = {
@@ -1752,6 +1872,8 @@ export type OrderUncheckedCreateWithoutTimelineInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1769,6 +1891,7 @@ export type OrderUncheckedCreateWithoutTimelineInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutTimelineInput = {
@@ -1798,6 +1921,8 @@ export type OrderUpdateWithoutTimelineInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1818,6 +1943,7 @@ export type OrderUpdateWithoutTimelineInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutTimelineInput = {
@@ -1834,6 +1960,8 @@ export type OrderUncheckedUpdateWithoutTimelineInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1851,6 +1979,7 @@ export type OrderUncheckedUpdateWithoutTimelineInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutTrackingLogsInput = {
@@ -1864,6 +1993,8 @@ export type OrderCreateWithoutTrackingLogsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1884,6 +2015,7 @@ export type OrderCreateWithoutTrackingLogsInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutTrackingLogsInput = {
@@ -1900,6 +2032,8 @@ export type OrderUncheckedCreateWithoutTrackingLogsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -1917,6 +2051,7 @@ export type OrderUncheckedCreateWithoutTrackingLogsInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutTrackingLogsInput = {
@@ -1946,6 +2081,8 @@ export type OrderUpdateWithoutTrackingLogsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1966,6 +2103,7 @@ export type OrderUpdateWithoutTrackingLogsInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutTrackingLogsInput = {
@@ -1982,6 +2120,8 @@ export type OrderUncheckedUpdateWithoutTrackingLogsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1999,6 +2139,7 @@ export type OrderUncheckedUpdateWithoutTrackingLogsInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutWalletTxnsInput = {
@@ -2012,6 +2153,8 @@ export type OrderCreateWithoutWalletTxnsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2032,6 +2175,7 @@ export type OrderCreateWithoutWalletTxnsInput = {
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutWalletTxnsInput = {
@@ -2048,6 +2192,8 @@ export type OrderUncheckedCreateWithoutWalletTxnsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2065,6 +2211,7 @@ export type OrderUncheckedCreateWithoutWalletTxnsInput = {
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutWalletTxnsInput = {
@@ -2094,6 +2241,8 @@ export type OrderUpdateWithoutWalletTxnsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2114,6 +2263,7 @@ export type OrderUpdateWithoutWalletTxnsInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutWalletTxnsInput = {
@@ -2130,6 +2280,8 @@ export type OrderUncheckedUpdateWithoutWalletTxnsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2147,6 +2299,7 @@ export type OrderUncheckedUpdateWithoutWalletTxnsInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutUnlockedReferralsInput = {
@@ -2160,6 +2313,8 @@ export type OrderCreateWithoutUnlockedReferralsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2180,6 +2335,7 @@ export type OrderCreateWithoutUnlockedReferralsInput = {
   walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutUnlockedReferralsInput = {
@@ -2196,6 +2352,8 @@ export type OrderUncheckedCreateWithoutUnlockedReferralsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2213,6 +2371,7 @@ export type OrderUncheckedCreateWithoutUnlockedReferralsInput = {
   walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutUnlockedReferralsInput = {
@@ -2242,6 +2401,8 @@ export type OrderUpdateWithoutUnlockedReferralsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2262,6 +2423,7 @@ export type OrderUpdateWithoutUnlockedReferralsInput = {
   walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutUnlockedReferralsInput = {
@@ -2278,6 +2440,8 @@ export type OrderUncheckedUpdateWithoutUnlockedReferralsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2295,6 +2459,7 @@ export type OrderUncheckedUpdateWithoutUnlockedReferralsInput = {
   walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutDueEntriesInput = {
@@ -2308,6 +2473,8 @@ export type OrderCreateWithoutDueEntriesInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2328,6 +2495,7 @@ export type OrderCreateWithoutDueEntriesInput = {
   walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutDueEntriesInput = {
@@ -2344,6 +2512,8 @@ export type OrderUncheckedCreateWithoutDueEntriesInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2361,6 +2531,7 @@ export type OrderUncheckedCreateWithoutDueEntriesInput = {
   walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutDueEntriesInput = {
@@ -2390,6 +2561,8 @@ export type OrderUpdateWithoutDueEntriesInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2410,6 +2583,7 @@ export type OrderUpdateWithoutDueEntriesInput = {
   walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutDueEntriesInput = {
@@ -2426,6 +2600,8 @@ export type OrderUncheckedUpdateWithoutDueEntriesInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2443,6 +2619,7 @@ export type OrderUncheckedUpdateWithoutDueEntriesInput = {
   walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateWithoutSavingsLogsInput = {
@@ -2456,6 +2633,8 @@ export type OrderCreateWithoutSavingsLogsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2476,6 +2655,7 @@ export type OrderCreateWithoutSavingsLogsInput = {
   walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
   dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutSavingsLogsInput = {
@@ -2492,6 +2672,8 @@ export type OrderUncheckedCreateWithoutSavingsLogsInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2509,6 +2691,7 @@ export type OrderUncheckedCreateWithoutSavingsLogsInput = {
   walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
   dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
   unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutSavingsLogsInput = {
@@ -2538,6 +2721,8 @@ export type OrderUpdateWithoutSavingsLogsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2558,6 +2743,7 @@ export type OrderUpdateWithoutSavingsLogsInput = {
   walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutSavingsLogsInput = {
@@ -2574,6 +2760,8 @@ export type OrderUncheckedUpdateWithoutSavingsLogsInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2591,6 +2779,167 @@ export type OrderUncheckedUpdateWithoutSavingsLogsInput = {
   walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderCreateWithoutPointTxnsInput = {
+  id?: string
+  orderNo: string
+  status?: $Enums.OrderStatus
+  deliveryGroup?: $Enums.DeliveryGroup
+  subtotal?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  total?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  couponCode?: string | null
+  discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
+  paymentMethod?: $Enums.PaymentMethod
+  idempotencyKey: string
+  createdOfflineAt?: Date | string | null
+  syncedAt?: Date | string | null
+  notes?: string | null
+  deliveryOtp?: string | null
+  otpVerifiedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  customer: Prisma.UserCreateNestedOneWithoutCustomerOrdersInput
+  location?: Prisma.CustomerLocationCreateNestedOneWithoutOrdersInput
+  zone?: Prisma.ZoneCreateNestedOneWithoutOrdersInput
+  rider?: Prisma.UserCreateNestedOneWithoutRiderOrdersInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  timeline?: Prisma.OrderTimelineCreateNestedManyWithoutOrderInput
+  trackingLogs?: Prisma.TrackingLogCreateNestedManyWithoutOrderInput
+  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+  unlockedReferrals?: Prisma.ReferralCreateNestedManyWithoutUnlockOrderInput
+  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+}
+
+export type OrderUncheckedCreateWithoutPointTxnsInput = {
+  id?: string
+  orderNo: string
+  customerId: string
+  locationId?: string | null
+  zoneId?: string | null
+  status?: $Enums.OrderStatus
+  deliveryGroup?: $Enums.DeliveryGroup
+  subtotal?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  total?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  couponCode?: string | null
+  discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
+  paymentMethod?: $Enums.PaymentMethod
+  idempotencyKey: string
+  createdOfflineAt?: Date | string | null
+  syncedAt?: Date | string | null
+  riderId?: string | null
+  notes?: string | null
+  deliveryOtp?: string | null
+  otpVerifiedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  timeline?: Prisma.OrderTimelineUncheckedCreateNestedManyWithoutOrderInput
+  trackingLogs?: Prisma.TrackingLogUncheckedCreateNestedManyWithoutOrderInput
+  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+  unlockedReferrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutUnlockOrderInput
+  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+}
+
+export type OrderCreateOrConnectWithoutPointTxnsInput = {
+  where: Prisma.OrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderCreateWithoutPointTxnsInput, Prisma.OrderUncheckedCreateWithoutPointTxnsInput>
+}
+
+export type OrderUpsertWithoutPointTxnsInput = {
+  update: Prisma.XOR<Prisma.OrderUpdateWithoutPointTxnsInput, Prisma.OrderUncheckedUpdateWithoutPointTxnsInput>
+  create: Prisma.XOR<Prisma.OrderCreateWithoutPointTxnsInput, Prisma.OrderUncheckedCreateWithoutPointTxnsInput>
+  where?: Prisma.OrderWhereInput
+}
+
+export type OrderUpdateToOneWithWhereWithoutPointTxnsInput = {
+  where?: Prisma.OrderWhereInput
+  data: Prisma.XOR<Prisma.OrderUpdateWithoutPointTxnsInput, Prisma.OrderUncheckedUpdateWithoutPointTxnsInput>
+}
+
+export type OrderUpdateWithoutPointTxnsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  deliveryGroup?: Prisma.EnumDeliveryGroupFieldUpdateOperationsInput | $Enums.DeliveryGroup
+  subtotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  total?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  syncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  customer?: Prisma.UserUpdateOneRequiredWithoutCustomerOrdersNestedInput
+  location?: Prisma.CustomerLocationUpdateOneWithoutOrdersNestedInput
+  zone?: Prisma.ZoneUpdateOneWithoutOrdersNestedInput
+  rider?: Prisma.UserUpdateOneWithoutRiderOrdersNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  timeline?: Prisma.OrderTimelineUpdateManyWithoutOrderNestedInput
+  trackingLogs?: Prisma.TrackingLogUpdateManyWithoutOrderNestedInput
+  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+  unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
+  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateWithoutPointTxnsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  orderNo?: Prisma.StringFieldUpdateOperationsInput | string
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
+  locationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zoneId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+  deliveryGroup?: Prisma.EnumDeliveryGroupFieldUpdateOperationsInput | $Enums.DeliveryGroup
+  subtotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  total?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  syncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  riderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  timeline?: Prisma.OrderTimelineUncheckedUpdateManyWithoutOrderNestedInput
+  trackingLogs?: Prisma.TrackingLogUncheckedUpdateManyWithoutOrderNestedInput
+  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+  unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
+  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateManyCustomerInput = {
@@ -2606,6 +2955,8 @@ export type OrderCreateManyCustomerInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2633,6 +2984,8 @@ export type OrderCreateManyRiderInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2656,6 +3009,8 @@ export type OrderUpdateWithoutCustomerInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2676,6 +3031,7 @@ export type OrderUpdateWithoutCustomerInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutCustomerInput = {
@@ -2691,6 +3047,8 @@ export type OrderUncheckedUpdateWithoutCustomerInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2709,6 +3067,7 @@ export type OrderUncheckedUpdateWithoutCustomerInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutCustomerInput = {
@@ -2724,6 +3083,8 @@ export type OrderUncheckedUpdateManyWithoutCustomerInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2748,6 +3109,8 @@ export type OrderUpdateWithoutRiderInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2768,6 +3131,7 @@ export type OrderUpdateWithoutRiderInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutRiderInput = {
@@ -2784,6 +3148,8 @@ export type OrderUncheckedUpdateWithoutRiderInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2801,6 +3167,7 @@ export type OrderUncheckedUpdateWithoutRiderInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutRiderInput = {
@@ -2817,6 +3184,8 @@ export type OrderUncheckedUpdateManyWithoutRiderInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2842,6 +3211,8 @@ export type OrderCreateManyZoneInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2866,6 +3237,8 @@ export type OrderUpdateWithoutZoneInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2886,6 +3259,7 @@ export type OrderUpdateWithoutZoneInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutZoneInput = {
@@ -2901,6 +3275,8 @@ export type OrderUncheckedUpdateWithoutZoneInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2919,6 +3295,7 @@ export type OrderUncheckedUpdateWithoutZoneInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutZoneInput = {
@@ -2934,6 +3311,8 @@ export type OrderUncheckedUpdateManyWithoutZoneInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2960,6 +3339,8 @@ export type OrderCreateManyLocationInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: string | null
   discountAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: number
+  pointsRedeemed?: number
   paymentMethod?: $Enums.PaymentMethod
   idempotencyKey: string
   createdOfflineAt?: Date | string | null
@@ -2984,6 +3365,8 @@ export type OrderUpdateWithoutLocationInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3004,6 +3387,7 @@ export type OrderUpdateWithoutLocationInput = {
   dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutLocationInput = {
@@ -3019,6 +3403,8 @@ export type OrderUncheckedUpdateWithoutLocationInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3037,6 +3423,7 @@ export type OrderUncheckedUpdateWithoutLocationInput = {
   dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
   unlockedReferrals?: Prisma.ReferralUncheckedUpdateManyWithoutUnlockOrderNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutLocationInput = {
@@ -3052,6 +3439,8 @@ export type OrderUncheckedUpdateManyWithoutLocationInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   couponCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   discountAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  pointsEarned?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsRedeemed?: Prisma.IntFieldUpdateOperationsInput | number
   paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
   idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
   createdOfflineAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3078,6 +3467,7 @@ export type OrderCountOutputType = {
   dueEntries: number
   unlockedReferrals: number
   savingsLogs: number
+  pointTxns: number
 }
 
 export type OrderCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3088,6 +3478,7 @@ export type OrderCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   dueEntries?: boolean | OrderCountOutputTypeCountDueEntriesArgs
   unlockedReferrals?: boolean | OrderCountOutputTypeCountUnlockedReferralsArgs
   savingsLogs?: boolean | OrderCountOutputTypeCountSavingsLogsArgs
+  pointTxns?: boolean | OrderCountOutputTypeCountPointTxnsArgs
 }
 
 /**
@@ -3149,6 +3540,13 @@ export type OrderCountOutputTypeCountSavingsLogsArgs<ExtArgs extends runtime.Typ
   where?: Prisma.SavingsLogWhereInput
 }
 
+/**
+ * OrderCountOutputType without action
+ */
+export type OrderCountOutputTypeCountPointTxnsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PointTxnWhereInput
+}
+
 
 export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3164,6 +3562,8 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   savingsAmount?: boolean
   couponCode?: boolean
   discountAmount?: boolean
+  pointsEarned?: boolean
+  pointsRedeemed?: boolean
   paymentMethod?: boolean
   idempotencyKey?: boolean
   createdOfflineAt?: boolean
@@ -3186,6 +3586,7 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   dueEntries?: boolean | Prisma.Order$dueEntriesArgs<ExtArgs>
   unlockedReferrals?: boolean | Prisma.Order$unlockedReferralsArgs<ExtArgs>
   savingsLogs?: boolean | Prisma.Order$savingsLogsArgs<ExtArgs>
+  pointTxns?: boolean | Prisma.Order$pointTxnsArgs<ExtArgs>
   _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
@@ -3205,6 +3606,8 @@ export type OrderSelectScalar = {
   savingsAmount?: boolean
   couponCode?: boolean
   discountAmount?: boolean
+  pointsEarned?: boolean
+  pointsRedeemed?: boolean
   paymentMethod?: boolean
   idempotencyKey?: boolean
   createdOfflineAt?: boolean
@@ -3218,7 +3621,7 @@ export type OrderSelectScalar = {
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "customerId" | "locationId" | "zoneId" | "status" | "deliveryGroup" | "subtotal" | "deliveryCharge" | "total" | "savingsAmount" | "couponCode" | "discountAmount" | "paymentMethod" | "idempotencyKey" | "createdOfflineAt" | "syncedAt" | "riderId" | "notes" | "deliveryOtp" | "otpVerifiedAt" | "deliveredAt" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "customerId" | "locationId" | "zoneId" | "status" | "deliveryGroup" | "subtotal" | "deliveryCharge" | "total" | "savingsAmount" | "couponCode" | "discountAmount" | "pointsEarned" | "pointsRedeemed" | "paymentMethod" | "idempotencyKey" | "createdOfflineAt" | "syncedAt" | "riderId" | "notes" | "deliveryOtp" | "otpVerifiedAt" | "deliveredAt" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customer?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   location?: boolean | Prisma.Order$locationArgs<ExtArgs>
@@ -3231,6 +3634,7 @@ export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   dueEntries?: boolean | Prisma.Order$dueEntriesArgs<ExtArgs>
   unlockedReferrals?: boolean | Prisma.Order$unlockedReferralsArgs<ExtArgs>
   savingsLogs?: boolean | Prisma.Order$savingsLogsArgs<ExtArgs>
+  pointTxns?: boolean | Prisma.Order$pointTxnsArgs<ExtArgs>
   _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -3248,6 +3652,7 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     dueEntries: Prisma.$DueLedgerPayload<ExtArgs>[]
     unlockedReferrals: Prisma.$ReferralPayload<ExtArgs>[]
     savingsLogs: Prisma.$SavingsLogPayload<ExtArgs>[]
+    pointTxns: Prisma.$PointTxnPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3263,6 +3668,8 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     savingsAmount: runtime.Decimal
     couponCode: string | null
     discountAmount: runtime.Decimal
+    pointsEarned: number
+    pointsRedeemed: number
     paymentMethod: $Enums.PaymentMethod
     idempotencyKey: string
     createdOfflineAt: Date | null
@@ -3625,6 +4032,7 @@ export interface Prisma__OrderClient<T, Null = never, ExtArgs extends runtime.Ty
   dueEntries<T extends Prisma.Order$dueEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$dueEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DueLedgerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   unlockedReferrals<T extends Prisma.Order$unlockedReferralsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$unlockedReferralsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReferralPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   savingsLogs<T extends Prisma.Order$savingsLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$savingsLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavingsLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pointTxns<T extends Prisma.Order$pointTxnsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$pointTxnsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PointTxnPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3667,6 +4075,8 @@ export interface OrderFieldRefs {
   readonly savingsAmount: Prisma.FieldRef<"Order", 'Decimal'>
   readonly couponCode: Prisma.FieldRef<"Order", 'String'>
   readonly discountAmount: Prisma.FieldRef<"Order", 'Decimal'>
+  readonly pointsEarned: Prisma.FieldRef<"Order", 'Int'>
+  readonly pointsRedeemed: Prisma.FieldRef<"Order", 'Int'>
   readonly paymentMethod: Prisma.FieldRef<"Order", 'PaymentMethod'>
   readonly idempotencyKey: Prisma.FieldRef<"Order", 'String'>
   readonly createdOfflineAt: Prisma.FieldRef<"Order", 'DateTime'>
@@ -4248,6 +4658,30 @@ export type Order$savingsLogsArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.SavingsLogScalarFieldEnum | Prisma.SavingsLogScalarFieldEnum[]
+}
+
+/**
+ * Order.pointTxns
+ */
+export type Order$pointTxnsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PointTxn
+   */
+  select?: Prisma.PointTxnSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PointTxn
+   */
+  omit?: Prisma.PointTxnOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PointTxnInclude<ExtArgs> | null
+  where?: Prisma.PointTxnWhereInput
+  orderBy?: Prisma.PointTxnOrderByWithRelationInput | Prisma.PointTxnOrderByWithRelationInput[]
+  cursor?: Prisma.PointTxnWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PointTxnScalarFieldEnum | Prisma.PointTxnScalarFieldEnum[]
 }
 
 /**

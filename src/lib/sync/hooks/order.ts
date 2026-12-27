@@ -19,6 +19,7 @@ import { newId, newOrderNo, isValidId } from '@/lib/id'
 import { clampTimestamp } from '@/lib/sync/sanitizer'
 import { verifyAnswer } from '@/lib/auth/password'
 import { audit } from '@/lib/audit'
+import { getGrowth } from '@/lib/growth'
 import type { SyncMutation, SyncMutationResult, PushContext } from '@/lib/sync/types'
 import { Prisma } from '@/generated/prisma/client'
 
@@ -39,6 +40,8 @@ interface RawOrderRow {
   couponCode?: unknown
   /** প্রথম অর্ডার ভেরিফিকেশন (OTP নেই — সিকিউরিটি প্রশ্নের উত্তর) */
   securityAnswer?: unknown
+  /** রিজকো পয়েন্ট বদলানো — কত পয়েন্ট কেটে টাকায় ছাড় হবে (সার্ভার যাচাই করে) */
+  redeemPoints?: unknown
   [key: string]: unknown
 }
 
@@ -74,7 +77,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
 
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: ctx.userId },
-      select: { id: true, zoneId: true, isActive: true, isBlocked: true, isVerified: true, name: true },
+      select: { id: true, zoneId: true, isActive: true, isBlocked: true, isVerified: true, name: true, pointsBalance: true },
     })
     if (!user.isActive || user.isBlocked) return { ...base, message: 'অ্যাকাউন্ট সক্রিয় নয়' }
 
@@ -220,7 +223,34 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       couponCode = coupon.code
     }
 
-    const total = subtotal.add(deliveryCharge).sub(discountAmount)
+    // ─── রিজকো পয়েন্ট রিডেম্পশন (Hormozi loyalty — সার্ভার-ট্রাস্টেড) ────────────
+    // ক্লায়েন্ট শুধু ইচ্ছামতো পয়েন্ট পাঠায়; ব্যালেন্স/মিনিমাম/ক্যাপ/কনভার্সন সব
+    // সার্ভার মিলিয়ে নেয় — ক্যাপ ছাড়ালে ক্যাপে রেখে বাকি পয়েন্ট ব্যালেন্সে থাকে।
+    const growthCfg = await getGrowth()
+    let pointsRedeemed = 0
+    let pointsDiscount = new Prisma.Decimal(0)
+    if (growthCfg.points.enabled) {
+      const rp = Math.trunc(Number(raw.redeemPoints ?? 0))
+      if (Number.isFinite(rp) && rp > 0) {
+        if (rp > user.pointsBalance) {
+          return { ...base, message: `পয়েন্ট ব্যালেন্স যথেষ্ট নয় — আছে ${user.pointsBalance} পয়েন্ট` }
+        }
+        if (rp < growthCfg.points.minRedeemPoints) {
+          return { ...base, message: `ন্যূনতম ${growthCfg.points.minRedeemPoints} পয়েন্ট থেকে বদলানো যায়` }
+        }
+        const rate = Math.max(1, growthCfg.points.pointsPerTaka)
+        let takaVal = Math.floor(rp / rate) // X পয়েন্ট = ১ টাকা
+        const cap = Math.floor((Number(subtotal) * growthCfg.points.maxRedeemPct) / 100)
+        if (takaVal > cap) takaVal = Math.max(0, cap)
+        if (takaVal <= 0) {
+          return { ...base, message: `পয়েন্ট-ছাড় সাবটোটালের সর্বোচ্চ ${growthCfg.points.maxRedeemPct}% — এই অর্ডারে আর বদলানো যাবে না` }
+        }
+        pointsRedeemed = takaVal * rate // ক্যাপ/রাউন্ডিং সমন্বয় — বাকি পয়েন্ট থাকে
+        pointsDiscount = new Prisma.Decimal(takaVal)
+      }
+    }
+
+    const total = subtotal.add(deliveryCharge).sub(discountAmount).sub(pointsDiscount)
 
     // ডেলিভারি গ্রুপ — সবচেয়ে স্পেশাল গ্রুপটা জেতে (FOOD > HEAVY > FRAGILE > REGULAR)
     const deliveryGroup = resolved.reduce(
@@ -269,6 +299,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           savingsAmount: savingsTotal.add(discountAmount),
           ...(couponCode ? { couponCode } : {}),
           discountAmount,
+          pointsEarned: 0, // নিচে হিসাব হয়ে আপডেট হয় — ট্রানজেকশনেই
+          pointsRedeemed,
           paymentMethod: paymentMethod as never,
           idempotencyKey,
           createdOfflineAt: wasOffline ? deviceTime : null,
@@ -343,6 +375,38 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           data: { id: newId(), userId: ctx.userId, orderId: order.id, amount: savingsTotal, createdAt: now },
         })
         await tx.user.update({ where: { id: ctx.userId }, data: { totalSaved: { increment: Number(savingsTotal) } } })
+      }
+
+      // ─── রিজকো পয়েন্ট (Hormozi loyalty): রিডেম্পশন + অর্জন — এক ট্রানজেকশনে ───
+      if (pointsRedeemed > 0) {
+        await tx.pointTxn.create({
+          data: {
+            id: newId(), userId: ctx.userId, orderId: order.id, type: 'REDEEM',
+            points: -pointsRedeemed, idempotencyKey: `ptn-redeem:${order.id}`,
+            note: `অর্ডার ${orderNo} — পয়েন্ট টাকায় বদলানো`, createdAt: now,
+          },
+        })
+        // কনডিশনাল ডিক্রিমেন্ট — ব্যালেন্স নেমে গেলে ট্রানজেকশন রোলব্যাক
+        const dec = await tx.user.updateMany({
+          where: { id: ctx.userId, pointsBalance: { gte: pointsRedeemed } },
+          data: { pointsBalance: { decrement: pointsRedeemed }, updatedAt: now },
+        })
+        if (dec.count === 0) throw new AppError(400, 'VALIDATION', 'পয়েন্ট ব্যালেন্স ইতিমধ্যে বদলে গেছে — আবার চেষ্টা করুন')
+      }
+      let pointsEarned = 0
+      if (growthCfg.points.enabled) {
+        pointsEarned = Math.max(0, growthCfg.points.perOrderPoints + Math.floor(Number(subtotal) / 100) * growthCfg.points.per100TkPoints)
+      }
+      if (pointsEarned > 0) {
+        await tx.pointTxn.create({
+          data: {
+            id: newId(), userId: ctx.userId, orderId: order.id, type: 'EARN',
+            points: pointsEarned, idempotencyKey: `ptn-earn:${order.id}`,
+            note: `অর্ডার ${orderNo} — পয়েন্ট অর্জিত`, createdAt: now,
+          },
+        })
+        await tx.user.update({ where: { id: ctx.userId }, data: { pointsBalance: { increment: pointsEarned }, updatedAt: now } })
+        await tx.order.update({ where: { id: order.id }, data: { pointsEarned } })
       }
 
       if (paymentMethod === 'WALLET' && wallet) {

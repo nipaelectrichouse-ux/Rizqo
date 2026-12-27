@@ -75,7 +75,7 @@ const zones: TableRule = {
   model: 'zone',
   cursorField: 'updatedAt',
   pullScope: 'public',
-  pullFields: ['name', 'upazila', 'district', 'deliveryCharge', 'minOrder', 'freeDeliveryThreshold', 'isActive'],
+  pullFields: ['name', 'upazila', 'district', 'lat', 'lng', 'deliveryCharge', 'minOrder', 'freeDeliveryThreshold', 'isActive'],
   pullLimit: 100,
 }
 
@@ -223,7 +223,7 @@ const orders: TableRule = {
   pullFields: [
     'orderNo', 'customerId', 'locationId', 'zoneId', 'status', 'deliveryGroup',
     'subtotal', 'deliveryCharge', 'total', 'savingsAmount', 'paymentMethod',
-    'couponCode', 'discountAmount',
+    'couponCode', 'discountAmount', 'pointsEarned', 'pointsRedeemed',
     'createdOfflineAt', 'riderId', 'notes', 'deliveryOtp', 'otpVerifiedAt', 'deliveredAt',
   ],
   hiddenForRoles: { roles: ['rider'], fields: ['deliveryOtp'] }, // OTP রাইডার দেখবে না — যাচাই API-তে
@@ -272,6 +272,15 @@ const savingsLogs: TableRule = {
   cursorField: 'createdAt',
   ownerFields: ['userId'],
   pullFields: ['userId', 'orderId', 'amount', 'percentage'],
+  pullLimit: 300,
+}
+
+/** রিজকো পয়েন্ট লেজার — EARN/REDEEM/ADJUST (Hormozi loyalty) */
+const pointTxns: TableRule = {
+  model: 'pointTxn',
+  cursorField: 'createdAt',
+  ownerFields: ['userId'],
+  pullFields: ['userId', 'orderId', 'type', 'points', 'note'],
   pullLimit: 300,
 }
 
@@ -355,6 +364,7 @@ export const REGISTRY: Record<string, TableRule> = {
   wallet_accounts: walletAccounts,
   wallet_txns: walletTxns,
   savings_logs: savingsLogs,
+  point_txns: pointTxns,
   referrals,
   due_ledgers: dueLedgers,
   ledger_movements: ledgerMovements,

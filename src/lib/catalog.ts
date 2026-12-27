@@ -224,7 +224,9 @@ async function listProductsCached(
 ): Promise<ListResult> {
   'use cache'
   cacheTag('catalog-list')
-  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+  // ULTRA-FAST: stale ২ মিনিট + revalidate ৫ মিনিট — বারবার ক্লিকে TiDB ঘুরে
+  // আসে না, এজ ক্যাশ থেকে তাত্ক্ষণিক। অ্যাডমিন পরিবর্তনে revalidateTag সাথে সাথে।
+  cacheLife({ stale: 120, revalidate: 300, expire: 1800 })
 
   page = Math.max(1, Math.trunc(page))
   pageSize = Math.min(60, Math.max(6, Math.trunc(pageSize)))
@@ -346,7 +348,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailVM | 
 async function getProductBySlugCached(slug: string): Promise<ProductDetailVM | null> {
   'use cache'
   cacheTag('catalog-list')
-  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+  cacheLife({ stale: 120, revalidate: 300, expire: 1800 })
 
   const p = await prisma.product.findUnique({
     where: { slug },
@@ -419,7 +421,7 @@ export async function homeData(): Promise<HomeData> {
 async function homeDataCached(): Promise<HomeData> {
   'use cache'
   cacheTag('home-data')
-  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+  cacheLife({ stale: 60, revalidate: 300, expire: 1800 })
 
   const now = new Date()
 

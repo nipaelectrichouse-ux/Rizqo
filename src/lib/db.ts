@@ -73,6 +73,7 @@ class RizqoDb extends Dexie {
   wallet_accounts!: Table<SyncRow, string>
   wallet_txns!: Table<SyncRow, string>
   savings_logs!: Table<SyncRow, string>
+  point_txns!: Table<SyncRow, string>
   referrals!: Table<SyncRow, string>
   due_ledgers!: Table<SyncRow, string>
   notifications!: Table<SyncRow, string>
@@ -104,6 +105,10 @@ class RizqoDb extends Dexie {
     // v2 — In-App Notification Center (§৫.১০): পুরনো ইনস্টলে ইনক্রিমেন্টাল আপগ্রেড
     this.version(2).stores({
       notifications: 'id, updatedAt',
+    })
+    // v3 — রিজকো পয়েন্ট লেজার (Hormozi loyalty): EARN/REDEEM ইতিহাস
+    this.version(3).stores({
+      point_txns: 'id, userId, orderId, createdAt',
     })
   }
 }
@@ -153,6 +158,7 @@ export const PERSONAL_TABLES = [
   'wallet_accounts',
   'wallet_txns',
   'savings_logs',
+  'point_txns',
   'referrals',
   'due_ledgers',
   'notifications',

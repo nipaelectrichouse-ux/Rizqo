@@ -108,8 +108,8 @@ interface AuditRow {
 }
 interface PriceHistEntry { id: string; previousPrice?: string | null; price: string; reason?: string | null; changedAt: string }
 interface CategoryRow { id: string; name: string; slug: string; deliveryGroup: string; sortOrder: number; isActive: boolean; productCount?: number }
-interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
-interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; createdAt: string; walletAccount?: { balance: string }; password?: string | null }
+interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; lat?: number | null; lng?: number | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
+interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; pointsBalance?: number; createdAt: string; walletAccount?: { balance: string }; password?: string | null }
 interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
 interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
 interface ReportData {
@@ -162,7 +162,7 @@ export default function AdminPanel() {
   const [adminQuestions, setAdminQuestions] = useState<AdminQuestionRow[]>([])
   const [showProdForm, setShowProdForm] = useState(false)
   const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
-  const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000' })
+  const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', lat: null as number | null, lng: null as number | null })
   const [couponForm, setCouponForm] = useState({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
   const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
   // Hormozi গ্রোথ কনফিগ — স্টোরফ্রন্টের সব গ্রোথ/মার্কেটিং মডিউল এই ট্যাব থেকে টগল+কাস্টমাইজ
@@ -172,6 +172,7 @@ export default function AdminPanel() {
   // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
   const [showPass, setShowPass] = useState<Record<string, boolean>>({})
   const [passEdit, setPassEdit] = useState<{ id: string; value: string } | null>(null)
+  const [pointsEdit, setPointsEdit] = useState<{ id: string; value: string } | null>(null)
   const [editUser, setEditUser] = useState<{ id: string; name: string; phone: string } | null>(null)
   const [showNewUser, setShowNewUser] = useState(false)
   const [newUser, setNewUser] = useState({ name: '', phone: '', password: '', role: 'rider' })
@@ -952,7 +953,7 @@ export default function AdminPanel() {
           </div>
           <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
             <table className="w-full text-sm">
-              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
+              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">পয়েন্ট</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
               <tbody>
                 {users.map((u) => (
                   <tr key={u.id} className="border-t border-neutral-100">
@@ -1010,6 +1011,23 @@ export default function AdminPanel() {
                       </select>
                     </td>
                     <td className="p-3 text-xs">{taka(u.walletAccount?.balance)}</td>
+                    <td className="p-3">
+                      {pointsEdit?.id === u.id ? (
+                        <div className="flex gap-1">
+                          <input className={`${input} w-20 text-xs`} placeholder="± পয়েন্ট" value={pointsEdit.value} onChange={(e) => setPointsEdit({ id: u.id, value: e.target.value.replace(/[^\d-]/g, '') })} />
+                          <button className={btn} onClick={async () => {
+                            try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'adjustPoints', points: Number(pointsEdit.value), note: 'অ্যাডমিন সমন্বয়' } }); setMsg('পয়েন্ট সমন্বয় হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                            setPointsEdit(null); setTimeout(() => setMsg(null), 2500)
+                          }}>সেভ</button>
+                          <button className={btn2} onClick={() => setPointsEdit(null)}>×</button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <span className="font-semibold text-amber-700">{(u.pointsBalance ?? 0).toLocaleString('bn-BD')}</span>
+                          <button className="text-xs text-teal-700 hover:underline" title="পয়েন্ট বাড়ান/কমান (+50 / −50)" onClick={() => setPointsEdit({ id: u.id, value: '' })}>±</button>
+                        </div>
+                      )}
+                    </td>
                     <td className="p-3 text-xs">
                       {u.isBlocked ? <span className="text-red-600">ব্লকড{u.blockedReason ? ` — ${u.blockedReason}` : ''}</span> : u.isVerified ? <span className="text-green-700">ভেরিফায়েড</span> : <span className="text-amber-600">অযাচাইকৃত</span>}
                     </td>
@@ -1032,7 +1050,7 @@ export default function AdminPanel() {
                     </td>
                   </tr>
                 ))}
-                {users.length === 0 && <tr><td colSpan={canSeePass ? 6 : 5} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
+                {users.length === 0 && <tr><td colSpan={canSeePass ? 7 : 6} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
               </tbody>
             </table>
           </div>
@@ -1062,18 +1080,46 @@ export default function AdminPanel() {
             <p className="mb-2 text-sm font-semibold">নতুন ডেলিভারি জোন</p>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
               <input className={input} placeholder="জোনের নাম * (যেমন উত্তরা)" value={zoneForm.name} onChange={(e) => setZoneForm({ ...zoneForm, name: e.target.value })} />
-              <input className={input} placeholder="জেলা" value={zoneForm.district} onChange={(e) => setZoneForm({ ...zoneForm, district: e.target.value })} />
-              <input className={input} placeholder="উপজেলা/থানা" value={zoneForm.upazila} onChange={(e) => setZoneForm({ ...zoneForm, upazila: e.target.value })} />
+              <input className={input} placeholder="জেলা (ম্যাপে পিন বসালে অটো)" value={zoneForm.district} onChange={(e) => setZoneForm({ ...zoneForm, district: e.target.value })} />
+              <input className={input} placeholder="উপজেলা/থানা (অটো)" value={zoneForm.upazila} onChange={(e) => setZoneForm({ ...zoneForm, upazila: e.target.value })} />
               <input className={input} placeholder="ডেলিভারি চার্জ ৳" inputMode="numeric" value={zoneForm.deliveryCharge} onChange={(e) => setZoneForm({ ...zoneForm, deliveryCharge: e.target.value })} />
               <input className={input} placeholder="মিনিমাম অর্ডার ৳" inputMode="numeric" value={zoneForm.minOrder} onChange={(e) => setZoneForm({ ...zoneForm, minOrder: e.target.value })} />
+            </div>
+            {/* ম্যাপ-পিকার — জোনের কেন্দ্র পিন বসান; জেলা/উপজেলা অটো-ফিল হয় */}
+            <div className="mt-2">
+              <MapPicker
+                lat={zoneForm.lat ?? 23.7808}
+                lng={zoneForm.lng ?? 90.2794}
+                height={220}
+                onChange={(la, ln, opts) => {
+                  setZoneForm((prev) => ({
+                    ...prev,
+                    lat: la,
+                    lng: ln,
+                    ...(opts?.autoAddress && !prev.district ? { district: opts.autoAddress.split(',').map((s) => s.trim()).find((_, i, arr) => arr.length - 1 - i >= 3) ?? prev.district } : {}),
+                  }))
+                  void (async () => {
+                    try {
+                      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${ln}&zoom=12&addressdetails=1&accept-language=bn`, { signal: AbortSignal.timeout(8000) })
+                      const j = (await res.json()) as { address?: Record<string, string> }
+                      const a = j.address ?? {}
+                      setZoneForm((prev) => ({
+                        ...prev,
+                        district: prev.district || a.state_district || a.state || prev.district || '',
+                        upazila: prev.upazila || a.county || a.district || a.suburb || prev.upazila || '',
+                      }))
+                    } catch { /* ম্যাপের কাজ চলতে থাকবে */ }
+                  })()
+                }}
+              />
             </div>
             <div className="mt-2 flex items-center gap-2">
               <input className={`${input} w-48`} placeholder="ফ্রি ডেলিভারি সীমা ৳" inputMode="numeric" value={zoneForm.freeDeliveryThreshold} onChange={(e) => setZoneForm({ ...zoneForm, freeDeliveryThreshold: e.target.value })} />
               <button className={btn} disabled={busy || !zoneForm.name} onClick={async () => {
                 setBusy(true)
                 try {
-                  await apiFetch('/api/admin/zones', { body: { name: zoneForm.name, district: zoneForm.district, upazila: zoneForm.upazila, deliveryCharge: Number(zoneForm.deliveryCharge) || 0, minOrder: Number(zoneForm.minOrder) || 0, freeDeliveryThreshold: Number(zoneForm.freeDeliveryThreshold) || 0 } })
-                  setMsg('জোন তৈরি হয়েছে ✔'); setZoneForm({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000' }); await loadZones()
+                  await apiFetch('/api/admin/zones', { body: { name: zoneForm.name, district: zoneForm.district, upazila: zoneForm.upazila, deliveryCharge: Number(zoneForm.deliveryCharge) || 0, minOrder: Number(zoneForm.minOrder) || 0, freeDeliveryThreshold: Number(zoneForm.freeDeliveryThreshold) || 0, ...(zoneForm.lat != null && zoneForm.lng != null ? { lat: zoneForm.lat, lng: zoneForm.lng } : {}) } })
+                  setMsg('জোন তৈরি হয়েছে ✔'); setZoneForm({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', lat: null, lng: null }); await loadZones()
                 } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
                 setBusy(false); setTimeout(() => setMsg(null), 3000)
               }}>তৈরি করুন</button>
@@ -1085,7 +1131,7 @@ export default function AdminPanel() {
               <tbody>
                 {zones.map((z) => (
                   <tr key={z.id} className="border-t border-neutral-100">
-                    <td className="p-3 font-medium">{z.name}<br /><span className="text-xs text-neutral-400">{z.upazila ? `${z.upazila}, ` : ''}{z.district ?? ''} {z.isActive ? '' : '· বন্ধ'}</span></td>
+                    <td className="p-3 font-medium">{z.name}<br /><span className="text-xs text-neutral-400">{z.upazila ? `${z.upazila}, ` : ''}{z.district ?? ''} {z.isActive ? '' : '· বন্ধ'}{z.lat != null && z.lng != null ? ` · 📍 ${Number(z.lat).toFixed(3)}, ${Number(z.lng).toFixed(3)}` : ''}</span></td>
                     <td className="p-3 text-xs">{taka(z.deliveryCharge)}</td>
                     <td className="p-3 text-xs">{taka(z.minOrder)}</td>
                     <td className="p-3 text-xs">{Number(z.freeDeliveryThreshold) > 0 ? `${taka(z.freeDeliveryThreshold)}+ এ ফ্রি` : '—'}</td>
@@ -1323,6 +1369,27 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">নতুন এসেছে টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.newTitle} onChange={(e) => setGrow('headings', 'newTitle', e.target.value)} /></label>
                   <label className="text-xs font-semibold text-neutral-600">নতুন এসেছে সাব-টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.newSubtitle} onChange={(e) => setGrow('headings', 'newSubtitle', e.target.value)} /></label>
                 </div>
+              </section>
+
+              {/* ৬. রিজকো পয়েন্ট (Hormozi loyalty) — অর্ডারে জমে, চেকআউটে টাকায় বদলায় */}
+              <section className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/40 p-4 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-bold text-neutral-800">৬. রিজকো পয়েন্ট (লয়ালটি রিওয়ার্ড)</p>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600">
+                    <input type="checkbox" checked={growth.points.enabled} onChange={(e) => setGrow('points', 'enabled', e.target.checked)} className="h-4 w-4 accent-amber-600" />
+                    চালু
+                  </label>
+                </div>
+                <p className="text-[11px] text-neutral-500">প্রতিটি অর্ডারে কাস্টমার পয়েন্ট পায় — পরের চেকআউটে পয়েন্ট বদলে টাকায় ছাড় নেয় (Hormozi retention লুপ)। রেট বদলালে সাথে সাথে সাইটে কার্যকর হয়।</p>
+                <div className="grid gap-2 md:grid-cols-3">
+                  <label className="text-xs font-semibold text-neutral-600">প্রতি অর্ডারে ফ্ল্যাট পয়েন্ট<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.points.perOrderPoints} onChange={(e) => setGrow('points', 'perOrderPoints', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">প্রতি ১০০ টাকায় বোনাস পয়েন্ট<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.points.per100TkPoints} onChange={(e) => setGrow('points', 'per100TkPoints', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">কত পয়েন্ট = ১ টাকা (কনভার্সন)<input type="number" min={1} className={`${input} mt-0.5 w-full`} value={growth.points.pointsPerTaka} onChange={(e) => setGrow('points', 'pointsPerTaka', Math.max(1, Math.trunc(Number(e.target.value) || 1)))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">টাকায় বদলানোর ন্যূনতম পয়েন্ট<input type="number" min={1} className={`${input} mt-0.5 w-full`} value={growth.points.minRedeemPoints} onChange={(e) => setGrow('points', 'minRedeemPoints', Math.max(1, Math.trunc(Number(e.target.value) || 1)))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">এক অর্ডারে সর্বোচ্চ ছাড় (সাবটোটালের %)<input type="number" min={1} max={100} className={`${input} mt-0.5 w-full`} value={growth.points.maxRedeemPct} onChange={(e) => setGrow('points', 'maxRedeemPct', Math.max(1, Math.min(100, Math.trunc(Number(e.target.value) || 1))))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">অর্ডার-সাকসেস নোট — {'{points}'} = অর্জিত পয়েন্ট<input className={`${input} mt-0.5 w-full`} value={growth.points.earnedNote} onChange={(e) => setGrow('points', 'earnedNote', e.target.value)} /></label>
+                </div>
+                <p className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-neutral-500">উদাহরণ: প্রতি অর্ডারে <b>২০</b> + প্রতি ১০০ টাকায় <b>১০</b> পয়েন্ট — ৫০০ টাকার অর্ডারে ৭০ পয়েন্ট। <b>১০</b> পয়েন্ট = ১ টাকা হলে ৭০ পয়েন্ট = ৭ টাকা ছাড়।</p>
               </section>
 
               <div className="sticky bottom-16 z-10 md:bottom-4">

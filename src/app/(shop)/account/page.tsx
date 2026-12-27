@@ -28,6 +28,7 @@ const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2
 const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700'
 
 interface SavingsRow extends SyncRow { amount?: string; createdAt?: string }
+interface PointTxnRow extends SyncRow { type?: string; points?: number; note?: string; createdAt?: string }
 interface WalletTxnRow extends SyncRow { type?: string; amount?: string; createdAt?: string }
 interface WatchRow extends SyncRow { productId?: string; isActive?: boolean }
 interface ProductRow extends SyncRow { title?: string; slug?: string; imagesJson?: string[] | string }
@@ -38,6 +39,7 @@ export default function AccountPage() {
   const { status, user, wallet, logout, refresh } = useAuthStore()
 
   const [savingsLogs, setSavingsLogs] = useState<SavingsRow[]>([])
+  const [pointTxns, setPointTxns] = useState<PointTxnRow[]>([])
   const [locations, setLocations] = useState<LocRow[]>([])
   const [walletTxns, setWalletTxns] = useState<WalletTxnRow[]>([])
   const [watches, setWatches] = useState<WatchRow[]>([])
@@ -51,11 +53,12 @@ export default function AccountPage() {
   const reload = useCallback(async () => {
     try {
       const db = getDb()
-      const [sl, lc, wt, pw, p] = await Promise.all([
+      const [sl, lc, wt, pw, p, pt] = await Promise.all([
         db.savings_logs.toArray(), db.customer_locations.toArray(), db.wallet_txns.toArray(),
-        db.price_watches.toArray(), db.products.toArray(),
+        db.price_watches.toArray(), db.products.toArray(), db.point_txns.toArray(),
       ])
       setSavingsLogs([...(sl as SavingsRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
+      setPointTxns([...(pt as PointTxnRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
       setLocations(lc as LocRow[])
       setWalletTxns([...(wt as WalletTxnRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
       setWatches((pw as WatchRow[]).filter((x) => x.isActive !== false))
@@ -140,9 +143,10 @@ export default function AccountPage() {
             <p className="text-sm text-neutral-500">{user.phone}</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 text-center">
+        <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg bg-teal-50 px-4 py-2"><p className="text-[10px] text-neutral-500">ওয়ালেট</p><p className="font-bold text-teal-700">{taka(wallet?.balance)}</p></div>
           <div className="rounded-lg bg-green-50 px-4 py-2"><p className="text-[10px] text-neutral-500">মোট সাশ্রয়</p><p className="font-bold text-green-700">{taka(user.totalSaved)}</p></div>
+          <div className="rounded-lg bg-amber-50 px-4 py-2"><p className="text-[10px] text-neutral-500">পয়েন্ট</p><p className="font-bold text-amber-700">{(user.pointsBalance ?? 0).toLocaleString('bn-BD')}</p></div>
         </div>
       </div>
 
@@ -190,6 +194,33 @@ export default function AccountPage() {
               <li key={String(s.id)} className="flex items-center justify-between py-1.5 text-sm">
                 <span className="text-neutral-600">{bnTime(s.createdAt)}</span>
                 <b className="text-green-700">+{taka(s.amount)}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* রিজকো পয়েন্ট — Hormozi loyalty: অর্ডারে জমে, চেকআউটে টাকায় বদলায় */}
+      <section className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50/60 p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-bold">🎁 রিজকো পয়েন্ট <span className="ml-1 text-xs font-normal text-neutral-500">{user.pointsBalance.toLocaleString('bn-BD')} পয়েন্ট</span></p>
+          <Link href="/products" className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600">পয়েন্ট বদলাতে কিনুন →</Link>
+        </div>
+        <p className="mt-1 text-xs text-neutral-500">প্রতিটি অর্ডারে পয়েন্ট জমে — চেকআউটে পয়েন্ট বদলে টাকায় ছাড় নিন। কত পয়েন্টে ১ টাকা — হরমোজি গ্রোথ সেটিংসে সেট হয়।</p>
+        {pointTxns.length === 0 ? (
+          <p className="mt-2 text-xs text-neutral-400">অর্ডার করলেই পয়েন্ট জমা হবে — ইতিহাস এখানে দেখা যাবে</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-amber-100">
+            {pointTxns.slice(0, 8).map((t) => (
+              <li key={String(t.id)} className="flex items-center justify-between py-1.5 text-sm">
+                <div>
+                  <span className="text-neutral-700">{String(t.type) === 'EARN' ? 'অর্জিত' : String(t.type) === 'REDEEM' ? 'টাকায় বদলানো' : 'সমন্বয়'}</span>
+                  {t.note && <span className="ml-2 text-xs text-neutral-400">{String(t.note)}</span>}
+                  <span className="ml-2 text-xs text-neutral-400">{bnTime(t.createdAt)}</span>
+                </div>
+                <b className={Number(t.points ?? 0) >= 0 ? 'text-green-700' : 'text-red-600'}>
+                  {Number(t.points ?? 0) >= 0 ? '+' : ''}{Number(t.points ?? 0).toLocaleString('bn-BD')} পয়েন্ট
+                </b>
               </li>
             ))}
           </ul>

@@ -27,12 +27,16 @@ export type AggregateZone = {
 }
 
 export type ZoneAvgAggregateOutputType = {
+  lat: number | null
+  lng: number | null
   deliveryCharge: runtime.Decimal | null
   minOrder: runtime.Decimal | null
   freeDeliveryThreshold: runtime.Decimal | null
 }
 
 export type ZoneSumAggregateOutputType = {
+  lat: number | null
+  lng: number | null
   deliveryCharge: runtime.Decimal | null
   minOrder: runtime.Decimal | null
   freeDeliveryThreshold: runtime.Decimal | null
@@ -43,6 +47,8 @@ export type ZoneMinAggregateOutputType = {
   name: string | null
   upazila: string | null
   district: string | null
+  lat: number | null
+  lng: number | null
   deliveryCharge: runtime.Decimal | null
   minOrder: runtime.Decimal | null
   freeDeliveryThreshold: runtime.Decimal | null
@@ -56,6 +62,8 @@ export type ZoneMaxAggregateOutputType = {
   name: string | null
   upazila: string | null
   district: string | null
+  lat: number | null
+  lng: number | null
   deliveryCharge: runtime.Decimal | null
   minOrder: runtime.Decimal | null
   freeDeliveryThreshold: runtime.Decimal | null
@@ -69,6 +77,8 @@ export type ZoneCountAggregateOutputType = {
   name: number
   upazila: number
   district: number
+  lat: number
+  lng: number
   deliveryCharge: number
   minOrder: number
   freeDeliveryThreshold: number
@@ -80,12 +90,16 @@ export type ZoneCountAggregateOutputType = {
 
 
 export type ZoneAvgAggregateInputType = {
+  lat?: true
+  lng?: true
   deliveryCharge?: true
   minOrder?: true
   freeDeliveryThreshold?: true
 }
 
 export type ZoneSumAggregateInputType = {
+  lat?: true
+  lng?: true
   deliveryCharge?: true
   minOrder?: true
   freeDeliveryThreshold?: true
@@ -96,6 +110,8 @@ export type ZoneMinAggregateInputType = {
   name?: true
   upazila?: true
   district?: true
+  lat?: true
+  lng?: true
   deliveryCharge?: true
   minOrder?: true
   freeDeliveryThreshold?: true
@@ -109,6 +125,8 @@ export type ZoneMaxAggregateInputType = {
   name?: true
   upazila?: true
   district?: true
+  lat?: true
+  lng?: true
   deliveryCharge?: true
   minOrder?: true
   freeDeliveryThreshold?: true
@@ -122,6 +140,8 @@ export type ZoneCountAggregateInputType = {
   name?: true
   upazila?: true
   district?: true
+  lat?: true
+  lng?: true
   deliveryCharge?: true
   minOrder?: true
   freeDeliveryThreshold?: true
@@ -222,6 +242,8 @@ export type ZoneGroupByOutputType = {
   name: string
   upazila: string | null
   district: string | null
+  lat: number | null
+  lng: number | null
   deliveryCharge: runtime.Decimal
   minOrder: runtime.Decimal
   freeDeliveryThreshold: runtime.Decimal
@@ -258,6 +280,8 @@ export type ZoneWhereInput = {
   name?: Prisma.StringFilter<"Zone"> | string
   upazila?: Prisma.StringNullableFilter<"Zone"> | string | null
   district?: Prisma.StringNullableFilter<"Zone"> | string | null
+  lat?: Prisma.FloatNullableFilter<"Zone"> | number | null
+  lng?: Prisma.FloatNullableFilter<"Zone"> | number | null
   deliveryCharge?: Prisma.DecimalFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -273,6 +297,8 @@ export type ZoneOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   upazila?: Prisma.SortOrderInput | Prisma.SortOrder
   district?: Prisma.SortOrderInput | Prisma.SortOrder
+  lat?: Prisma.SortOrderInput | Prisma.SortOrder
+  lng?: Prisma.SortOrderInput | Prisma.SortOrder
   deliveryCharge?: Prisma.SortOrder
   minOrder?: Prisma.SortOrder
   freeDeliveryThreshold?: Prisma.SortOrder
@@ -292,6 +318,8 @@ export type ZoneWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"Zone"> | string
   upazila?: Prisma.StringNullableFilter<"Zone"> | string | null
   district?: Prisma.StringNullableFilter<"Zone"> | string | null
+  lat?: Prisma.FloatNullableFilter<"Zone"> | number | null
+  lng?: Prisma.FloatNullableFilter<"Zone"> | number | null
   deliveryCharge?: Prisma.DecimalFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -307,6 +335,8 @@ export type ZoneOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   upazila?: Prisma.SortOrderInput | Prisma.SortOrder
   district?: Prisma.SortOrderInput | Prisma.SortOrder
+  lat?: Prisma.SortOrderInput | Prisma.SortOrder
+  lng?: Prisma.SortOrderInput | Prisma.SortOrder
   deliveryCharge?: Prisma.SortOrder
   minOrder?: Prisma.SortOrder
   freeDeliveryThreshold?: Prisma.SortOrder
@@ -328,6 +358,8 @@ export type ZoneScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"Zone"> | string
   upazila?: Prisma.StringNullableWithAggregatesFilter<"Zone"> | string | null
   district?: Prisma.StringNullableWithAggregatesFilter<"Zone"> | string | null
+  lat?: Prisma.FloatNullableWithAggregatesFilter<"Zone"> | number | null
+  lng?: Prisma.FloatNullableWithAggregatesFilter<"Zone"> | number | null
   deliveryCharge?: Prisma.DecimalWithAggregatesFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalWithAggregatesFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalWithAggregatesFilter<"Zone"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -341,6 +373,8 @@ export type ZoneCreateInput = {
   name: string
   upazila?: string | null
   district?: string | null
+  lat?: number | null
+  lng?: number | null
   deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -356,6 +390,8 @@ export type ZoneUncheckedCreateInput = {
   name: string
   upazila?: string | null
   district?: string | null
+  lat?: number | null
+  lng?: number | null
   deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -371,6 +407,8 @@ export type ZoneUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   upazila?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -386,6 +424,8 @@ export type ZoneUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   upazila?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -401,6 +441,8 @@ export type ZoneCreateManyInput = {
   name: string
   upazila?: string | null
   district?: string | null
+  lat?: number | null
+  lng?: number | null
   deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -414,6 +456,8 @@ export type ZoneUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   upazila?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -427,6 +471,8 @@ export type ZoneUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   upazila?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -451,6 +497,8 @@ export type ZoneCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   upazila?: Prisma.SortOrder
   district?: Prisma.SortOrder
+  lat?: Prisma.SortOrder
+  lng?: Prisma.SortOrder
   deliveryCharge?: Prisma.SortOrder
   minOrder?: Prisma.SortOrder
   freeDeliveryThreshold?: Prisma.SortOrder
@@ -460,6 +508,8 @@ export type ZoneCountOrderByAggregateInput = {
 }
 
 export type ZoneAvgOrderByAggregateInput = {
+  lat?: Prisma.SortOrder
+  lng?: Prisma.SortOrder
   deliveryCharge?: Prisma.SortOrder
   minOrder?: Prisma.SortOrder
   freeDeliveryThreshold?: Prisma.SortOrder
@@ -470,6 +520,8 @@ export type ZoneMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   upazila?: Prisma.SortOrder
   district?: Prisma.SortOrder
+  lat?: Prisma.SortOrder
+  lng?: Prisma.SortOrder
   deliveryCharge?: Prisma.SortOrder
   minOrder?: Prisma.SortOrder
   freeDeliveryThreshold?: Prisma.SortOrder
@@ -483,6 +535,8 @@ export type ZoneMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   upazila?: Prisma.SortOrder
   district?: Prisma.SortOrder
+  lat?: Prisma.SortOrder
+  lng?: Prisma.SortOrder
   deliveryCharge?: Prisma.SortOrder
   minOrder?: Prisma.SortOrder
   freeDeliveryThreshold?: Prisma.SortOrder
@@ -492,6 +546,8 @@ export type ZoneMinOrderByAggregateInput = {
 }
 
 export type ZoneSumOrderByAggregateInput = {
+  lat?: Prisma.SortOrder
+  lng?: Prisma.SortOrder
   deliveryCharge?: Prisma.SortOrder
   minOrder?: Prisma.SortOrder
   freeDeliveryThreshold?: Prisma.SortOrder
@@ -511,6 +567,14 @@ export type ZoneUpdateOneWithoutUsersNestedInput = {
   delete?: Prisma.ZoneWhereInput | boolean
   connect?: Prisma.ZoneWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.ZoneUpdateToOneWithWhereWithoutUsersInput, Prisma.ZoneUpdateWithoutUsersInput>, Prisma.ZoneUncheckedUpdateWithoutUsersInput>
+}
+
+export type NullableFloatFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type ZoneCreateNestedOneWithoutOrdersInput = {
@@ -534,6 +598,8 @@ export type ZoneCreateWithoutUsersInput = {
   name: string
   upazila?: string | null
   district?: string | null
+  lat?: number | null
+  lng?: number | null
   deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -548,6 +614,8 @@ export type ZoneUncheckedCreateWithoutUsersInput = {
   name: string
   upazila?: string | null
   district?: string | null
+  lat?: number | null
+  lng?: number | null
   deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -578,6 +646,8 @@ export type ZoneUpdateWithoutUsersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   upazila?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -592,6 +662,8 @@ export type ZoneUncheckedUpdateWithoutUsersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   upazila?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -606,6 +678,8 @@ export type ZoneCreateWithoutOrdersInput = {
   name: string
   upazila?: string | null
   district?: string | null
+  lat?: number | null
+  lng?: number | null
   deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -620,6 +694,8 @@ export type ZoneUncheckedCreateWithoutOrdersInput = {
   name: string
   upazila?: string | null
   district?: string | null
+  lat?: number | null
+  lng?: number | null
   deliveryCharge?: runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -650,6 +726,8 @@ export type ZoneUpdateWithoutOrdersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   upazila?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -664,6 +742,8 @@ export type ZoneUncheckedUpdateWithoutOrdersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   upazila?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   district?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  lng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   deliveryCharge?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   minOrder?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   freeDeliveryThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -718,6 +798,8 @@ export type ZoneSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   name?: boolean
   upazila?: boolean
   district?: boolean
+  lat?: boolean
+  lng?: boolean
   deliveryCharge?: boolean
   minOrder?: boolean
   freeDeliveryThreshold?: boolean
@@ -736,6 +818,8 @@ export type ZoneSelectScalar = {
   name?: boolean
   upazila?: boolean
   district?: boolean
+  lat?: boolean
+  lng?: boolean
   deliveryCharge?: boolean
   minOrder?: boolean
   freeDeliveryThreshold?: boolean
@@ -744,7 +828,7 @@ export type ZoneSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ZoneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "upazila" | "district" | "deliveryCharge" | "minOrder" | "freeDeliveryThreshold" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["zone"]>
+export type ZoneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "upazila" | "district" | "lat" | "lng" | "deliveryCharge" | "minOrder" | "freeDeliveryThreshold" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["zone"]>
 export type ZoneInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   users?: boolean | Prisma.Zone$usersArgs<ExtArgs>
   orders?: boolean | Prisma.Zone$ordersArgs<ExtArgs>
@@ -762,6 +846,8 @@ export type $ZonePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     name: string
     upazila: string | null
     district: string | null
+    lat: number | null
+    lng: number | null
     deliveryCharge: runtime.Decimal
     minOrder: runtime.Decimal
     freeDeliveryThreshold: runtime.Decimal
@@ -1143,6 +1229,8 @@ export interface ZoneFieldRefs {
   readonly name: Prisma.FieldRef<"Zone", 'String'>
   readonly upazila: Prisma.FieldRef<"Zone", 'String'>
   readonly district: Prisma.FieldRef<"Zone", 'String'>
+  readonly lat: Prisma.FieldRef<"Zone", 'Float'>
+  readonly lng: Prisma.FieldRef<"Zone", 'Float'>
   readonly deliveryCharge: Prisma.FieldRef<"Zone", 'Decimal'>
   readonly minOrder: Prisma.FieldRef<"Zone", 'Decimal'>
   readonly freeDeliveryThreshold: Prisma.FieldRef<"Zone", 'Decimal'>

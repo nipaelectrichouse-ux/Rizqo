@@ -4,10 +4,12 @@
  * বেস্ট-সেলার → নতুন এসেছে → ট্রাস্ট ব্যাজ।
  * Hormozi গ্রোথ মডিউল (সোশ্যাল প্রুফ/রেফারেল/ট্রাস্ট ব্যাজ/শিরোনাম) —
  * ERP 'হরমোজি গ্রোথ' ট্যাব থেকে টগল+কাস্টমাইজ (getGrowth — ক্যাশড)।
+ *
+ * ULTRA-FAST: সব ডাটা 'use cache' ফাংশন থেকে — পেজ প্রিরেন্ডার হয়ে এজ থেকে
+ * তাত্ক্ষণিক সার্ভ হয় (কনেকশন/ব্লকিং নেই)। অ্যাডমিন কিছু বদলালে revalidateTag
+ * সাথে সাথে ফ্রেশ করে; এর-মধ্যে stale-while-revalidate — ক্লিকে কখনো অপেক্ষা নেই।
  */
-import { Suspense } from 'react'
 import Link from 'next/link'
-import { connection } from 'next/server'
 import { homeData } from '@/lib/catalog'
 import { getGrowth, fillTemplate } from '@/lib/growth'
 import { BannerCarousel } from '@/components/shop/BannerCarousel'
@@ -21,10 +23,7 @@ export const metadata = {
     'বাংলাদেশের পাইকারি অনলাইন বাজার — ইলেকট্রিক্যাল, হার্ডওয়্যার ও গৃহস্থালি পণ্য পাইকারি দামে। ক্যাশ অন ডেলিভারি, ৭ দিনে রিটার্ন, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।',
 }
 
-export const instant = false // লাইভ ক্যাটালগ — ব্লকিং-ডাইনামিক
-
 export default async function HomePage() {
-  await connection()
   const [data, growth] = await Promise.all([homeData(), getGrowth()])
   const flashEnd = data.offers.find((o) => o.endsAt)?.endsAt ?? null
   const sps = growth.socialProofStrip

@@ -31,6 +31,7 @@ export type UserAvgAggregateOutputType = {
   dueBalance: runtime.Decimal | null
   totalSaved: runtime.Decimal | null
   savingsStreak: number | null
+  pointsBalance: number | null
   failedLoginCount: number | null
 }
 
@@ -39,6 +40,7 @@ export type UserSumAggregateOutputType = {
   dueBalance: runtime.Decimal | null
   totalSaved: runtime.Decimal | null
   savingsStreak: number | null
+  pointsBalance: number | null
   failedLoginCount: number | null
 }
 
@@ -57,6 +59,7 @@ export type UserMinAggregateOutputType = {
   dueBalance: runtime.Decimal | null
   totalSaved: runtime.Decimal | null
   savingsStreak: number | null
+  pointsBalance: number | null
   failedLoginCount: number | null
   lockedUntil: Date | null
   isBlocked: boolean | null
@@ -81,6 +84,7 @@ export type UserMaxAggregateOutputType = {
   dueBalance: runtime.Decimal | null
   totalSaved: runtime.Decimal | null
   savingsStreak: number | null
+  pointsBalance: number | null
   failedLoginCount: number | null
   lockedUntil: Date | null
   isBlocked: boolean | null
@@ -105,6 +109,7 @@ export type UserCountAggregateOutputType = {
   dueBalance: number
   totalSaved: number
   savingsStreak: number
+  pointsBalance: number
   failedLoginCount: number
   lockedUntil: number
   isBlocked: number
@@ -121,6 +126,7 @@ export type UserAvgAggregateInputType = {
   dueBalance?: true
   totalSaved?: true
   savingsStreak?: true
+  pointsBalance?: true
   failedLoginCount?: true
 }
 
@@ -129,6 +135,7 @@ export type UserSumAggregateInputType = {
   dueBalance?: true
   totalSaved?: true
   savingsStreak?: true
+  pointsBalance?: true
   failedLoginCount?: true
 }
 
@@ -147,6 +154,7 @@ export type UserMinAggregateInputType = {
   dueBalance?: true
   totalSaved?: true
   savingsStreak?: true
+  pointsBalance?: true
   failedLoginCount?: true
   lockedUntil?: true
   isBlocked?: true
@@ -171,6 +179,7 @@ export type UserMaxAggregateInputType = {
   dueBalance?: true
   totalSaved?: true
   savingsStreak?: true
+  pointsBalance?: true
   failedLoginCount?: true
   lockedUntil?: true
   isBlocked?: true
@@ -195,6 +204,7 @@ export type UserCountAggregateInputType = {
   dueBalance?: true
   totalSaved?: true
   savingsStreak?: true
+  pointsBalance?: true
   failedLoginCount?: true
   lockedUntil?: true
   isBlocked?: true
@@ -306,6 +316,7 @@ export type UserGroupByOutputType = {
   dueBalance: runtime.Decimal
   totalSaved: runtime.Decimal
   savingsStreak: number
+  pointsBalance: number
   failedLoginCount: number
   lockedUntil: Date | null
   isBlocked: boolean
@@ -353,6 +364,7 @@ export type UserWhereInput = {
   dueBalance?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFilter<"User"> | number
+  pointsBalance?: Prisma.IntFilter<"User"> | number
   failedLoginCount?: Prisma.IntFilter<"User"> | number
   lockedUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   isBlocked?: Prisma.BoolFilter<"User"> | boolean
@@ -382,6 +394,7 @@ export type UserWhereInput = {
   notificationLogs?: Prisma.NotificationLogListRelationFilter
   priceWatches?: Prisma.PriceWatchListRelationFilter
   savingsLogs?: Prisma.SavingsLogListRelationFilter
+  pointTxns?: Prisma.PointTxnListRelationFilter
   reviews?: Prisma.ReviewListRelationFilter
   questions?: Prisma.ProductQuestionListRelationFilter
   answers?: Prisma.ProductAnswerListRelationFilter
@@ -403,6 +416,7 @@ export type UserOrderByWithRelationInput = {
   dueBalance?: Prisma.SortOrder
   totalSaved?: Prisma.SortOrder
   savingsStreak?: Prisma.SortOrder
+  pointsBalance?: Prisma.SortOrder
   failedLoginCount?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   isBlocked?: Prisma.SortOrder
@@ -432,6 +446,7 @@ export type UserOrderByWithRelationInput = {
   notificationLogs?: Prisma.NotificationLogOrderByRelationAggregateInput
   priceWatches?: Prisma.PriceWatchOrderByRelationAggregateInput
   savingsLogs?: Prisma.SavingsLogOrderByRelationAggregateInput
+  pointTxns?: Prisma.PointTxnOrderByRelationAggregateInput
   reviews?: Prisma.ReviewOrderByRelationAggregateInput
   questions?: Prisma.ProductQuestionOrderByRelationAggregateInput
   answers?: Prisma.ProductAnswerOrderByRelationAggregateInput
@@ -457,6 +472,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   dueBalance?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFilter<"User"> | number
+  pointsBalance?: Prisma.IntFilter<"User"> | number
   failedLoginCount?: Prisma.IntFilter<"User"> | number
   lockedUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   isBlocked?: Prisma.BoolFilter<"User"> | boolean
@@ -486,6 +502,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   notificationLogs?: Prisma.NotificationLogListRelationFilter
   priceWatches?: Prisma.PriceWatchListRelationFilter
   savingsLogs?: Prisma.SavingsLogListRelationFilter
+  pointTxns?: Prisma.PointTxnListRelationFilter
   reviews?: Prisma.ReviewListRelationFilter
   questions?: Prisma.ProductQuestionListRelationFilter
   answers?: Prisma.ProductAnswerListRelationFilter
@@ -507,6 +524,7 @@ export type UserOrderByWithAggregationInput = {
   dueBalance?: Prisma.SortOrder
   totalSaved?: Prisma.SortOrder
   savingsStreak?: Prisma.SortOrder
+  pointsBalance?: Prisma.SortOrder
   failedLoginCount?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   isBlocked?: Prisma.SortOrder
@@ -539,6 +557,7 @@ export type UserScalarWhereWithAggregatesInput = {
   dueBalance?: Prisma.DecimalWithAggregatesFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalWithAggregatesFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntWithAggregatesFilter<"User"> | number
+  pointsBalance?: Prisma.IntWithAggregatesFilter<"User"> | number
   failedLoginCount?: Prisma.IntWithAggregatesFilter<"User"> | number
   lockedUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   isBlocked?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
@@ -561,6 +580,7 @@ export type UserCreateInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -590,6 +610,7 @@ export type UserCreateInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -611,6 +632,7 @@ export type UserUncheckedCreateInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -638,6 +660,7 @@ export type UserUncheckedCreateInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -657,6 +680,7 @@ export type UserUpdateInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -686,6 +710,7 @@ export type UserUpdateInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -707,6 +732,7 @@ export type UserUncheckedUpdateInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -734,6 +760,7 @@ export type UserUncheckedUpdateInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -755,6 +782,7 @@ export type UserCreateManyInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -777,6 +805,7 @@ export type UserUpdateManyMutationInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -801,6 +830,7 @@ export type UserUncheckedUpdateManyInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -846,6 +876,7 @@ export type UserCountOrderByAggregateInput = {
   dueBalance?: Prisma.SortOrder
   totalSaved?: Prisma.SortOrder
   savingsStreak?: Prisma.SortOrder
+  pointsBalance?: Prisma.SortOrder
   failedLoginCount?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrder
   isBlocked?: Prisma.SortOrder
@@ -860,6 +891,7 @@ export type UserAvgOrderByAggregateInput = {
   dueBalance?: Prisma.SortOrder
   totalSaved?: Prisma.SortOrder
   savingsStreak?: Prisma.SortOrder
+  pointsBalance?: Prisma.SortOrder
   failedLoginCount?: Prisma.SortOrder
 }
 
@@ -878,6 +910,7 @@ export type UserMaxOrderByAggregateInput = {
   dueBalance?: Prisma.SortOrder
   totalSaved?: Prisma.SortOrder
   savingsStreak?: Prisma.SortOrder
+  pointsBalance?: Prisma.SortOrder
   failedLoginCount?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrder
   isBlocked?: Prisma.SortOrder
@@ -902,6 +935,7 @@ export type UserMinOrderByAggregateInput = {
   dueBalance?: Prisma.SortOrder
   totalSaved?: Prisma.SortOrder
   savingsStreak?: Prisma.SortOrder
+  pointsBalance?: Prisma.SortOrder
   failedLoginCount?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrder
   isBlocked?: Prisma.SortOrder
@@ -916,6 +950,7 @@ export type UserSumOrderByAggregateInput = {
   dueBalance?: Prisma.SortOrder
   totalSaved?: Prisma.SortOrder
   savingsStreak?: Prisma.SortOrder
+  pointsBalance?: Prisma.SortOrder
   failedLoginCount?: Prisma.SortOrder
 }
 
@@ -1400,6 +1435,20 @@ export type UserUpdateOneRequiredWithoutSavingsLogsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSavingsLogsInput, Prisma.UserUpdateWithoutSavingsLogsInput>, Prisma.UserUncheckedUpdateWithoutSavingsLogsInput>
 }
 
+export type UserCreateNestedOneWithoutPointTxnsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPointTxnsInput, Prisma.UserUncheckedCreateWithoutPointTxnsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPointTxnsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutPointTxnsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPointTxnsInput, Prisma.UserUncheckedCreateWithoutPointTxnsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPointTxnsInput
+  upsert?: Prisma.UserUpsertWithoutPointTxnsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPointTxnsInput, Prisma.UserUpdateWithoutPointTxnsInput>, Prisma.UserUncheckedUpdateWithoutPointTxnsInput>
+}
+
 export type UserCreateWithoutReferralsInput = {
   id?: string
   name?: string | null
@@ -1413,6 +1462,7 @@ export type UserCreateWithoutReferralsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -1441,6 +1491,7 @@ export type UserCreateWithoutReferralsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -1462,6 +1513,7 @@ export type UserUncheckedCreateWithoutReferralsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -1488,6 +1540,7 @@ export type UserUncheckedCreateWithoutReferralsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -1512,6 +1565,7 @@ export type UserCreateWithoutReferredByInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -1540,6 +1594,7 @@ export type UserCreateWithoutReferredByInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -1560,6 +1615,7 @@ export type UserUncheckedCreateWithoutReferredByInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -1587,6 +1643,7 @@ export type UserUncheckedCreateWithoutReferredByInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -1627,6 +1684,7 @@ export type UserUpdateWithoutReferralsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1655,6 +1713,7 @@ export type UserUpdateWithoutReferralsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -1676,6 +1735,7 @@ export type UserUncheckedUpdateWithoutReferralsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1702,6 +1762,7 @@ export type UserUncheckedUpdateWithoutReferralsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -1742,6 +1803,7 @@ export type UserScalarWhereInput = {
   dueBalance?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFilter<"User"> | number
+  pointsBalance?: Prisma.IntFilter<"User"> | number
   failedLoginCount?: Prisma.IntFilter<"User"> | number
   lockedUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   isBlocked?: Prisma.BoolFilter<"User"> | boolean
@@ -1764,6 +1826,7 @@ export type UserCreateWithoutAuthIdentitiesInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -1792,6 +1855,7 @@ export type UserCreateWithoutAuthIdentitiesInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -1813,6 +1877,7 @@ export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -1839,6 +1904,7 @@ export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -1874,6 +1940,7 @@ export type UserUpdateWithoutAuthIdentitiesInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1902,6 +1969,7 @@ export type UserUpdateWithoutAuthIdentitiesInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -1923,6 +1991,7 @@ export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1949,6 +2018,7 @@ export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -1968,6 +2038,7 @@ export type UserCreateWithoutDeviceSessionsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -1996,6 +2067,7 @@ export type UserCreateWithoutDeviceSessionsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -2017,6 +2089,7 @@ export type UserUncheckedCreateWithoutDeviceSessionsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2043,6 +2116,7 @@ export type UserUncheckedCreateWithoutDeviceSessionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -2078,6 +2152,7 @@ export type UserUpdateWithoutDeviceSessionsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2106,6 +2181,7 @@ export type UserUpdateWithoutDeviceSessionsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -2127,6 +2203,7 @@ export type UserUncheckedUpdateWithoutDeviceSessionsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2153,6 +2230,7 @@ export type UserUncheckedUpdateWithoutDeviceSessionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -2172,6 +2250,7 @@ export type UserCreateWithoutDeviceTokensInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2200,6 +2279,7 @@ export type UserCreateWithoutDeviceTokensInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -2221,6 +2301,7 @@ export type UserUncheckedCreateWithoutDeviceTokensInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2247,6 +2328,7 @@ export type UserUncheckedCreateWithoutDeviceTokensInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -2282,6 +2364,7 @@ export type UserUpdateWithoutDeviceTokensInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2310,6 +2393,7 @@ export type UserUpdateWithoutDeviceTokensInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -2331,6 +2415,7 @@ export type UserUncheckedUpdateWithoutDeviceTokensInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2357,6 +2442,7 @@ export type UserUncheckedUpdateWithoutDeviceTokensInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -2376,6 +2462,7 @@ export type UserCreateWithoutSecurityQuestionsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2404,6 +2491,7 @@ export type UserCreateWithoutSecurityQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -2425,6 +2513,7 @@ export type UserUncheckedCreateWithoutSecurityQuestionsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2451,6 +2540,7 @@ export type UserUncheckedCreateWithoutSecurityQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -2486,6 +2576,7 @@ export type UserUpdateWithoutSecurityQuestionsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2514,6 +2605,7 @@ export type UserUpdateWithoutSecurityQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -2535,6 +2627,7 @@ export type UserUncheckedUpdateWithoutSecurityQuestionsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2561,6 +2654,7 @@ export type UserUncheckedUpdateWithoutSecurityQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -2580,6 +2674,7 @@ export type UserCreateWithoutZoneInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2608,6 +2703,7 @@ export type UserCreateWithoutZoneInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -2628,6 +2724,7 @@ export type UserUncheckedCreateWithoutZoneInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2655,6 +2752,7 @@ export type UserUncheckedCreateWithoutZoneInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -2700,6 +2798,7 @@ export type UserCreateWithoutReviewsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2729,6 +2828,7 @@ export type UserCreateWithoutReviewsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
@@ -2749,6 +2849,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2776,6 +2877,7 @@ export type UserUncheckedCreateWithoutReviewsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
@@ -2810,6 +2912,7 @@ export type UserUpdateWithoutReviewsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2839,6 +2942,7 @@ export type UserUpdateWithoutReviewsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
@@ -2859,6 +2963,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2886,6 +2991,7 @@ export type UserUncheckedUpdateWithoutReviewsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
@@ -2904,6 +3010,7 @@ export type UserCreateWithoutQuestionsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2933,6 +3040,7 @@ export type UserCreateWithoutQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
@@ -2953,6 +3061,7 @@ export type UserUncheckedCreateWithoutQuestionsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -2980,6 +3089,7 @@ export type UserUncheckedCreateWithoutQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
@@ -3014,6 +3124,7 @@ export type UserUpdateWithoutQuestionsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3043,6 +3154,7 @@ export type UserUpdateWithoutQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
@@ -3063,6 +3175,7 @@ export type UserUncheckedUpdateWithoutQuestionsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3090,6 +3203,7 @@ export type UserUncheckedUpdateWithoutQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
@@ -3108,6 +3222,7 @@ export type UserCreateWithoutAnswersInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3137,6 +3252,7 @@ export type UserCreateWithoutAnswersInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
@@ -3157,6 +3273,7 @@ export type UserUncheckedCreateWithoutAnswersInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3184,6 +3301,7 @@ export type UserUncheckedCreateWithoutAnswersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
@@ -3218,6 +3336,7 @@ export type UserUpdateWithoutAnswersInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3247,6 +3366,7 @@ export type UserUpdateWithoutAnswersInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
@@ -3267,6 +3387,7 @@ export type UserUncheckedUpdateWithoutAnswersInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3294,6 +3415,7 @@ export type UserUncheckedUpdateWithoutAnswersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
@@ -3312,6 +3434,7 @@ export type UserCreateWithoutWishlistItemsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3341,6 +3464,7 @@ export type UserCreateWithoutWishlistItemsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -3361,6 +3485,7 @@ export type UserUncheckedCreateWithoutWishlistItemsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3388,6 +3513,7 @@ export type UserUncheckedCreateWithoutWishlistItemsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -3422,6 +3548,7 @@ export type UserUpdateWithoutWishlistItemsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3451,6 +3578,7 @@ export type UserUpdateWithoutWishlistItemsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -3471,6 +3599,7 @@ export type UserUncheckedUpdateWithoutWishlistItemsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3498,6 +3627,7 @@ export type UserUncheckedUpdateWithoutWishlistItemsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -3516,6 +3646,7 @@ export type UserCreateWithoutLocationsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3544,6 +3675,7 @@ export type UserCreateWithoutLocationsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -3565,6 +3697,7 @@ export type UserUncheckedCreateWithoutLocationsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3591,6 +3724,7 @@ export type UserUncheckedCreateWithoutLocationsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -3626,6 +3760,7 @@ export type UserUpdateWithoutLocationsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3654,6 +3789,7 @@ export type UserUpdateWithoutLocationsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -3675,6 +3811,7 @@ export type UserUncheckedUpdateWithoutLocationsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3701,6 +3838,7 @@ export type UserUncheckedUpdateWithoutLocationsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -3720,6 +3858,7 @@ export type UserCreateWithoutCustomerOrdersInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3748,6 +3887,7 @@ export type UserCreateWithoutCustomerOrdersInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -3769,6 +3909,7 @@ export type UserUncheckedCreateWithoutCustomerOrdersInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3795,6 +3936,7 @@ export type UserUncheckedCreateWithoutCustomerOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -3819,6 +3961,7 @@ export type UserCreateWithoutRiderOrdersInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3847,6 +3990,7 @@ export type UserCreateWithoutRiderOrdersInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -3868,6 +4012,7 @@ export type UserUncheckedCreateWithoutRiderOrdersInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -3894,6 +4039,7 @@ export type UserUncheckedCreateWithoutRiderOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -3929,6 +4075,7 @@ export type UserUpdateWithoutCustomerOrdersInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3957,6 +4104,7 @@ export type UserUpdateWithoutCustomerOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -3978,6 +4126,7 @@ export type UserUncheckedUpdateWithoutCustomerOrdersInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4004,6 +4153,7 @@ export type UserUncheckedUpdateWithoutCustomerOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -4034,6 +4184,7 @@ export type UserUpdateWithoutRiderOrdersInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4062,6 +4213,7 @@ export type UserUpdateWithoutRiderOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -4083,6 +4235,7 @@ export type UserUncheckedUpdateWithoutRiderOrdersInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4109,6 +4262,7 @@ export type UserUncheckedUpdateWithoutRiderOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -4128,6 +4282,7 @@ export type UserCreateWithoutOrderTimelinesInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4156,6 +4311,7 @@ export type UserCreateWithoutOrderTimelinesInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -4177,6 +4333,7 @@ export type UserUncheckedCreateWithoutOrderTimelinesInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4203,6 +4360,7 @@ export type UserUncheckedCreateWithoutOrderTimelinesInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -4238,6 +4396,7 @@ export type UserUpdateWithoutOrderTimelinesInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4266,6 +4425,7 @@ export type UserUpdateWithoutOrderTimelinesInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -4287,6 +4447,7 @@ export type UserUncheckedUpdateWithoutOrderTimelinesInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4313,6 +4474,7 @@ export type UserUncheckedUpdateWithoutOrderTimelinesInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -4332,6 +4494,7 @@ export type UserCreateWithoutTrackingLogsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4360,6 +4523,7 @@ export type UserCreateWithoutTrackingLogsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -4381,6 +4545,7 @@ export type UserUncheckedCreateWithoutTrackingLogsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4407,6 +4572,7 @@ export type UserUncheckedCreateWithoutTrackingLogsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -4442,6 +4608,7 @@ export type UserUpdateWithoutTrackingLogsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4470,6 +4637,7 @@ export type UserUpdateWithoutTrackingLogsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -4491,6 +4659,7 @@ export type UserUncheckedUpdateWithoutTrackingLogsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4517,6 +4686,7 @@ export type UserUncheckedUpdateWithoutTrackingLogsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -4536,6 +4706,7 @@ export type UserCreateWithoutLedgerMovementsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4564,6 +4735,7 @@ export type UserCreateWithoutLedgerMovementsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -4585,6 +4757,7 @@ export type UserUncheckedCreateWithoutLedgerMovementsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4611,6 +4784,7 @@ export type UserUncheckedCreateWithoutLedgerMovementsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -4646,6 +4820,7 @@ export type UserUpdateWithoutLedgerMovementsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4674,6 +4849,7 @@ export type UserUpdateWithoutLedgerMovementsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -4695,6 +4871,7 @@ export type UserUncheckedUpdateWithoutLedgerMovementsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4721,6 +4898,7 @@ export type UserUncheckedUpdateWithoutLedgerMovementsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -4740,6 +4918,7 @@ export type UserCreateWithoutWalletAccountInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4768,6 +4947,7 @@ export type UserCreateWithoutWalletAccountInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -4789,6 +4969,7 @@ export type UserUncheckedCreateWithoutWalletAccountInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4815,6 +4996,7 @@ export type UserUncheckedCreateWithoutWalletAccountInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -4850,6 +5032,7 @@ export type UserUpdateWithoutWalletAccountInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4878,6 +5061,7 @@ export type UserUpdateWithoutWalletAccountInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -4899,6 +5083,7 @@ export type UserUncheckedUpdateWithoutWalletAccountInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4925,6 +5110,7 @@ export type UserUncheckedUpdateWithoutWalletAccountInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -4944,6 +5130,7 @@ export type UserCreateWithoutIntentEventsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -4972,6 +5159,7 @@ export type UserCreateWithoutIntentEventsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -4993,6 +5181,7 @@ export type UserUncheckedCreateWithoutIntentEventsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5019,6 +5208,7 @@ export type UserUncheckedCreateWithoutIntentEventsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -5054,6 +5244,7 @@ export type UserUpdateWithoutIntentEventsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5082,6 +5273,7 @@ export type UserUpdateWithoutIntentEventsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -5103,6 +5295,7 @@ export type UserUncheckedUpdateWithoutIntentEventsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5129,6 +5322,7 @@ export type UserUncheckedUpdateWithoutIntentEventsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -5148,6 +5342,7 @@ export type UserCreateWithoutReferralsGivenInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5176,6 +5371,7 @@ export type UserCreateWithoutReferralsGivenInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -5197,6 +5393,7 @@ export type UserUncheckedCreateWithoutReferralsGivenInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5223,6 +5420,7 @@ export type UserUncheckedCreateWithoutReferralsGivenInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -5247,6 +5445,7 @@ export type UserCreateWithoutReferralsReceivedInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5275,6 +5474,7 @@ export type UserCreateWithoutReferralsReceivedInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -5296,6 +5496,7 @@ export type UserUncheckedCreateWithoutReferralsReceivedInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5322,6 +5523,7 @@ export type UserUncheckedCreateWithoutReferralsReceivedInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -5357,6 +5559,7 @@ export type UserUpdateWithoutReferralsGivenInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5385,6 +5588,7 @@ export type UserUpdateWithoutReferralsGivenInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -5406,6 +5610,7 @@ export type UserUncheckedUpdateWithoutReferralsGivenInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5432,6 +5637,7 @@ export type UserUncheckedUpdateWithoutReferralsGivenInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -5462,6 +5668,7 @@ export type UserUpdateWithoutReferralsReceivedInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5490,6 +5697,7 @@ export type UserUpdateWithoutReferralsReceivedInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -5511,6 +5719,7 @@ export type UserUncheckedUpdateWithoutReferralsReceivedInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5537,6 +5746,7 @@ export type UserUncheckedUpdateWithoutReferralsReceivedInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -5556,6 +5766,7 @@ export type UserCreateWithoutAuditLogsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5584,6 +5795,7 @@ export type UserCreateWithoutAuditLogsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -5605,6 +5817,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5631,6 +5844,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -5666,6 +5880,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5694,6 +5909,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -5715,6 +5931,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5741,6 +5958,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -5760,6 +5978,7 @@ export type UserCreateWithoutDueLedgersInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5788,6 +6007,7 @@ export type UserCreateWithoutDueLedgersInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -5809,6 +6029,7 @@ export type UserUncheckedCreateWithoutDueLedgersInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5835,6 +6056,7 @@ export type UserUncheckedCreateWithoutDueLedgersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -5870,6 +6092,7 @@ export type UserUpdateWithoutDueLedgersInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5898,6 +6121,7 @@ export type UserUpdateWithoutDueLedgersInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -5919,6 +6143,7 @@ export type UserUncheckedUpdateWithoutDueLedgersInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5945,6 +6170,7 @@ export type UserUncheckedUpdateWithoutDueLedgersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -5964,6 +6190,7 @@ export type UserCreateWithoutNotificationLogsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -5992,6 +6219,7 @@ export type UserCreateWithoutNotificationLogsInput = {
   dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -6013,6 +6241,7 @@ export type UserUncheckedCreateWithoutNotificationLogsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -6039,6 +6268,7 @@ export type UserUncheckedCreateWithoutNotificationLogsInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -6074,6 +6304,7 @@ export type UserUpdateWithoutNotificationLogsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6102,6 +6333,7 @@ export type UserUpdateWithoutNotificationLogsInput = {
   dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -6123,6 +6355,7 @@ export type UserUncheckedUpdateWithoutNotificationLogsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6149,6 +6382,7 @@ export type UserUncheckedUpdateWithoutNotificationLogsInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -6168,6 +6402,7 @@ export type UserCreateWithoutPriceWatchesInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -6196,6 +6431,7 @@ export type UserCreateWithoutPriceWatchesInput = {
   dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -6217,6 +6453,7 @@ export type UserUncheckedCreateWithoutPriceWatchesInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -6243,6 +6480,7 @@ export type UserUncheckedCreateWithoutPriceWatchesInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -6278,6 +6516,7 @@ export type UserUpdateWithoutPriceWatchesInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6306,6 +6545,7 @@ export type UserUpdateWithoutPriceWatchesInput = {
   dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -6327,6 +6567,7 @@ export type UserUncheckedUpdateWithoutPriceWatchesInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6353,6 +6594,7 @@ export type UserUncheckedUpdateWithoutPriceWatchesInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -6372,6 +6614,7 @@ export type UserCreateWithoutSavingsLogsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -6400,6 +6643,7 @@ export type UserCreateWithoutSavingsLogsInput = {
   dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
@@ -6421,6 +6665,7 @@ export type UserUncheckedCreateWithoutSavingsLogsInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -6447,6 +6692,7 @@ export type UserUncheckedCreateWithoutSavingsLogsInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
+  pointTxns?: Prisma.PointTxnUncheckedCreateNestedManyWithoutUserInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
   questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
   answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
@@ -6482,6 +6728,7 @@ export type UserUpdateWithoutSavingsLogsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6510,6 +6757,7 @@ export type UserUpdateWithoutSavingsLogsInput = {
   dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -6531,6 +6779,7 @@ export type UserUncheckedUpdateWithoutSavingsLogsInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6557,13 +6806,14 @@ export type UserUncheckedUpdateWithoutSavingsLogsInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
-export type UserCreateManyReferredByInput = {
+export type UserCreateWithoutPointTxnsInput = {
   id?: string
   name?: string | null
   phone: string
@@ -6572,11 +6822,11 @@ export type UserCreateManyReferredByInput = {
   isActive?: boolean
   role?: $Enums.Role
   referralCode: string
-  zoneId?: string | null
   creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -6584,9 +6834,100 @@ export type UserCreateManyReferredByInput = {
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  referredBy?: Prisma.UserCreateNestedOneWithoutReferralsInput
+  referrals?: Prisma.UserCreateNestedManyWithoutReferredByInput
+  zone?: Prisma.ZoneCreateNestedOneWithoutUsersInput
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  deviceSessions?: Prisma.DeviceSessionCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
+  securityQuestions?: Prisma.SecurityQuestionCreateNestedManyWithoutUserInput
+  locations?: Prisma.CustomerLocationCreateNestedManyWithoutCustomerInput
+  customerOrders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  riderOrders?: Prisma.OrderCreateNestedManyWithoutRiderInput
+  orderTimelines?: Prisma.OrderTimelineCreateNestedManyWithoutActorInput
+  trackingLogs?: Prisma.TrackingLogCreateNestedManyWithoutActorInput
+  ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutActorInput
+  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+  intentEvents?: Prisma.IntentEventCreateNestedManyWithoutCustomerInput
+  referralsGiven?: Prisma.ReferralCreateNestedManyWithoutReferrerInput
+  referralsReceived?: Prisma.ReferralCreateNestedManyWithoutReferredInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
+  notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
+  priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
+  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutUserInput
+  answers?: Prisma.ProductAnswerCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
-export type UserUpdateWithoutReferredByInput = {
+export type UserUncheckedCreateWithoutPointTxnsInput = {
+  id?: string
+  name?: string | null
+  phone: string
+  isVerified?: boolean
+  verifiedAt?: Date | string | null
+  isActive?: boolean
+  role?: $Enums.Role
+  referralCode: string
+  referredByUserId?: string | null
+  zoneId?: string | null
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: number
+  pointsBalance?: number
+  failedLoginCount?: number
+  lockedUntil?: Date | string | null
+  isBlocked?: boolean
+  blockedReason?: string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referrals?: Prisma.UserUncheckedCreateNestedManyWithoutReferredByInput
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  deviceSessions?: Prisma.DeviceSessionUncheckedCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
+  securityQuestions?: Prisma.SecurityQuestionUncheckedCreateNestedManyWithoutUserInput
+  locations?: Prisma.CustomerLocationUncheckedCreateNestedManyWithoutCustomerInput
+  customerOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  riderOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutRiderInput
+  orderTimelines?: Prisma.OrderTimelineUncheckedCreateNestedManyWithoutActorInput
+  trackingLogs?: Prisma.TrackingLogUncheckedCreateNestedManyWithoutActorInput
+  ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutActorInput
+  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+  intentEvents?: Prisma.IntentEventUncheckedCreateNestedManyWithoutCustomerInput
+  referralsGiven?: Prisma.ReferralUncheckedCreateNestedManyWithoutReferrerInput
+  referralsReceived?: Prisma.ReferralUncheckedCreateNestedManyWithoutReferredInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
+  notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
+  priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
+  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutUserInput
+  answers?: Prisma.ProductAnswerUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutPointTxnsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPointTxnsInput, Prisma.UserUncheckedCreateWithoutPointTxnsInput>
+}
+
+export type UserUpsertWithoutPointTxnsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPointTxnsInput, Prisma.UserUncheckedUpdateWithoutPointTxnsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPointTxnsInput, Prisma.UserUncheckedCreateWithoutPointTxnsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPointTxnsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPointTxnsInput, Prisma.UserUncheckedUpdateWithoutPointTxnsInput>
+}
+
+export type UserUpdateWithoutPointTxnsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -6599,6 +6940,7 @@ export type UserUpdateWithoutReferredByInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6606,6 +6948,7 @@ export type UserUpdateWithoutReferredByInput = {
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referredBy?: Prisma.UserUpdateOneWithoutReferralsNestedInput
   referrals?: Prisma.UserUpdateManyWithoutReferredByNestedInput
   zone?: Prisma.ZoneUpdateOneWithoutUsersNestedInput
   authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
@@ -6633,7 +6976,7 @@ export type UserUpdateWithoutReferredByInput = {
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
-export type UserUncheckedUpdateWithoutReferredByInput = {
+export type UserUncheckedUpdateWithoutPointTxnsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.StringFieldUpdateOperationsInput | string
@@ -6642,11 +6985,13 @@ export type UserUncheckedUpdateWithoutReferredByInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   referralCode?: Prisma.StringFieldUpdateOperationsInput | string
+  referredByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   zoneId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6680,6 +7025,128 @@ export type UserUncheckedUpdateWithoutReferredByInput = {
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
+export type UserCreateManyReferredByInput = {
+  id?: string
+  name?: string | null
+  phone: string
+  isVerified?: boolean
+  verifiedAt?: Date | string | null
+  isActive?: boolean
+  role?: $Enums.Role
+  referralCode: string
+  zoneId?: string | null
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: number
+  pointsBalance?: number
+  failedLoginCount?: number
+  lockedUntil?: Date | string | null
+  isBlocked?: boolean
+  blockedReason?: string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type UserUpdateWithoutReferredByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  referralCode?: Prisma.StringFieldUpdateOperationsInput | string
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  blockedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referrals?: Prisma.UserUpdateManyWithoutReferredByNestedInput
+  zone?: Prisma.ZoneUpdateOneWithoutUsersNestedInput
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  deviceSessions?: Prisma.DeviceSessionUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
+  securityQuestions?: Prisma.SecurityQuestionUpdateManyWithoutUserNestedInput
+  locations?: Prisma.CustomerLocationUpdateManyWithoutCustomerNestedInput
+  customerOrders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  riderOrders?: Prisma.OrderUpdateManyWithoutRiderNestedInput
+  orderTimelines?: Prisma.OrderTimelineUpdateManyWithoutActorNestedInput
+  trackingLogs?: Prisma.TrackingLogUpdateManyWithoutActorNestedInput
+  ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutActorNestedInput
+  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+  intentEvents?: Prisma.IntentEventUpdateManyWithoutCustomerNestedInput
+  referralsGiven?: Prisma.ReferralUpdateManyWithoutReferrerNestedInput
+  referralsReceived?: Prisma.ReferralUpdateManyWithoutReferredNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
+  notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
+  priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
+  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
+  answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReferredByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  referralCode?: Prisma.StringFieldUpdateOperationsInput | string
+  zoneId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  blockedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referrals?: Prisma.UserUncheckedUpdateManyWithoutReferredByNestedInput
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  deviceSessions?: Prisma.DeviceSessionUncheckedUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
+  securityQuestions?: Prisma.SecurityQuestionUncheckedUpdateManyWithoutUserNestedInput
+  locations?: Prisma.CustomerLocationUncheckedUpdateManyWithoutCustomerNestedInput
+  customerOrders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  riderOrders?: Prisma.OrderUncheckedUpdateManyWithoutRiderNestedInput
+  orderTimelines?: Prisma.OrderTimelineUncheckedUpdateManyWithoutActorNestedInput
+  trackingLogs?: Prisma.TrackingLogUncheckedUpdateManyWithoutActorNestedInput
+  ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutActorNestedInput
+  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+  intentEvents?: Prisma.IntentEventUncheckedUpdateManyWithoutCustomerNestedInput
+  referralsGiven?: Prisma.ReferralUncheckedUpdateManyWithoutReferrerNestedInput
+  referralsReceived?: Prisma.ReferralUncheckedUpdateManyWithoutReferredNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
+  notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
+  priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
+  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
+  answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
+}
+
 export type UserUncheckedUpdateManyWithoutReferredByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -6694,6 +7161,7 @@ export type UserUncheckedUpdateManyWithoutReferredByInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6717,6 +7185,7 @@ export type UserCreateManyZoneInput = {
   dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: number
+  pointsBalance?: number
   failedLoginCount?: number
   lockedUntil?: Date | string | null
   isBlocked?: boolean
@@ -6739,6 +7208,7 @@ export type UserUpdateWithoutZoneInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6767,6 +7237,7 @@ export type UserUpdateWithoutZoneInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUpdateManyWithoutUserNestedInput
@@ -6787,6 +7258,7 @@ export type UserUncheckedUpdateWithoutZoneInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6814,6 +7286,7 @@ export type UserUncheckedUpdateWithoutZoneInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  pointTxns?: Prisma.PointTxnUncheckedUpdateManyWithoutUserNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
   questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutUserNestedInput
   answers?: Prisma.ProductAnswerUncheckedUpdateManyWithoutUserNestedInput
@@ -6834,6 +7307,7 @@ export type UserUncheckedUpdateManyWithoutZoneInput = {
   dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  pointsBalance?: Prisma.IntFieldUpdateOperationsInput | number
   failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6868,6 +7342,7 @@ export type UserCountOutputType = {
   notificationLogs: number
   priceWatches: number
   savingsLogs: number
+  pointTxns: number
   reviews: number
   questions: number
   answers: number
@@ -6894,6 +7369,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   notificationLogs?: boolean | UserCountOutputTypeCountNotificationLogsArgs
   priceWatches?: boolean | UserCountOutputTypeCountPriceWatchesArgs
   savingsLogs?: boolean | UserCountOutputTypeCountSavingsLogsArgs
+  pointTxns?: boolean | UserCountOutputTypeCountPointTxnsArgs
   reviews?: boolean | UserCountOutputTypeCountReviewsArgs
   questions?: boolean | UserCountOutputTypeCountQuestionsArgs
   answers?: boolean | UserCountOutputTypeCountAnswersArgs
@@ -7046,6 +7522,13 @@ export type UserCountOutputTypeCountSavingsLogsArgs<ExtArgs extends runtime.Type
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountPointTxnsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PointTxnWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountReviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ReviewWhereInput
 }
@@ -7087,6 +7570,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   dueBalance?: boolean
   totalSaved?: boolean
   savingsStreak?: boolean
+  pointsBalance?: boolean
   failedLoginCount?: boolean
   lockedUntil?: boolean
   isBlocked?: boolean
@@ -7116,6 +7600,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   notificationLogs?: boolean | Prisma.User$notificationLogsArgs<ExtArgs>
   priceWatches?: boolean | Prisma.User$priceWatchesArgs<ExtArgs>
   savingsLogs?: boolean | Prisma.User$savingsLogsArgs<ExtArgs>
+  pointTxns?: boolean | Prisma.User$pointTxnsArgs<ExtArgs>
   reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>
   questions?: boolean | Prisma.User$questionsArgs<ExtArgs>
   answers?: boolean | Prisma.User$answersArgs<ExtArgs>
@@ -7140,6 +7625,7 @@ export type UserSelectScalar = {
   dueBalance?: boolean
   totalSaved?: boolean
   savingsStreak?: boolean
+  pointsBalance?: boolean
   failedLoginCount?: boolean
   lockedUntil?: boolean
   isBlocked?: boolean
@@ -7149,7 +7635,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "phone" | "isVerified" | "verifiedAt" | "isActive" | "role" | "referralCode" | "referredByUserId" | "zoneId" | "creditLimit" | "dueBalance" | "totalSaved" | "savingsStreak" | "failedLoginCount" | "lockedUntil" | "isBlocked" | "blockedReason" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "phone" | "isVerified" | "verifiedAt" | "isActive" | "role" | "referralCode" | "referredByUserId" | "zoneId" | "creditLimit" | "dueBalance" | "totalSaved" | "savingsStreak" | "pointsBalance" | "failedLoginCount" | "lockedUntil" | "isBlocked" | "blockedReason" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   referredBy?: boolean | Prisma.User$referredByArgs<ExtArgs>
   referrals?: boolean | Prisma.User$referralsArgs<ExtArgs>
@@ -7173,6 +7659,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   notificationLogs?: boolean | Prisma.User$notificationLogsArgs<ExtArgs>
   priceWatches?: boolean | Prisma.User$priceWatchesArgs<ExtArgs>
   savingsLogs?: boolean | Prisma.User$savingsLogsArgs<ExtArgs>
+  pointTxns?: boolean | Prisma.User$pointTxnsArgs<ExtArgs>
   reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>
   questions?: boolean | Prisma.User$questionsArgs<ExtArgs>
   answers?: boolean | Prisma.User$answersArgs<ExtArgs>
@@ -7205,6 +7692,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     notificationLogs: Prisma.$NotificationLogPayload<ExtArgs>[]
     priceWatches: Prisma.$PriceWatchPayload<ExtArgs>[]
     savingsLogs: Prisma.$SavingsLogPayload<ExtArgs>[]
+    pointTxns: Prisma.$PointTxnPayload<ExtArgs>[]
     reviews: Prisma.$ReviewPayload<ExtArgs>[]
     questions: Prisma.$ProductQuestionPayload<ExtArgs>[]
     answers: Prisma.$ProductAnswerPayload<ExtArgs>[]
@@ -7225,6 +7713,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     dueBalance: runtime.Decimal
     totalSaved: runtime.Decimal
     savingsStreak: number
+    pointsBalance: number
     failedLoginCount: number
     lockedUntil: Date | null
     isBlocked: boolean
@@ -7594,6 +8083,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   notificationLogs<T extends Prisma.User$notificationLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   priceWatches<T extends Prisma.User$priceWatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$priceWatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PriceWatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   savingsLogs<T extends Prisma.User$savingsLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$savingsLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavingsLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pointTxns<T extends Prisma.User$pointTxnsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pointTxnsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PointTxnPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reviews<T extends Prisma.User$reviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   questions<T extends Prisma.User$questionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$questionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductQuestionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   answers<T extends Prisma.User$answersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$answersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductAnswerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -7641,6 +8131,7 @@ export interface UserFieldRefs {
   readonly dueBalance: Prisma.FieldRef<"User", 'Decimal'>
   readonly totalSaved: Prisma.FieldRef<"User", 'Decimal'>
   readonly savingsStreak: Prisma.FieldRef<"User", 'Int'>
+  readonly pointsBalance: Prisma.FieldRef<"User", 'Int'>
   readonly failedLoginCount: Prisma.FieldRef<"User", 'Int'>
   readonly lockedUntil: Prisma.FieldRef<"User", 'DateTime'>
   readonly isBlocked: Prisma.FieldRef<"User", 'Boolean'>
@@ -8506,6 +8997,30 @@ export type User$savingsLogsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.SavingsLogScalarFieldEnum | Prisma.SavingsLogScalarFieldEnum[]
+}
+
+/**
+ * User.pointTxns
+ */
+export type User$pointTxnsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PointTxn
+   */
+  select?: Prisma.PointTxnSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PointTxn
+   */
+  omit?: Prisma.PointTxnOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PointTxnInclude<ExtArgs> | null
+  where?: Prisma.PointTxnWhereInput
+  orderBy?: Prisma.PointTxnOrderByWithRelationInput | Prisma.PointTxnOrderByWithRelationInput[]
+  cursor?: Prisma.PointTxnWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PointTxnScalarFieldEnum | Prisma.PointTxnScalarFieldEnum[]
 }
 
 /**

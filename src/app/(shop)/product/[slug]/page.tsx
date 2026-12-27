@@ -3,7 +3,6 @@
  * গ্যালারি + দাম-ব্লক + ভ্যারিয়েন্ট + CTA + ট্রাস্ট ব্যাজ + বর্ণনা +
  * দামের ইতিহাস + রিভিউ + সম্পর্কিত পণ্য। SEO: generateMetadata + JSON-LD।
  */
-import { connection } from 'next/server'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -19,8 +18,8 @@ import { ProductRow } from '@/components/shop/ProductCard'
 import { taka, soldLabel, bnNum } from '@/lib/format'
 import { BnTime } from '@/components/shop/BnTime'
 
-// লাইভ দাম/স্টক — ব্লকিং-ডাইনামিক (cacheComponents)
-export const instant = false
+// ULTRA-FAST: প্রোডাক্ট ডাটা ক্যাশড — প্রথম ভিজিটে এজ-ক্যাশে জমে, পরের ক্লিকে তাত্ক্ষণিক
+// (অ্যাডমিন দাম/স্টক বদলালে revalidateTag সাথে সাথে ফ্রেশ করে)
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   'use cache' // মেটাডেটা ক্যাশ — cacheComponents-এ প্রিরেন্ডার-সেফ
@@ -44,7 +43,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
-  await connection()
   const { slug } = await params
   const p = await getProductBySlug(slug)
   if (!p) notFound()

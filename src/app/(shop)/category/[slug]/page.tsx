@@ -1,15 +1,16 @@
 /**
  * রিজকো — /category/[slug] — ক্যাটাগরি-ভিত্তিক লিস্টিং
+ *
+ * ULTRA-FAST (cacheComponents): ক্যাটাগরি হেডার ক্যাশড, রেজাল্ট Suspense-এ
+ * স্ট্রিম — ক্যাটাগরি বাটনে ক্লিকে তাত্ক্ষণিক UI, গ্রিড কয়েক ms-এ বসে যায়।
  */
-import { connection } from 'next/server'
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { listProducts, categoryTree, type SortKey } from '@/lib/catalog'
 import { ProductBrowser } from '@/components/shop/ProductBrowser'
-
-// লাইভ দাম/স্টক — ব্লকিং-ডাইনামিক (cacheComponents)
-export const instant = false
+import { BrowserSkeleton } from '@/components/shop/BrowserSkeleton'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   'use cache' // মেটাডেটা ক্যাশ — cacheComponents-এ প্রিরেন্ডার-সেফ
@@ -23,13 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function CategoryPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
-  await connection()
-  const { slug } = await params
-  const sp = await searchParams
+type SP = Record<string, string | string[] | undefined>
+
+async function CategoryResults({ slug, searchParamsPromise }: { slug: string; searchParamsPromise: Promise<SP> }) {
+  const sp = await searchParamsPromise
   const one = (v: string | string[] | undefined): string | undefined => Array.isArray(v) ? v[0] : v
 
   const cat = await prisma.category.findUnique({
@@ -68,4 +66,23 @@ export default async function CategoryPage({ params, searchParams }: {
       emptyHint="এই ক্যাটাগরিতে এখনো পণ্য যোগ হয়নি"
     />
   )
+}
+
+export default function CategoryPage({ params, searchParams }: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<SP>
+}) {
+  return (
+    <Suspense fallback={<BrowserSkeleton heading="ক্যাটাগরি" />}>
+      <CategoryGate params={params} searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function CategoryGate({ params, searchParams }: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<SP>
+}) {
+  const { slug } = await params
+  return <CategoryResults slug={slug} searchParamsPromise={searchParams} />
 }

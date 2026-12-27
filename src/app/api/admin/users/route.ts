@@ -46,6 +46,7 @@ const PUBLIC_SELECT = {
   creditLimit: true,
   dueBalance: true,
   totalSaved: true,
+  pointsBalance: true,
   createdAt: true,
   walletAccount: { select: { balance: true } },
 } as const
@@ -212,6 +213,28 @@ export const PATCH = withUser(async (ctx) => {
       return ok({ user })
     }
 
+    // রিজকো পয়েন্ট ম্যানুয়াল সমন্বয় (+/-) — গিফট/কম্পেনসেশন; লেজারে ADJUST লেখা হয়
+    if (action === 'adjustPoints') {
+      const points = Math.trunc(Number(body.points))
+      if (!Number.isFinite(points) || points === 0) throw new AppError(400, 'VALIDATION', 'points সঠিক পূর্ণসংখ্যা দিন (+ জমাতে / − কাটতে)')
+      const note = str(body.note, { field: 'নোট', max: 120 }) ?? 'অ্যাডমিন সমন্বয়'
+      const cur = await prisma.user.findUnique({ where: { id }, select: { pointsBalance: true } })
+      if (!cur) throw new AppError(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি')
+      const next = cur.pointsBalance + points
+      if (next < 0) throw new AppError(400, 'VALIDATION', `ব্যালেন্স ঋণাত্মক হবে — আছে ${cur.pointsBalance} পয়েন্ট`)
+      const [user] = await prisma.$transaction([
+        prisma.user.update({ where: { id }, data: { pointsBalance: next, updatedAt: new Date() } }),
+        prisma.pointTxn.create({
+          data: {
+            id: newId(), userId: id, type: 'ADJUST', points, idempotencyKey: `ptn-adj:${id}:${Date.now()}`,
+            note, createdAt: new Date(),
+          },
+        }),
+      ])
+      audit({ action: 'USER_ADJUST_POINTS', actorId: ctx.user.id, entityType: 'user', entityId: id, meta: { points, note } })
+      return ok({ user })
+    }
+
     if (action === 'assignZone') {
       const zoneId = str(body.zoneId, { field: 'zoneId', max: 40 })
       if (zoneId && !(await prisma.zone.findUnique({ where: { id: zoneId } }))) throw new AppError(400, 'VALIDATION', 'জোন পাওয়া যায়নি')
@@ -353,7 +376,7 @@ export const PATCH = withUser(async (ctx) => {
       return ok({ user })
     }
 
-    throw new AppError(400, 'VALIDATION', 'অজানা action — block/unblock/setCredit/assignZone/edit/setPassword/delete/changeRole একটি হতে হবে')
+    throw new AppError(400, 'VALIDATION', 'অজানা action — block/unblock/setCredit/adjustPoints/assignZone/edit/setPassword/delete/changeRole একটি হতে হবে')
   } catch (e) {
     return fail(e)
   }

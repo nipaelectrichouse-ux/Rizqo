@@ -77,6 +77,7 @@ export function publicUser(u: User): Record<string, unknown> {
     dueBalance: u.dueBalance,
     totalSaved: u.totalSaved,
     savingsStreak: u.savingsStreak,
+    pointsBalance: u.pointsBalance,
     createdAt: u.createdAt,
   }
 }

@@ -21,6 +21,7 @@ export interface PublicUser {
   dueBalance: string
   totalSaved: string
   savingsStreak: number
+  pointsBalance: number
   createdAt: string
 }
 

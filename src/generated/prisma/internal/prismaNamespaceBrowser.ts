@@ -83,6 +83,7 @@ export const ModelName = {
   NotificationLog: 'NotificationLog',
   PriceWatch: 'PriceWatch',
   SavingsLog: 'SavingsLog',
+  PointTxn: 'PointTxn',
   Offer: 'Offer',
   Banner: 'Banner',
   Coupon: 'Coupon',
@@ -120,6 +121,7 @@ export const UserScalarFieldEnum = {
   dueBalance: 'dueBalance',
   totalSaved: 'totalSaved',
   savingsStreak: 'savingsStreak',
+  pointsBalance: 'pointsBalance',
   failedLoginCount: 'failedLoginCount',
   lockedUntil: 'lockedUntil',
   isBlocked: 'isBlocked',
@@ -196,6 +198,8 @@ export const ZoneScalarFieldEnum = {
   name: 'name',
   upazila: 'upazila',
   district: 'district',
+  lat: 'lat',
+  lng: 'lng',
   deliveryCharge: 'deliveryCharge',
   minOrder: 'minOrder',
   freeDeliveryThreshold: 'freeDeliveryThreshold',
@@ -366,6 +370,8 @@ export const OrderScalarFieldEnum = {
   savingsAmount: 'savingsAmount',
   couponCode: 'couponCode',
   discountAmount: 'discountAmount',
+  pointsEarned: 'pointsEarned',
+  pointsRedeemed: 'pointsRedeemed',
   paymentMethod: 'paymentMethod',
   idempotencyKey: 'idempotencyKey',
   createdOfflineAt: 'createdOfflineAt',
@@ -633,6 +639,20 @@ export const SavingsLogScalarFieldEnum = {
 } as const
 
 export type SavingsLogScalarFieldEnum = (typeof SavingsLogScalarFieldEnum)[keyof typeof SavingsLogScalarFieldEnum]
+
+
+export const PointTxnScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  orderId: 'orderId',
+  type: 'type',
+  points: 'points',
+  idempotencyKey: 'idempotencyKey',
+  note: 'note',
+  createdAt: 'createdAt'
+} as const
+
+export type PointTxnScalarFieldEnum = (typeof PointTxnScalarFieldEnum)[keyof typeof PointTxnScalarFieldEnum]
 
 
 export const OfferScalarFieldEnum = {
@@ -1098,6 +1118,18 @@ export const SavingsLogOrderByRelevanceFieldEnum = {
 } as const
 
 export type SavingsLogOrderByRelevanceFieldEnum = (typeof SavingsLogOrderByRelevanceFieldEnum)[keyof typeof SavingsLogOrderByRelevanceFieldEnum]
+
+
+export const PointTxnOrderByRelevanceFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  orderId: 'orderId',
+  type: 'type',
+  idempotencyKey: 'idempotencyKey',
+  note: 'note'
+} as const
+
+export type PointTxnOrderByRelevanceFieldEnum = (typeof PointTxnOrderByRelevanceFieldEnum)[keyof typeof PointTxnOrderByRelevanceFieldEnum]
 
 
 export const OfferOrderByRelevanceFieldEnum = {

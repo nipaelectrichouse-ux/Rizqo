@@ -8,6 +8,7 @@
  *  - রেফারেল/ওয়ার্ড-অব-মাউথ — হোম কার্ড + চেকআউট সাকসেস
  *  - ট্রাস্ট ব্যাজ — হোম
  *  - সেকশন শিরোনাম (ফ্ল্যাশ ডিল / বেস্ট সেলার / নতুন) — হোম
+ *  - পয়েন্ট রিওয়ার্ড (loyalty) — প্রতি অর্ডারে পয়েন্ট, চেকআউটে টাকায় বদলানো
  *
  * স্টোরফ্রন্ট getGrowth() ক্যাশড পড়ে (tag 'growth', ২ মিনিট revalidate) —
  * ERP-তে সেভ করলে revalidateTag সাথে সাথে স্টোরফ্রন্টে বসে যায়।
@@ -60,6 +61,22 @@ export interface GrowthConfig {
     newTitle: string
     newSubtitle: string
   }
+  /** রিজকো পয়েন্ট (Hormozi loyalty) — অর্ডারে জমে, চেকআউটে টাকায় বদলায় */
+  points: {
+    enabled: boolean
+    /** প্রতি অর্ডারে ফ্ল্যাট বোনাস পয়েন্ট */
+    perOrderPoints: number
+    /** প্রতি ১০০ টাকা সাবটোটালে কত পয়েন্ট */
+    per100TkPoints: number
+    /** কনভার্সন: এই সংখ্যক পয়েন্ট = ১ টাকা (চেকআউটে বদলানোর সময়) */
+    pointsPerTaka: number
+    /** টাকায় বদলানোর ন্যূনতম পয়েন্ট */
+    minRedeemPoints: number
+    /** এক অর্ডারে সাবটোটালের সর্বোচ্চ কত % পয়েন্টে ছাড় নেওয়া যাবে */
+    maxRedeemPct: number
+    /** সাকসেস/অ্যাকাউন্ট স্ক্রিনের লেবেল — {points} প্লেসহোল্ডার */
+    earnedNote: string
+  }
 }
 
 export const GROWTH_DEFAULTS: GrowthConfig = {
@@ -103,11 +120,20 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     newTitle: '🆕 নতুন এসেছে',
     newSubtitle: 'সদ্য যোগ হওয়া পণ্য',
   },
+  points: {
+    enabled: true,
+    perOrderPoints: 20,
+    per100TkPoints: 10,
+    pointsPerTaka: 10,
+    minRedeemPoints: 100,
+    maxRedeemPct: 50,
+    earnedNote: '🎁 এই অর্ডারে আপনি {points} রিজকো পয়েন্ট পেয়েছেন — পরের অর্ডারে টাকায় বদলান!',
+  },
 }
 
 // ─── ভ্যালিড সেকশন কি ─────────────────────────────────────────────────────────
 
-const SECTIONS = ['offerStack', 'referral', 'socialProofStrip', 'trustBadges', 'headings'] as const
+const SECTIONS = ['offerStack', 'referral', 'socialProofStrip', 'trustBadges', 'headings', 'points'] as const
 export type GrowthSectionKey = (typeof SECTIONS)[number]
 
 function sanitizeItem(i: unknown): { icon: string; title: string; desc: string } {
@@ -164,6 +190,22 @@ function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unkn
         newTitle: s('newTitle', 80, GROWTH_DEFAULTS.headings.newTitle),
         newSubtitle: s('newSubtitle', 120, GROWTH_DEFAULTS.headings.newSubtitle),
       }
+    case 'points': {
+      const int = (f: string, min: number, max: number, def: number): number => {
+        const n = Math.trunc(Number(o[f] ?? def))
+        if (!Number.isFinite(n)) return def
+        return Math.max(min, Math.min(max, n))
+      }
+      return {
+        enabled: Boolean(o.enabled),
+        perOrderPoints: int('perOrderPoints', 0, 100000, GROWTH_DEFAULTS.points.perOrderPoints),
+        per100TkPoints: int('per100TkPoints', 0, 100000, GROWTH_DEFAULTS.points.per100TkPoints),
+        pointsPerTaka: Math.max(1, int('pointsPerTaka', 1, 100000, GROWTH_DEFAULTS.points.pointsPerTaka)),
+        minRedeemPoints: int('minRedeemPoints', 1, 1000000, GROWTH_DEFAULTS.points.minRedeemPoints),
+        maxRedeemPct: int('maxRedeemPct', 1, 100, GROWTH_DEFAULTS.points.maxRedeemPct),
+        earnedNote: s('earnedNote', 200, GROWTH_DEFAULTS.points.earnedNote),
+      }
+    }
   }
 }
 
@@ -181,6 +223,7 @@ export async function getGrowth(): Promise<GrowthConfig> {
     socialProofStrip: { ...GROWTH_DEFAULTS.socialProofStrip, ...(byKey.get('socialProofStrip') as Partial<GrowthConfig['socialProofStrip']> | undefined) },
     trustBadges: { ...GROWTH_DEFAULTS.trustBadges, ...(byKey.get('trustBadges') as Partial<GrowthConfig['trustBadges']> | undefined) },
     headings: { ...GROWTH_DEFAULTS.headings, ...(byKey.get('headings') as Partial<GrowthConfig['headings']> | undefined) },
+    points: { ...GROWTH_DEFAULTS.points, ...(byKey.get('points') as Partial<GrowthConfig['points']> | undefined) },
   } satisfies GrowthConfig
 }
 

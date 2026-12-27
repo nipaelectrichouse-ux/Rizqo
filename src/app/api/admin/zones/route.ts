@@ -21,6 +21,18 @@ function num(v: unknown, field: string, min = 0): number | undefined {
   return n
 }
 
+/** ম্যাপ-পিকারের জোন-কেন্দ্র কোঅর্ডিনেট (বাংলাদেশ-বাউন্ডেড) */
+function coord(latV: unknown, lngV: unknown): { lat: number; lng: number } | undefined {
+  if (latV === undefined || latV === null || latV === '' || lngV === undefined || lngV === null || lngV === '') return undefined
+  const lat = Number(latV)
+  const lng = Number(lngV)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined
+  if (lat < 20.5 || lat > 26.7 || lng < 88.0 || lng > 92.7) {
+    throw new AppError(400, 'VALIDATION', 'জোনের পিন বাংলাদেশের বাইরে — ম্যাপে আবার বসান')
+  }
+  return { lat, lng }
+}
+
 export const GET = withUser(async (ctx) => {
   try {
     const req = ctx.req
@@ -57,6 +69,7 @@ export const POST = withUser(async (ctx) => {
         name,
         ...(district ? { district } : {}),
         ...(upazila ? { upazila } : {}),
+        ...(coord(body.lat, body.lng) ?? {}),
         deliveryCharge,
         minOrder,
         freeDeliveryThreshold,
@@ -84,6 +97,8 @@ export const PATCH = withUser(async (ctx) => {
     if (mo !== undefined) data.minOrder = mo
     const ft = num(body.freeDeliveryThreshold, 'ফ্রি ডেলিভারি সীমা')
     if (ft !== undefined) data.freeDeliveryThreshold = ft
+    const coords = coord(body.lat, body.lng)
+    if (coords) Object.assign(data, coords)
     if (typeof body.isActive === 'boolean') data.isActive = body.isActive
     const zone = await prisma.zone.update({ where: { id }, data: data as never })
     audit({ action: 'ZONE_UPDATE', actorId: ctx.user.id, entityType: 'zone', entityId: id, meta: { fields: Object.keys(data) } })

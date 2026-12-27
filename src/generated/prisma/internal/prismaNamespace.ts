@@ -429,6 +429,7 @@ export const ModelName = {
   NotificationLog: 'NotificationLog',
   PriceWatch: 'PriceWatch',
   SavingsLog: 'SavingsLog',
+  PointTxn: 'PointTxn',
   Offer: 'Offer',
   Banner: 'Banner',
   Coupon: 'Coupon',
@@ -448,7 +449,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "review" | "productQuestion" | "productAnswer" | "wishlistItem" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "offer" | "banner" | "coupon" | "growthSetting"
+    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "review" | "productQuestion" | "productAnswer" | "wishlistItem" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "pointTxn" | "offer" | "banner" | "coupon" | "growthSetting"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2564,6 +2565,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PointTxn: {
+      payload: Prisma.$PointTxnPayload<ExtArgs>
+      fields: Prisma.PointTxnFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PointTxnFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PointTxnFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload>
+        }
+        findFirst: {
+          args: Prisma.PointTxnFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PointTxnFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload>
+        }
+        findMany: {
+          args: Prisma.PointTxnFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload>[]
+        }
+        create: {
+          args: Prisma.PointTxnCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload>
+        }
+        createMany: {
+          args: Prisma.PointTxnCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.PointTxnDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload>
+        }
+        update: {
+          args: Prisma.PointTxnUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload>
+        }
+        deleteMany: {
+          args: Prisma.PointTxnDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PointTxnUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.PointTxnUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PointTxnPayload>
+        }
+        aggregate: {
+          args: Prisma.PointTxnAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePointTxn>
+        }
+        groupBy: {
+          args: Prisma.PointTxnGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PointTxnGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PointTxnCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PointTxnCountAggregateOutputType> | number
+        }
+      }
+    }
     Offer: {
       payload: Prisma.$OfferPayload<ExtArgs>
       fields: Prisma.OfferFieldRefs
@@ -2882,6 +2949,7 @@ export const UserScalarFieldEnum = {
   dueBalance: 'dueBalance',
   totalSaved: 'totalSaved',
   savingsStreak: 'savingsStreak',
+  pointsBalance: 'pointsBalance',
   failedLoginCount: 'failedLoginCount',
   lockedUntil: 'lockedUntil',
   isBlocked: 'isBlocked',
@@ -2958,6 +3026,8 @@ export const ZoneScalarFieldEnum = {
   name: 'name',
   upazila: 'upazila',
   district: 'district',
+  lat: 'lat',
+  lng: 'lng',
   deliveryCharge: 'deliveryCharge',
   minOrder: 'minOrder',
   freeDeliveryThreshold: 'freeDeliveryThreshold',
@@ -3128,6 +3198,8 @@ export const OrderScalarFieldEnum = {
   savingsAmount: 'savingsAmount',
   couponCode: 'couponCode',
   discountAmount: 'discountAmount',
+  pointsEarned: 'pointsEarned',
+  pointsRedeemed: 'pointsRedeemed',
   paymentMethod: 'paymentMethod',
   idempotencyKey: 'idempotencyKey',
   createdOfflineAt: 'createdOfflineAt',
@@ -3395,6 +3467,20 @@ export const SavingsLogScalarFieldEnum = {
 } as const
 
 export type SavingsLogScalarFieldEnum = (typeof SavingsLogScalarFieldEnum)[keyof typeof SavingsLogScalarFieldEnum]
+
+
+export const PointTxnScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  orderId: 'orderId',
+  type: 'type',
+  points: 'points',
+  idempotencyKey: 'idempotencyKey',
+  note: 'note',
+  createdAt: 'createdAt'
+} as const
+
+export type PointTxnScalarFieldEnum = (typeof PointTxnScalarFieldEnum)[keyof typeof PointTxnScalarFieldEnum]
 
 
 export const OfferScalarFieldEnum = {
@@ -3862,6 +3948,18 @@ export const SavingsLogOrderByRelevanceFieldEnum = {
 export type SavingsLogOrderByRelevanceFieldEnum = (typeof SavingsLogOrderByRelevanceFieldEnum)[keyof typeof SavingsLogOrderByRelevanceFieldEnum]
 
 
+export const PointTxnOrderByRelevanceFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  orderId: 'orderId',
+  type: 'type',
+  idempotencyKey: 'idempotencyKey',
+  note: 'note'
+} as const
+
+export type PointTxnOrderByRelevanceFieldEnum = (typeof PointTxnOrderByRelevanceFieldEnum)[keyof typeof PointTxnOrderByRelevanceFieldEnum]
+
+
 export const OfferOrderByRelevanceFieldEnum = {
   id: 'id',
   title: 'title',
@@ -3964,6 +4062,13 @@ export type EnumPushPlatformFieldRefInput<$PrismaModel> = FieldRefInputType<$Pri
 
 
 /**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+    
+
+
+/**
  * Reference to a field of type 'DeliveryGroup'
  */
 export type EnumDeliveryGroupFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DeliveryGroup'>
@@ -3988,13 +4093,6 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
  * Reference to a field of type 'StockMode'
  */
 export type EnumStockModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StockMode'>
-    
-
-
-/**
- * Reference to a field of type 'Float'
- */
-export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
     
 
 
@@ -4271,6 +4369,7 @@ export type GlobalOmitConfig = {
   notificationLog?: Prisma.NotificationLogOmit
   priceWatch?: Prisma.PriceWatchOmit
   savingsLog?: Prisma.SavingsLogOmit
+  pointTxn?: Prisma.PointTxnOmit
   offer?: Prisma.OfferOmit
   banner?: Prisma.BannerOmit
   coupon?: Prisma.CouponOmit

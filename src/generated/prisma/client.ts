@@ -202,6 +202,11 @@ export type PriceWatch = Prisma.PriceWatchModel
  */
 export type SavingsLog = Prisma.SavingsLogModel
 /**
+ * Model PointTxn
+ * 
+ */
+export type PointTxn = Prisma.PointTxnModel
+/**
  * Model Offer
  * 
  */

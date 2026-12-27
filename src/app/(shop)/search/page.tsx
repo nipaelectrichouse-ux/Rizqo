@@ -1,18 +1,20 @@
 /**
  * রিজকো — /search?q= — সার্চ রেজাল্ট পেজ
+ *
+ * ULTRA-FAST (cacheComponents): শেল তাত্ক্ষণিক, রেজাল্ট Suspense-এ স্ট্রিম —
+ * সার্চ-কুয়েরি ক্যাশড (tag 'catalog-list'), তাই বারবার TiDB ঘুরে আসে না।
  */
-import { connection } from 'next/server'
+import { Suspense } from 'react'
 import { listProducts, categoryTree, type SortKey } from '@/lib/catalog'
 import { ProductBrowser } from '@/components/shop/ProductBrowser'
-
-// লাইভ দাম/স্টক — ব্লকিং-ডাইনামিক (cacheComponents)
-export const instant = false
+import { BrowserSkeleton } from '@/components/shop/BrowserSkeleton'
 
 export const metadata = { title: 'সার্চ ফলাফল — রিজকো' }
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await connection()
-  const sp = await searchParams
+type SP = Record<string, string | string[] | undefined>
+
+async function SearchResults({ searchParamsPromise }: { searchParamsPromise: Promise<SP> }) {
+  const sp = await searchParamsPromise
   const one = (v: string | string[] | undefined): string | undefined => Array.isArray(v) ? v[0] : v
 
   const q = one(sp.q) ?? ''
@@ -45,5 +47,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       heading={q ? `"${q}" — সার্চ ফলাফল` : 'সার্চ'}
       emptyHint={q ? `"${q}" দিয়ে কিছু পাওয়া যায়নি` : 'কী খুঁজছেন?'}
     />
+  )
+}
+
+export default function SearchPage({ searchParams }: { searchParams: Promise<SP> }) {
+  return (
+    <Suspense fallback={<BrowserSkeleton />}>
+      <SearchResults searchParamsPromise={searchParams} />
+    </Suspense>
   )
 }

@@ -95,3 +95,42 @@ button:active:not(:disabled) { transform: scale(0.98); }
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
 }
+
+/* ম্যাপ-পিকার — বড় পিন + পালস অ্যানিমেশন (Leaflet divIcon) */
+.rzq-pin-icon {
+  background: transparent;
+  border: none;
+}
+.rzq-pin-wrap {
+  position: relative;
+  width: 34px;
+  height: 46px;
+}
+.rzq-pin-wrap svg {
+  position: relative;
+  z-index: 2;
+}
+.rzq-pin-pulse {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 9999px;
+  background: rgba(13, 148, 136, 0.35);
+  transform: scale(0.6);
+  animation: rzq-pin-pulse-anim 1.6s ease-out infinite;
+  z-index: 1;
+}
+@keyframes rzq-pin-pulse-anim {
+  0% { transform: scale(0.5); opacity: 0.9; }
+  70% { transform: scale(1.8); opacity: 0; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+/* ম্যাপের অ্যাট্রিবিউশন ছোট ও অপ্রীতিকর না হওয়া */
+.leaflet-container .leaflet-control-attribution {
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 0 4px;
+}

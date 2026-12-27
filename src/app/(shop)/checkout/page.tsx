@@ -43,8 +43,12 @@ export default function CheckoutPage() {
   const [couponInfo, setCouponInfo] = useState<{ code: string; discount: number; freeDelivery: boolean; message: string; valid: boolean } | null>(null)
   const [placing, setPlacing] = useState(false)
   const [placedNo, setPlacedNo] = useState<string | null>(null)
-  // Hormozi রেফারেল কনফিগ — পাবলিক /api/growth (ক্যাশড) থেকে
+  const [earnedPoints, setEarnedPoints] = useState(0)
+  // Hormozi গ্রোথ কনফিগ — পাবলিক /api/growth (ক্যাশড) থেকে
   const [referralCfg, setReferralCfg] = useState<GrowthConfig['referral'] | null>(null)
+  const [pointsCfg, setPointsCfg] = useState<GrowthConfig['points'] | null>(null)
+  // পয়েন্ট বদলানো (Hormozi loyalty) — X পয়েন্ট = ১ টাকা
+  const [redeemInput, setRedeemInput] = useState('')
 
   // প্রথম-অর্ডার ভেরিফিকেশন
   const [secQs, setSecQs] = useState<{ id: string; question: string }[]>([])
@@ -67,7 +71,7 @@ export default function CheckoutPage() {
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop(); void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: GrowthConfig }) => { if (j.ok && j.growth) setReferralCfg(j.growth.referral) }).catch(() => undefined) }, 0)
+    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop(); void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: GrowthConfig }) => { if (j.ok && j.growth) { setReferralCfg(j.growth.referral); setPointsCfg(j.growth.points) } }).catch(() => undefined) }, 0)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -100,8 +104,27 @@ export default function CheckoutPage() {
     ? (Number(selZone.freeDeliveryThreshold) > 0 && subtotal >= Number(selZone.freeDeliveryThreshold) ? 0 : Number(selZone.deliveryCharge))
     : 0
   const couponDiscount = couponInfo?.valid ? (couponInfo.freeDelivery ? 0 : Math.min(couponInfo.discount, subtotal)) : 0
+
+  // পয়েন্ট → টাকা প্রিভিউ (চূড়ান্ত হিসাব সার্ভার করবে — একই নিয়ম ক্লায়েন্টেও)
+  const pointsBalance = user?.pointsBalance ?? 0
+  const redeemPoints = Math.max(0, Math.trunc(Number(redeemInput) || 0))
+  const redeemRate = pointsCfg?.pointsPerTaka ?? 10
+  const minRedeem = pointsCfg?.minRedeemPoints ?? 100
+  const redeemCapPct = pointsCfg?.maxRedeemPct ?? 50
+  let redeemTakaPreview = 0
+  let redeemHint: string | null = null
+  if (pointsCfg?.enabled && redeemPoints > 0) {
+    redeemTakaPreview = Math.floor(redeemPoints / redeemRate)
+    const cap = Math.floor((subtotal * redeemCapPct) / 100)
+    if (redeemPoints > pointsBalance) { redeemHint = `আছে ${pointsBalance.toLocaleString('bn-BD')} পয়েন্ট — তার বেশি দেওয়া যাবে না`; redeemTakaPreview = 0 }
+    else if (redeemPoints < minRedeem) { redeemHint = `ন্যূনতম ${minRedeem.toLocaleString('bn-BD')} পয়েন্ট বদলানো যায়`; redeemTakaPreview = 0 }
+    else if (redeemTakaPreview > cap) { redeemTakaPreview = Math.max(0, cap); redeemHint = `সর্বোচ্চ ${redeemCapPct}% ছাড় — ${redeemTakaPreview.toLocaleString('bn-BD')} টাকায় সীমিত হবে` }
+    else redeemHint = `${redeemPoints.toLocaleString('bn-BD')} পয়েন্ট = ${redeemTakaPreview.toLocaleString('bn-BD')} টাকা ছাড়`
+  }
+  const pointsDiscount = redeemTakaPreview
+
   const deliveryFinal = couponInfo?.valid && couponInfo.freeDelivery ? 0 : deliveryPreview
-  const grandTotal = Math.max(subtotal + deliveryFinal - couponDiscount, 0)
+  const grandTotal = Math.max(subtotal + deliveryFinal - couponDiscount - pointsDiscount, 0)
 
   const applyCoupon = async (): Promise<void> => {
     if (!couponInput.trim()) return
@@ -142,11 +165,14 @@ export default function CheckoutPage() {
         locationId: locId, zoneId: zoneId || undefined, items, status: 'PENDING', orderNo: 'local-pending',
         notes: null,
         ...(couponInfo?.valid && couponInfo.code ? { couponCode: couponInfo.code } : {}),
+        ...(pointsCfg?.enabled && redeemPoints >= minRedeem && redeemPoints <= pointsBalance ? { redeemPoints } : {}),
         ...(needVerify && secAnswer.trim() ? { securityAnswer: secAnswer.trim() } : {}),
       })
       for (const i of cart.items) void enqueueIntent('PURCHASE', i.productId, { total: subtotal, quantity: i.quantity })
       await cart.clear()
       setPlacedNo(String((result as SyncRow).orderNo ?? ''));
+      setEarnedPoints(Math.max(0, Math.trunc(Number((result as SyncRow).pointsEarned ?? 0))));
+      void refresh();
       (async () => { try { const { scheduleSync } = await import('@/lib/sync/client'); scheduleSync(0) } catch { /* ignore */ } })()
     } catch (e) {
       toast(e instanceof Error ? e.message : 'অর্ডার ব্যর্থ — আবার চেষ্টা করুন', 'err')
@@ -172,6 +198,13 @@ export default function CheckoutPage() {
             >
               রেফারেল লিংক কপি করুন ({user.referralCode})
             </button>
+          </div>
+        )}
+        {/* Hormozi loyalty — অর্ডারে পয়েন্ট অর্জিত (ERP থেকে লেবেল+রেট কাস্টমাইজেবল) */}
+        {earnedPoints > 0 && (
+          <div className="mt-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-left">
+            <p className="text-xs font-bold text-teal-800">{(pointsCfg?.earnedNote ?? '🎁 এই অর্ডারে আপনি {points} রিজকো পয়েন্ট পেয়েছেন — পরের অর্ডারে টাকায় বদলান!').split('{points}').join(earnedPoints.toLocaleString('bn-BD'))}</p>
+            <Link href="/account" className="mt-1 inline-block text-[11px] font-semibold text-teal-700 underline">পয়েন্ট ব্যালেন্স দেখুন →</Link>
           </div>
         )}
         <div className="mt-4 flex gap-2">
@@ -286,6 +319,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
             <div className="flex justify-between"><span className="text-neutral-500">ডেলিভারি চার্জ{selZone ? ` (${String(selZone.name)})` : ''}</span><b>{deliveryFinal === 0 && selZone ? 'ফ্রি 🎉' : taka(deliveryFinal)}</b></div>
             {couponDiscount > 0 && <div className="flex justify-between text-green-700"><span>কুপন ({couponInfo?.code})</span><b>-{taka(couponDiscount)}</b></div>}
+            {pointsDiscount > 0 && <div className="flex justify-between text-teal-700"><span>পয়েন্ট ছাড় ({redeemPoints.toLocaleString('bn-BD')} পয়েন্ট)</span><b>-{taka(pointsDiscount)}</b></div>}
             <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
             <div className="flex justify-between border-t border-neutral-200 pt-2 text-base"><span className="font-bold">সর্বমোট</span><b className="text-teal-700">{taka(grandTotal)}</b></div>
           </div>
@@ -304,6 +338,32 @@ export default function CheckoutPage() {
             </div>
             {couponInfo && <p className={`mt-1 text-xs ${couponInfo.valid ? 'text-green-700' : 'text-red-600'}`}>{couponInfo.message}</p>}
           </div>
+
+          {/* পয়েন্ট বদলানো — Hormozi loyalty (X পয়েন্ট = ১ টাকা) */}
+          {pointsCfg?.enabled && (
+            <div className="rounded-lg border border-teal-200 bg-teal-50/60 p-2.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-teal-800">🎁 রিজকো পয়েন্ট</p>
+                <p className="text-xs font-semibold text-teal-700">ব্যালেন্স: {pointsBalance.toLocaleString('bn-BD')} পয়েন্ট</p>
+              </div>
+              <p className="mt-0.5 text-[10px] text-neutral-500">{redeemRate.toLocaleString('bn-BD')} পয়েন্ট = ১ টাকা · ন্যূনতম {minRedeem.toLocaleString('bn-BD')} পয়েন্ট · সর্বোচ্চ {redeemCapPct}% ছাড়</p>
+              {pointsBalance >= minRedeem && (
+                <div className="mt-1.5 flex gap-1.5">
+                  <input
+                    className={`${inputCls} min-w-0 flex-1 py-1.5 text-xs`}
+                    placeholder={`যত পয়েন্ট বদলাতে চান (যেমন ${minRedeem.toLocaleString('bn-BD')})`}
+                    inputMode="numeric"
+                    value={redeemInput}
+                    onChange={(e) => setRedeemInput(e.target.value.replace(/[^\d]/g, ''))}
+                  />
+                  <button type="button" className="shrink-0 rounded-lg border border-teal-600 px-2.5 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-600 hover:text-white" onClick={() => setRedeemInput(String(Math.min(pointsBalance, Math.max(minRedeem, Math.floor((subtotal * redeemCapPct / 100) * redeemRate)))))}>
+                    সব বদলান
+                  </button>
+                </div>
+              )}
+              {redeemHint && <p className={`mt-1 text-[11px] font-medium ${pointsDiscount > 0 ? 'text-teal-700' : 'text-neutral-500'}`}>{redeemHint}</p>}
+            </div>
+          )}
 
           <button
             className="rzq-btn-primary w-full py-3 text-sm disabled:bg-neutral-300"
