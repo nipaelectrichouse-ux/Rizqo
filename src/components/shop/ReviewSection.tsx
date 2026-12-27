@@ -52,13 +52,14 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
   useEffect(() => {
     // লগইন করা থাকলে নিজের রিভিউ আছে কি না দেখা (আপডেট মোডের জন্য)
     if (status !== 'authenticated') return
-    void fetchPage(1)
-    void fetch(`/api/catalog/reviews?productId=${encodeURIComponent(productId)}&page=1`)
+    const t = setTimeout(() => void fetchPage(1), 0) // effect-বডিতে সরাসরি setState নয়
+    const myFetch = fetch(`/api/catalog/reviews?productId=${encodeURIComponent(productId)}&page=1`)
       .then((r) => r.json())
       .then((j: { ok?: boolean } & Summary) => {
         if (j.ok && user && j.items.some((x) => x.authorName === (user.name ?? user.phone))) setMyReviewDone(true)
       })
       .catch(() => undefined)
+    return () => { clearTimeout(t); void myFetch }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, productId])
 

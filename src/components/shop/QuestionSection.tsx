@@ -39,8 +39,11 @@ export function QuestionSection({ productId, initial }: { productId: string; ini
   }, [productId])
 
   // লগইন/লগআউট হলে পুনরায় নিন — লগইনে নিজের লুকানো প্রশ্নও আসবে
+  // (মাইক্রোটাস্কে — effect-বডিতে সরাসরি setState নয়)
   useEffect(() => {
-    if (status === 'authenticated') void refresh()
+    if (status !== 'authenticated') return
+    const t = setTimeout(() => void refresh(), 0)
+    return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])
 

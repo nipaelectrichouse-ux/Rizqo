@@ -99,7 +99,8 @@ export function MapPicker({ lat, lng, onChange, height = 240 }: MapPickerProps) 
   const markerRef = useRef<LMarker | null>(null)
   const LRef = useRef<LGlobal | null>(null)
   const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
+  // প্রতি রেন্ডারে সর্বশেষ onChange রেফে সিঙ্ক (রেন্ডারে রেফ না ছুঁয়ে — effect-এ)
+  useEffect(() => { onChangeRef.current = onChange })
 
   const [err, setErr] = useState<string | null>(null)
   const [gpsBusy, setGpsBusy] = useState(false)
