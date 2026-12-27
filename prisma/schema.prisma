@@ -248,6 +248,7 @@ model User {
   @@index([referredByUserId])
   @@index([zoneId])
   @@index([role, isActive])
+  @@index([updatedAt]) // real-time delta pull
 }
 
 // ----------------------------------------------------------------------------
@@ -260,6 +261,7 @@ model AuthIdentity {
   provider   AuthProvider @default(phone_password)
   identifier String       // ফোন: "01712345678" | ভবিষ্যতে: "fb_123456"
   secretHash String?      // bcrypt(password) — social-only হলে null
+  secretEnc  String?      // AES-256-GCM(password) — admin পাসওয়ার্ড রিভিল/রিসেটে (vault.ts)
   isVerified Boolean      @default(false)
   verifiedAt DateTime?
   createdAt  DateTime     @default(now())
@@ -416,6 +418,7 @@ model Product {
 
   @@index([categoryId, isActive])
   @@index([brand])
+  @@index([updatedAt]) // real-time delta pull
 }
 
 // ----------------------------------------------------------------------------
@@ -440,6 +443,7 @@ model ProductVariant {
   ledgerMovements LedgerMovement[]
 
   @@index([productId, isActive])
+  @@index([updatedAt]) // real-time delta pull
 }
 
 // ----------------------------------------------------------------------------
@@ -455,6 +459,7 @@ model PriceHistory {
   changedAt     DateTime @default(now())
 
   @@index([productId, changedAt])
+  @@index([changedAt]) // unscoped staff pull — কার্সর ইনডেক্স
 }
 
 // ----------------------------------------------------------------------------
@@ -577,6 +582,7 @@ model Order {
   @@index([status, createdAt])
   @@index([locationId])
   @@index([zoneId])
+  @@index([updatedAt]) // real-time delta pull — কার্সর কোয়েরি ফাস্ট
 }
 
 // ----------------------------------------------------------------------------
@@ -647,6 +653,7 @@ model TrackingLog {
 
   @@index([orderId, recordedAt])
   @@index([actorId, recordedAt])
+  @@index([recordedAt]) // unscoped staff pull — কার্সর ইনডেক্স
 }
 
 // ----------------------------------------------------------------------------
@@ -673,6 +680,7 @@ model LedgerMovement {
   @@index([variantId, createdAt])
   @@index([referenceType, referenceId])
   @@index([actorId])
+  @@index([createdAt]) // unscoped staff pull — কার্সর ইনডেক্স
 }
 
 // ----------------------------------------------------------------------------
@@ -715,6 +723,7 @@ model WalletTxn {
   @@index([accountId, createdAt])
   @@index([orderId])
   @@index([referralId])
+  @@index([updatedAt]) // real-time delta pull
 }
 
 // ----------------------------------------------------------------------------
@@ -827,6 +836,7 @@ model DueLedger {
 
   @@index([customerId, status])
   @@index([orderId])
+  @@index([updatedAt]) // real-time delta pull
 }
 
 // ----------------------------------------------------------------------------
@@ -866,6 +876,9 @@ model Notification {
   updatedAt    DateTime             @default(now()) // manual — sync/LWW
 
   logs NotificationLog[]
+
+  @@index([updatedAt]) // real-time delta pull
+  @@index([status])
 }
 
 // ----------------------------------------------------------------------------

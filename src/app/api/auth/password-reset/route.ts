@@ -9,7 +9,8 @@
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, getIp, ok, readJson, str } from '@/lib/api'
 import { normalizePhone } from '@/lib/phone'
-import { validatePassword, hashPassword, verifyAnswer } from '@/lib/auth/password'
+import { validatePassword, verifyAnswer } from '@/lib/auth/password'
+import { setIdentitySecret } from '@/lib/auth/vault'
 import { revokeAllSessions } from '@/lib/auth/session'
 import { enforceRateLimit } from '@/lib/auth/rate-limit'
 import { audit } from '@/lib/audit'
@@ -62,11 +63,13 @@ export async function POST(req: Request): Promise<Response> {
       }
     }
 
-    // সফল — পাসওয়ার্ড বদল + সব সেশন মৃত্যুদণ্ড + লক রিসেট
-    await prisma.authIdentity.update({
+    // সফল — পাসওয়ার্ড বদল (bcrypt + vault কপি) + সব সেশন মৃত্যুদণ্ড + লক রিসেট
+    const resetIdentity = await prisma.authIdentity.findUnique({
       where: { provider_identifier: { provider: 'phone_password', identifier: phone } },
-      data: { secretHash: await hashPassword(newPassword), updatedAt: new Date() },
+      select: { id: true },
     })
+    if (!resetIdentity) throw genericFail()
+    await setIdentitySecret(resetIdentity.id, newPassword)
     await revokeAllSessions(user.id)
     await prisma.user.update({
       where: { id: user.id },

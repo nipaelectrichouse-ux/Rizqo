@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { getDb, type SyncRow } from '@/lib/db'
 import { startSyncLoop } from '@/lib/sync/client'
+import { useLiveSync } from '@/lib/realtime'
 import { taka, bnTime, STATUS_BN, STATUS_CLS } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
 
@@ -63,9 +64,12 @@ export default function OrdersPage() {
     }
   }, [status, router, reload])
 
+  // লাইভ — সিঙ্কে বদলানো ডেটা এলেই অটো-রিফ্রেশ (স্ট্যাটাস/OTP অটো আসে)
+  useLiveSync(() => { void reload() }, 4000, [reload])
+
   useEffect(() => {
-    // সিঙ্কের পরে রিফ্রেশ — নিয়মিত হালকা পোলিং (ডেক্সি রিড সস্তা)
-    const t = setInterval(() => { void reload() }, 15000)
+    // হালকা ব্যাকআপ পোলিং — ডেক্সি রিড সস্তা
+    const t = setInterval(() => { void reload() }, 6000)
     return () => clearInterval(t)
   }, [reload])
 

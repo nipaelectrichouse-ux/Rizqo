@@ -12,6 +12,7 @@ import { prisma } from '@/lib/prisma'
 import { AppError, fail, getIp, ok, readJson, str } from '@/lib/api'
 import { normalizePhone, guessPlatform } from '@/lib/phone'
 import { validatePassword, hashPassword } from '@/lib/auth/password'
+import { encryptSecret } from '@/lib/auth/vault'
 import { createSession } from '@/lib/auth/session'
 import { enforceRateLimit } from '@/lib/auth/rate-limit'
 import { publicUser } from '@/lib/auth/guard'
@@ -109,6 +110,7 @@ export async function POST(req: Request): Promise<Response> {
           provider: 'phone_password',
           identifier: phone,
           secretHash: await hashPassword(password),
+          secretEnc: encryptSecret(password), // admin রিভিল — vault (AES-256-GCM)
           isVerified: true,
           verifiedAt: now,
           updatedAt: now,

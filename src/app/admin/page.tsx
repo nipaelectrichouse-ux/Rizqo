@@ -5,13 +5,14 @@
  * পুশ কম্পোজার, বাকি খাতা (DueLedger), অডিট লগ। ফোন মাস্কড (017***678) —
  * রিভিল POST /api/admin/reveal-phone, প্রতিবার AuditLog('PHONE_REVEAL') হয়।
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { apiFetch, ApiError } from '@/lib/api-client'
 import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
+import { useLiveSync } from '@/lib/realtime'
 
 const STATUS_BN: Record<string, string> = {
   PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
@@ -29,7 +30,7 @@ const NEXT_STEPS: Record<string, { status: string; label: string }[]> = {
 
 interface AdminOrder {
   id: string; orderNo: string; status: string; total: string; savingsAmount: string; paymentMethod: string
-  customerId: string; riderId: string | null; deliveryOtp?: string | null
+  customerId: string; riderId: string | null; deliveryOtp?: string | null; updatedAt?: string
   customer?: { name?: string; phone?: string }
   rider?: { name?: string; phone?: string } | null
   location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
@@ -60,7 +61,7 @@ interface AuditRow {
 interface PriceHistEntry { id: string; previousPrice?: string | null; price: string; reason?: string | null; changedAt: string }
 interface CategoryRow { id: string; name: string; slug: string; deliveryGroup: string; sortOrder: number; isActive: boolean; productCount?: number }
 interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
-interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; createdAt: string; walletAccount?: { balance: string } }
+interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; createdAt: string; walletAccount?: { balance: string }; password?: string | null }
 interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
 interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
 interface ReportData {
@@ -116,15 +117,39 @@ export default function AdminPanel() {
   const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
   const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
   const [creditEdit, setCreditEdit] = useState<{ id: string; value: string } | null>(null)
+  // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
+  const [showPass, setShowPass] = useState<Record<string, boolean>>({})
+  const [passEdit, setPassEdit] = useState<{ id: string; value: string } | null>(null)
+  const [editUser, setEditUser] = useState<{ id: string; name: string; phone: string } | null>(null)
+  const [showNewUser, setShowNewUser] = useState(false)
+  const [newUser, setNewUser] = useState({ name: '', phone: '', password: '', role: 'rider', creditLimit: '0' })
+  const ordersSince = useRef('') // ডেল্টা ওয়াটারমার্ক — শুধু বদলানো অর্ডার
+  const tabRef = useRef(tab)
+  const searchRoleRef = useRef({ search: '', role: '' })
+  const canSeePass = user?.role === 'admin' || user?.role === 'super_admin'
 
   const load = useCallback(async () => {
     try {
+      // অর্ডার ডেল্টা — প্রথমবার ফুল, পরে শুধু বদলানো অর্ডার (রিয়েল-টাইম পোলিং সস্তা)
+      const oq = new URLSearchParams({ take: '100' })
+      if (ordersSince.current) oq.set('since', ordersSince.current)
       const [o, r, p] = await Promise.all([
-        apiFetch<{ orders: AdminOrder[] }>('/api/admin/orders?take=100'),
+        apiFetch<{ orders: AdminOrder[]; serverTime?: string }>('/api/admin/orders?' + oq.toString()),
         apiFetch<{ riders: { id: string; name: string; phone: string }[] }>('/api/admin/riders'),
         apiFetch<{ products: AdminProduct[] }>('/api/admin/products'),
       ])
-      setOrders(o.orders)
+      if (o.serverTime) {
+        // ২ সেকেন্ড সেফটি-মার্জিন — Vercel(US) বনাম TiDB(SG) ঘড়া স্কিউ ঢেকে দিতে
+        ordersSince.current = new Date(Math.max(Date.parse(o.serverTime) - 2000, 0)).toISOString()
+      }
+      setOrders((prev) => {
+        if (!ordersSince.current || prev.length === 0 || prev.length === 0) return o.orders
+        // ডেল্টা মার্জ — বদলানো অর্ডার ঢোকাও, বাকি আগের তালিকা রাখো
+        if (o.orders.length === 0) return prev
+        const map = new Map(prev.map((x) => [x.id, x]))
+        for (const x of o.orders) map.set(x.id, x)
+        return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.id).localeCompare(String(a.updatedAt ?? a.id)))
+      })
       setRiders(r.riders)
       setProducts(p.products)
       // চাহিদা কিউ — sync pull (স্টাফ স্কোপ)
@@ -286,6 +311,18 @@ export default function AdminPanel() {
     }
     setTimeout(() => setMsg(null), 2500)
   }
+
+  // লাইভ — স্ট্যাটাস বদল/নতুন অর্ডার/স্টক বদল অটো দেখা যাবে (রিফ্রেশ ছাড়াই)
+  useEffect(() => { tabRef.current = tab }, [tab])
+  useEffect(() => { searchRoleRef.current = { search: userSearch, role: userRole } }, [userSearch, userRole])
+  useLiveSync(() => {
+    void load() // অর্ডার ডেল্টা — সস্তা
+    const t = tabRef.current
+    if (t === 'due') void loadDue()
+    else if (t === 'audit') void loadAudit()
+    else if (t === 'users') void loadUsers(searchRoleRef.current.search, searchRoleRef.current.role)
+    else if (t === 'categories') void loadCats()
+  }, 6000)
 
   /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload) */
   const uploadImages = async (files: FileList): Promise<void> => {
@@ -719,6 +756,39 @@ export default function AdminPanel() {
 
       {tab === 'users' && (
         <div className="space-y-3">
+          {/* নতুন ইউজার তৈরি — যেকোনো রোল (admin/super_admin) */}
+          {canSeePass && (
+            <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+              <button className="mb-1 text-sm font-semibold text-teal-800" onClick={() => setShowNewUser(!showNewUser)}>
+                {showNewUser ? '▾ নতুন ইউজার ফর্ম বন্ধ করুন' : '▸ + নতুন ইউজার (customer/rider/staff/manager/admin)'}
+              </button>
+              {showNewUser && (
+                <div className="mt-2 space-y-2">
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+                    <input className={input} placeholder="নাম *" value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} />
+                    <input className={input} placeholder="ফোন * (01712345678)" inputMode="numeric" value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} />
+                    <input className={input} placeholder="পাসওয়ার্ড * (≥ ৮ অক্ষর)" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
+                    <select className={input} value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
+                      {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+                    </select>
+                    <input className={input} placeholder="বাকি সীমা ৳ (optional)" inputMode="numeric" value={newUser.creditLimit} onChange={(e) => setNewUser({ ...newUser, creditLimit: e.target.value })} />
+                  </div>
+                  <button className={btn} disabled={busy || !newUser.name || !newUser.phone || newUser.password.length < 8} onClick={async () => {
+                    setBusy(true)
+                    try {
+                      await apiFetch('/api/admin/users', { body: { name: newUser.name, phone: newUser.phone, password: newUser.password, role: newUser.role, creditLimit: Number(newUser.creditLimit) || 0 } })
+                      setMsg(`ইউজার তৈরি হয়েছে ✔ (${newUser.role}) — ফোন: ${newUser.phone}`)
+                      setNewUser({ name: '', phone: '', password: '', role: 'rider', creditLimit: '0' })
+                      setShowNewUser(false)
+                      await loadUsers(userSearch, userRole)
+                    } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+                    setBusy(false); setTimeout(() => setMsg(null), 4000)
+                  }}>ইউজার তৈরি করুন</button>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
             <input className={input} placeholder="নাম/ফোন/রেফারেল কোড সার্চ" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void loadUsers(userSearch, userRole) }} />
             <select className={input} value={userRole} onChange={(e) => { setUserRole(e.target.value); void loadUsers(userSearch, e.target.value) }}>
@@ -730,11 +800,55 @@ export default function AdminPanel() {
           </div>
           <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
             <table className="w-full text-sm">
-              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th><th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">বাকি/সীমা</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
+              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">বাকি/সীমা</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
               <tbody>
                 {users.map((u) => (
                   <tr key={u.id} className="border-t border-neutral-100">
-                    <td className="p-3"><span className="font-medium">{u.name}</span><br /><span className="text-xs text-neutral-500">{u.phone} · {u.referralCode ?? ''}</span></td>
+                    <td className="p-3">
+                      {editUser?.id === u.id ? (
+                        <div className="space-y-1">
+                          <input className={`${input} w-36 text-xs`} value={editUser.name} onChange={(e) => setEditUser({ ...editUser, name: e.target.value })} />
+                          <input className={`${input} w-36 text-xs`} value={editUser.phone} onChange={(e) => setEditUser({ ...editUser, phone: e.target.value })} />
+                          <div className="flex gap-1">
+                            <button className={btn} onClick={async () => {
+                              try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'edit', name: editUser.name, phone: editUser.phone } }); setMsg('ইউজার এডিট হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                              setEditUser(null); setTimeout(() => setMsg(null), 2500)
+                            }}>সেভ</button>
+                            <button className={btn2} onClick={() => setEditUser(null)}>বাতিল</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="font-medium">{u.name}</span><br />
+                          <span className="text-xs text-neutral-500">{u.phone} · {u.referralCode ?? ''}</span>
+                        </>
+                      )}
+                    </td>
+                    {canSeePass && (
+                      <td className="p-3">
+                        {passEdit?.id === u.id ? (
+                          <div className="flex gap-1">
+                            <input className={`${input} w-28 text-xs`} placeholder="নতুন পাসওয়ার্ড" value={passEdit.value} onChange={(e) => setPassEdit({ id: u.id, value: e.target.value })} />
+                            <button className={btn} disabled={passEdit.value.length < 8} onClick={async () => {
+                              try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'setPassword', password: passEdit.value } }); setMsg('পাসওয়ার্ড বদল হয়েছে ✔ — ইউজারের সব সেশন লগআউট'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                              setPassEdit(null); setTimeout(() => setMsg(null), 4000)
+                            }}>সেভ</button>
+                            <button className={btn2} onClick={() => setPassEdit(null)}>×</button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            <span className="font-mono text-xs">{showPass[u.id] ? (u.password ?? '— (লগইনে ব্যাকফিল হবে)') : '••••••••'}</span>
+                            {u.password && (
+                              <>
+                                <button className="text-xs text-neutral-400 hover:text-neutral-700" title="দেখাও/গোপন" onClick={() => setShowPass((s) => ({ ...s, [u.id]: !s[u.id] }))}>{showPass[u.id] ? '🙈' : '👁'}</button>
+                                <button className="text-xs text-teal-600 hover:underline" title="কপি" onClick={() => { void navigator.clipboard?.writeText(u.password ?? ''); setMsg('পাসওয়ার্ড কপি হয়েছে'); setTimeout(() => setMsg(null), 2000) }}>📋</button>
+                              </>
+                            )}
+                            <button className="text-xs text-teal-700 hover:underline" onClick={() => setPassEdit({ id: u.id, value: '' })}>বদল</button>
+                          </div>
+                        )}
+                      </td>
+                    )}
                     <td className="p-3">
                       <select className={`${input} text-xs`} value={u.role} onChange={async (e) => {
                         try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'changeRole', role: e.target.value } }); setMsg('রোল বদল হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
@@ -757,17 +871,29 @@ export default function AdminPanel() {
                     <td className="p-3 text-xs">
                       {u.isBlocked ? <span className="text-red-600">ব্লকড{u.blockedReason ? ` — ${u.blockedReason}` : ''}</span> : u.isVerified ? <span className="text-green-700">ভেরিফায়েড</span> : <span className="text-amber-600">অযাচাইকৃত</span>}
                     </td>
-                    <td className="p-3"><button className={`${btn2} ${u.isBlocked ? 'text-green-700' : 'text-red-600'}`} onClick={async () => {
-                      try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: u.isBlocked ? 'unblock' : 'block' } }); setMsg(u.isBlocked ? 'আনব্লক হয়েছে ✔' : 'ব্লক হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
-                      setTimeout(() => setMsg(null), 2500)
-                    }}>{u.isBlocked ? 'আনব্লক' : 'ব্লক'}</button></td>
+                    <td className="p-3">
+                      <div className="flex flex-wrap gap-1">
+                        <button className={`${btn2} ${u.isBlocked ? 'text-green-700' : 'text-red-600'}`} onClick={async () => {
+                          try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: u.isBlocked ? 'unblock' : 'block' } }); setMsg(u.isBlocked ? 'আনব্লক হয়েছে ✔' : 'ব্লক হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                          setTimeout(() => setMsg(null), 2500)
+                        }}>{u.isBlocked ? 'আনব্লক' : 'ব্লক'}</button>
+                        {!u.isBlocked && <button className={btn2} onClick={() => setEditUser({ id: u.id, name: u.name, phone: u.phone })}>এডিট</button>}
+                        {canSeePass && u.role !== 'super_admin' && u.id !== user?.id && (
+                          <button className={`${btn2} text-red-600`} onClick={async () => {
+                            if (!window.confirm(`${u.name} (${u.phone}) ডিলিট করতে চান? অর্ডার/হিসাব থাকলে ডিলিট হবে না — ব্লক করুন।`)) return
+                            try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'delete' } }); setMsg('ইউজার ডিলিট হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                            setTimeout(() => setMsg(null), 5000)
+                          }}>ডিলিট</button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
-                {users.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
+                {users.length === 0 && <tr><td colSpan={canSeePass ? 7 : 6} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-neutral-400">মোট {users.length} জন দেখানো হচ্ছে। রোল বদল শুধু admin/super_admin পারবে; ব্লক = লগইন/অর্ডার বন্ধ।</p>
+          <p className="text-xs text-neutral-400">মোট {users.length} জন দেখানো হচ্ছে{canSeePass ? '। পাসওয়ার্ড দেখা/কপি/বদল + এডিট/ডিলিট শুধু admin/super_admin-এর জন্য' : ''}। ব্লক = লগইন/অর্ডার বন্ধ; ডিলিট = হিসাব না থাকলেই সম্ভব।</p>
         </div>
       )}
 

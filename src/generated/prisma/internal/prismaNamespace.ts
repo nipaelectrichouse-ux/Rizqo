@@ -2699,6 +2699,7 @@ export const AuthIdentityScalarFieldEnum = {
   provider: 'provider',
   identifier: 'identifier',
   secretHash: 'secretHash',
+  secretEnc: 'secretEnc',
   isVerified: 'isVerified',
   verifiedAt: 'verifiedAt',
   createdAt: 'createdAt',
@@ -3268,7 +3269,8 @@ export const AuthIdentityOrderByRelevanceFieldEnum = {
   id: 'id',
   userId: 'userId',
   identifier: 'identifier',
-  secretHash: 'secretHash'
+  secretHash: 'secretHash',
+  secretEnc: 'secretEnc'
 } as const
 
 export type AuthIdentityOrderByRelevanceFieldEnum = (typeof AuthIdentityOrderByRelevanceFieldEnum)[keyof typeof AuthIdentityOrderByRelevanceFieldEnum]

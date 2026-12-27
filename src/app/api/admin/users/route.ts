@@ -3,19 +3,32 @@
  *
  * GET   — সব ইউজার লিস্ট: ?search=, ?role=, ?includeBlocked=1, ?take=, ?skip=
  *         (নাম/ফোন সার্চ, wallet balance, dueBalance, zone, referral সহ)
+ *         rank ≥ 80 (admin/super_admin) হলে `password` ফিল্ডও আসে —
+ *         vault (AES-256-GCM) থেকে ডিক্রিপ্ট; পুরনো/ব্যাকফিল-না-হওয়া হলে null।
+ * POST  — নতুন ইউজার তৈরি (rank ≥ 80): { name, phone, password, role, zoneId?, creditLimit? }
+ *         যেকোনো রোল — customer/rider/staff_sales/staff_warehouse/manager/admin/super_admin।
  * PATCH — অ্যাকশন: { id, action }
  *         action=block        { reason? }      (rank ≥ 60)
  *         action=unblock                       (rank ≥ 60)
  *         action=setCredit    { creditLimit }  (rank ≥ 60 — বাকি সীমা)
  *         action=assignZone   { zoneId }       (rank ≥ 60)
+ *         action=edit         { name?, phone? } (rank ≥ 60)
+ *         action=setPassword  { password }     (rank ≥ 80 — সেশনগুলো revoke)
+ *         action=delete                        (rank ≥ 80 — হিসাব থাকলে নিষেধ)
  *         action=changeRole   { role }         (rank ≥ 80 — শুধু admin/super_admin)
  *
  * পড়া: rank ≥ 50
  */
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson, str } from '@/lib/api'
-import { withUser } from '@/lib/auth/guard'
+import { withUser, ROLE_RANK } from '@/lib/auth/guard'
+import { validatePassword } from '@/lib/auth/password'
+import { encryptSecret, setIdentitySecret, decryptSecret } from '@/lib/auth/vault'
+import { hashPassword } from '@/lib/auth/password'
+import { revokeAllSessions } from '@/lib/auth/session'
+import { normalizePhone } from '@/lib/phone'
 import { audit } from '@/lib/audit'
+import { newId, newReferralCode } from '@/lib/id'
 
 const ROLES = ['super_admin', 'admin', 'manager', 'staff_sales', 'staff_warehouse', 'rider', 'customer'] as const
 
@@ -35,7 +48,7 @@ const PUBLIC_SELECT = {
   totalSaved: true,
   createdAt: true,
   walletAccount: { select: { balance: true } },
-}
+} as const
 
 export const GET = withUser(async (ctx) => {
   try {
@@ -58,21 +71,118 @@ export const GET = withUser(async (ctx) => {
       ]
     }
 
+    const canSeePasswords = ROLE_RANK[ctx.user.role] >= 80
+
     const [users, total] = await Promise.all([
       prisma.user.findMany({
         where: where as never,
-        select: PUBLIC_SELECT,
+        select: {
+          ...PUBLIC_SELECT,
+          // পাসওয়ার্ড রিভিল — শুধু admin/super_admin (§ব্যবসা: মালিক সব দেখবেন)
+          ...(canSeePasswords
+            ? { authIdentities: { where: { provider: 'phone_password' }, select: { secretEnc: true }, take: 1 } }
+            : {}),
+        },
         orderBy: { createdAt: 'desc' },
         take,
         skip,
       }),
       prisma.user.count({ where: where as never }),
     ])
-    return ok({ users, total, take, skip })
+
+    const shaped = users.map((u) => {
+      const row = u as typeof u & { authIdentities?: { secretEnc: string | null }[] }
+      const { authIdentities, ...rest } = row
+      return {
+        ...rest,
+        ...(canSeePasswords ? { password: decryptSecret(authIdentities?.[0]?.secretEnc) } : {}),
+      }
+    })
+
+    return ok({ users: shaped, total, take, skip })
   } catch (e) {
     return fail(e)
   }
 }, { minRank: 50 })
+
+export const POST = withUser(async (ctx) => {
+  try {
+    if (ROLE_RANK[ctx.user.role] < 80) {
+      throw new AppError(403, 'FORBIDDEN', 'নতুন ইউজার তৈরিতে admin বা super_admin হতে হবে')
+    }
+    const body = await readJson<Record<string, unknown>>(ctx.req)
+
+    const name = str(body.name, { field: 'নাম', min: 2, max: 60, required: true })!.trim()
+    const rawPhone = str(body.phone, { field: 'ফোন নম্বর', min: 8, max: 20, required: true })!
+    const phone = normalizePhone(rawPhone)
+    if (!phone) throw new AppError(400, 'VALIDATION', 'ফোন নম্বরটি সঠিক বাংলাদেশি নম্বর নয় (যেমন: 01712345678)')
+    const password = str(body.password, { field: 'পাসওয়ার্ড', min: 8, max: 72, required: true })!
+    const pwError = validatePassword(password)
+    if (pwError) throw new AppError(400, 'VALIDATION', pwError)
+    const role = str(body.role, { field: 'role', required: true })!
+    if (!(ROLES as readonly string[]).includes(role)) throw new AppError(400, 'VALIDATION', 'ভুল রোল')
+    // শুধু super_admin নতুন super_admin বানাতে পারবে
+    if (role === 'super_admin' && ctx.user.role !== 'super_admin') {
+      throw new AppError(403, 'FORBIDDEN', 'super_admin তৈরি শুধু super_admin পারবে')
+    }
+    const zoneId = str(body.zoneId, { field: 'zoneId', max: 40 })
+    if (zoneId && !(await prisma.zone.findUnique({ where: { id: zoneId } }))) {
+      throw new AppError(400, 'VALIDATION', 'জোন পাওয়া যায়নি')
+    }
+    const creditLimit = Number(body.creditLimit ?? 0)
+    if (!Number.isFinite(creditLimit) || creditLimit < 0) {
+      throw new AppError(400, 'VALIDATION', 'creditLimit সঠিক সংখ্যা দিন (≥ 0)')
+    }
+
+    const existing = await prisma.user.findUnique({ where: { phone }, select: { id: true } })
+    if (existing) throw new AppError(409, 'PHONE_TAKEN', 'এই ফোন নম্বরে আগেই অ্যাকাউন্ট আছে')
+
+    // ইউনিক referralCode জেনারেট
+    let referralCode = newReferralCode()
+    for (let i = 0; i < 5; i++) {
+      const clash = await prisma.user.findUnique({ where: { referralCode }, select: { id: true } })
+      if (!clash) break
+      referralCode = newReferralCode()
+    }
+
+    const now = new Date()
+    const user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          id: newId(),
+          name,
+          phone,
+          role: role as never,
+          isVerified: true, // admin বানালেই ভেরিফায়েড ধরা হয়
+          verifiedAt: now,
+          referralCode,
+          zoneId: zoneId ?? null,
+          creditLimit,
+          updatedAt: now,
+        },
+      })
+      await tx.authIdentity.create({
+        data: {
+          userId: created.id,
+          provider: 'phone_password',
+          identifier: phone,
+          secretHash: await hashPassword(password),
+          secretEnc: encryptSecret(password),
+          isVerified: true,
+          verifiedAt: now,
+          updatedAt: now,
+        },
+      })
+      await tx.walletAccount.create({ data: { userId: created.id, balance: 0, totalEarned: 0, updatedAt: now } })
+      return created
+    })
+
+    audit({ action: 'USER_CREATE', actorId: ctx.user.id, entityType: 'user', entityId: user.id, meta: { role, phone } })
+    return ok({ user: { ...user, password } })
+  } catch (e) {
+    return fail(e)
+  }
+}, { minRank: 80 })
 
 export const PATCH = withUser(async (ctx) => {
   try {
@@ -84,6 +194,7 @@ export const PATCH = withUser(async (ctx) => {
 
     if (action === 'block' || action === 'unblock') {
       if (target.role === 'super_admin') throw new AppError(403, 'FORBIDDEN', 'super_admin কে ব্লক করা যাবে না')
+      if (id === ctx.user.id) throw new AppError(400, 'VALIDATION', 'নিজেকে ব্লক করা যাবে না')
       const reason = str(body.reason, { field: 'কারণ', max: 200 })
       const user = await prisma.user.update({
         where: { id },
@@ -109,6 +220,94 @@ export const PATCH = withUser(async (ctx) => {
       return ok({ user })
     }
 
+    if (action === 'edit') {
+      const data: Record<string, unknown> = { updatedAt: new Date() }
+      const name = str(body.name, { field: 'নাম', min: 2, max: 60 })
+      if (name) data.name = name.trim()
+      const rawPhone = str(body.phone, { field: 'ফোন নম্বর', min: 8, max: 20 })
+      if (rawPhone) {
+        const phone = normalizePhone(rawPhone)
+        if (!phone) throw new AppError(400, 'VALIDATION', 'ফোন নম্বরটি সঠিক নয়')
+        if (phone !== target.phone) {
+          const clash = await prisma.user.findUnique({ where: { phone }, select: { id: true } })
+          if (clash) throw new AppError(409, 'PHONE_TAKEN', 'এই ফোন নম্বরে আগেই অ্যাকাউন্ট আছে')
+          data.phone = phone
+          // AuthIdentity.identifier ও একসাথে বদলাতে হয় — নইলে লগইন ভাঙবে
+          await prisma.authIdentity.updateMany({
+            where: { userId: id, provider: 'phone_password' },
+            data: { identifier: phone, updatedAt: new Date() },
+          })
+        }
+      }
+      const user = await prisma.user.update({ where: { id }, data: data as never })
+      audit({ action: 'USER_EDIT', actorId: ctx.user.id, entityType: 'user', entityId: id, meta: { name, phoneChanged: Boolean(rawPhone) } })
+      return ok({ user })
+    }
+
+    if (action === 'setPassword') {
+      if (ROLE_RANK[ctx.user.role] < 80) throw new AppError(403, 'FORBIDDEN', 'পাসওয়ার্ড বদলাতে admin বা super_admin হতে হবে')
+      if (target.role === 'super_admin' && ctx.user.role !== 'super_admin') {
+        throw new AppError(403, 'FORBIDDEN', 'super_admin এর পাসওয়ার্ড শুধু super_admin বদলাতে পারে')
+      }
+      const password = str(body.password, { field: 'পাসওয়ার্ড', min: 8, max: 72, required: true })!
+      const pwError = validatePassword(password)
+      if (pwError) throw new AppError(400, 'VALIDATION', pwError)
+      const identity = await prisma.authIdentity.findFirst({
+        where: { userId: id, provider: 'phone_password' },
+        select: { id: true },
+      })
+      if (!identity) throw new AppError(404, 'NOT_FOUND', 'লগইন আইডেন্টিটি পাওয়া যায়নি — ইউজার শুধু সোশ্যাল লগইন ব্যবহার করে')
+      await setIdentitySecret(identity.id, password)
+      await revokeAllSessions(id) // পুরনো সেশন মৃত্যু — নতুন পাসওয়ার্ড দিয়ে ঢুকতে হবে
+      audit({ action: 'USER_SET_PASSWORD', actorId: ctx.user.id, entityType: 'user', entityId: id })
+      return ok({ changed: true })
+    }
+
+    if (action === 'delete') {
+      if (ROLE_RANK[ctx.user.role] < 80) throw new AppError(403, 'FORBIDDEN', 'ডিলিটে admin বা super_admin হতে হবে')
+      if (target.role === 'super_admin') throw new AppError(403, 'FORBIDDEN', 'super_admin কে ডিলিট করা যাবে না')
+      if (id === ctx.user.id) throw new AppError(400, 'VALIDATION', 'নিজের অ্যাকাউন্ট ডিলিট করা যাবে না')
+
+      // ব্যবসার হিসাব সংরক্ষণ — অর্ডার/বাকি/ওয়ালেট ট্রানজেকশন আছে হলে ডিলিট নয়
+      const [orderCount, riderOrderCount, dueCount, txnCount, referralCount] = await Promise.all([
+        prisma.order.count({ where: { customerId: id } }),
+        prisma.order.count({ where: { riderId: id } }),
+        prisma.dueLedger.count({ where: { customerId: id } }),
+        prisma.walletTxn.count({ where: { account: { userId: id } } }),
+        prisma.referral.count({ where: { OR: [{ referrerId: id }, { referredId: id }] } }),
+      ])
+      if (orderCount || riderOrderCount || dueCount || txnCount || referralCount) {
+        throw new AppError(
+          409,
+          'HAS_RECORDS',
+          `এই ইউজারের হিসাব আছে (অর্ডার ${orderCount + riderOrderCount}, বাকি ${dueCount}, ওয়ালেট ${txnCount}, রেফারেল ${referralCount}) — ডিলিট নয়, ব্লক করুন`,
+          { counts: { orderCount, riderOrderCount, dueCount, txnCount, referralCount } },
+        )
+      }
+
+      // নিরাপদ হার্ড-ডিলিট — চাইল্ড রেকর্ডগুলো আগে (TiDB RTT বেশি —
+      // parallel delete + ৩০সে টাইমআউট, নইলে ৫সে ডিফল্টে ট্রানজেকশন মরে যায়)
+      await prisma.$transaction(async (tx) => {
+        await Promise.all([
+          tx.deviceSession.deleteMany({ where: { userId: id } }),
+          tx.deviceToken.deleteMany({ where: { userId: id } }),
+          tx.securityQuestion.deleteMany({ where: { userId: id } }),
+          tx.authIdentity.deleteMany({ where: { userId: id } }),
+          tx.wishlistItem.deleteMany({ where: { userId: id } }),
+          tx.review.deleteMany({ where: { userId: id } }),
+          tx.customerLocation.deleteMany({ where: { customerId: id } }),
+          tx.notificationLog.deleteMany({ where: { userId: id } }),
+          tx.priceWatch.deleteMany({ where: { userId: id } }),
+          tx.savingsLog.deleteMany({ where: { userId: id } }),
+          tx.intentEvent.deleteMany({ where: { customerId: id } }),
+          tx.walletAccount.deleteMany({ where: { userId: id } }),
+        ])
+        await tx.user.delete({ where: { id } })
+      }, { timeout: 30_000, maxWait: 15_000 })
+      audit({ action: 'USER_DELETE', actorId: ctx.user.id, entityType: 'user', entityId: id, meta: { phone: target.phone, role: target.role } })
+      return ok({ deleted: true })
+    }
+
     if (action === 'changeRole') {
       if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
         throw new AppError(403, 'FORBIDDEN', 'রোল বদলাতে admin বা super_admin হতে হবে')
@@ -118,12 +317,15 @@ export const PATCH = withUser(async (ctx) => {
       if (target.role === 'super_admin' && role !== 'super_admin' && ctx.user.role !== 'super_admin') {
         throw new AppError(403, 'FORBIDDEN', 'super_admin এর রোল শুধু super_admin বদলাতে পারে')
       }
+      if (role === 'super_admin' && ctx.user.role !== 'super_admin') {
+        throw new AppError(403, 'FORBIDDEN', 'super_admin বানাতে শুধু super_admin পারবে')
+      }
       const user = await prisma.user.update({ where: { id }, data: { role: role as never, updatedAt: new Date() } })
       audit({ action: 'USER_CHANGE_ROLE', actorId: ctx.user.id, entityType: 'user', entityId: id, meta: { from: target.role, to: role } })
       return ok({ user })
     }
 
-    throw new AppError(400, 'VALIDATION', 'অজানা action — block/unblock/setCredit/assignZone/changeRole একটি হতে হবে')
+    throw new AppError(400, 'VALIDATION', 'অজানা action — block/unblock/setCredit/assignZone/edit/setPassword/delete/changeRole একটি হতে হবে')
   } catch (e) {
     return fail(e)
   }

@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 import { apiFetch, ApiError } from '@/lib/api-client'
 import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
+import { useLiveSync } from '@/lib/realtime'
 
 interface WProduct {
   id: string; title: string; stockMode: string
@@ -52,6 +53,9 @@ export default function WarehousePanel() {
   useEffect(() => {
     if (authStatus === 'guest') router.push('/login')
   }, [authStatus])
+
+  // লাইভ — স্টক/লেজার বদল অটো দেখা যাবে (রিফ্রেশ নয়)
+  useLiveSync(() => { void load() }, 8000, [load])
 
   const submitStock = async () => {
     const pid = stockIn.variantId.split('|')[0]

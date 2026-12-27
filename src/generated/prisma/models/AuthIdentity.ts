@@ -30,6 +30,7 @@ export type AuthIdentityMinAggregateOutputType = {
   provider: $Enums.AuthProvider | null
   identifier: string | null
   secretHash: string | null
+  secretEnc: string | null
   isVerified: boolean | null
   verifiedAt: Date | null
   createdAt: Date | null
@@ -42,6 +43,7 @@ export type AuthIdentityMaxAggregateOutputType = {
   provider: $Enums.AuthProvider | null
   identifier: string | null
   secretHash: string | null
+  secretEnc: string | null
   isVerified: boolean | null
   verifiedAt: Date | null
   createdAt: Date | null
@@ -54,6 +56,7 @@ export type AuthIdentityCountAggregateOutputType = {
   provider: number
   identifier: number
   secretHash: number
+  secretEnc: number
   isVerified: number
   verifiedAt: number
   createdAt: number
@@ -68,6 +71,7 @@ export type AuthIdentityMinAggregateInputType = {
   provider?: true
   identifier?: true
   secretHash?: true
+  secretEnc?: true
   isVerified?: true
   verifiedAt?: true
   createdAt?: true
@@ -80,6 +84,7 @@ export type AuthIdentityMaxAggregateInputType = {
   provider?: true
   identifier?: true
   secretHash?: true
+  secretEnc?: true
   isVerified?: true
   verifiedAt?: true
   createdAt?: true
@@ -92,6 +97,7 @@ export type AuthIdentityCountAggregateInputType = {
   provider?: true
   identifier?: true
   secretHash?: true
+  secretEnc?: true
   isVerified?: true
   verifiedAt?: true
   createdAt?: true
@@ -177,6 +183,7 @@ export type AuthIdentityGroupByOutputType = {
   provider: $Enums.AuthProvider
   identifier: string
   secretHash: string | null
+  secretEnc: string | null
   isVerified: boolean
   verifiedAt: Date | null
   createdAt: Date
@@ -210,6 +217,7 @@ export type AuthIdentityWhereInput = {
   provider?: Prisma.EnumAuthProviderFilter<"AuthIdentity"> | $Enums.AuthProvider
   identifier?: Prisma.StringFilter<"AuthIdentity"> | string
   secretHash?: Prisma.StringNullableFilter<"AuthIdentity"> | string | null
+  secretEnc?: Prisma.StringNullableFilter<"AuthIdentity"> | string | null
   isVerified?: Prisma.BoolFilter<"AuthIdentity"> | boolean
   verifiedAt?: Prisma.DateTimeNullableFilter<"AuthIdentity"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"AuthIdentity"> | Date | string
@@ -223,6 +231,7 @@ export type AuthIdentityOrderByWithRelationInput = {
   provider?: Prisma.SortOrder
   identifier?: Prisma.SortOrder
   secretHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  secretEnc?: Prisma.SortOrderInput | Prisma.SortOrder
   isVerified?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -241,6 +250,7 @@ export type AuthIdentityWhereUniqueInput = Prisma.AtLeast<{
   provider?: Prisma.EnumAuthProviderFilter<"AuthIdentity"> | $Enums.AuthProvider
   identifier?: Prisma.StringFilter<"AuthIdentity"> | string
   secretHash?: Prisma.StringNullableFilter<"AuthIdentity"> | string | null
+  secretEnc?: Prisma.StringNullableFilter<"AuthIdentity"> | string | null
   isVerified?: Prisma.BoolFilter<"AuthIdentity"> | boolean
   verifiedAt?: Prisma.DateTimeNullableFilter<"AuthIdentity"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"AuthIdentity"> | Date | string
@@ -254,6 +264,7 @@ export type AuthIdentityOrderByWithAggregationInput = {
   provider?: Prisma.SortOrder
   identifier?: Prisma.SortOrder
   secretHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  secretEnc?: Prisma.SortOrderInput | Prisma.SortOrder
   isVerified?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -272,6 +283,7 @@ export type AuthIdentityScalarWhereWithAggregatesInput = {
   provider?: Prisma.EnumAuthProviderWithAggregatesFilter<"AuthIdentity"> | $Enums.AuthProvider
   identifier?: Prisma.StringWithAggregatesFilter<"AuthIdentity"> | string
   secretHash?: Prisma.StringNullableWithAggregatesFilter<"AuthIdentity"> | string | null
+  secretEnc?: Prisma.StringNullableWithAggregatesFilter<"AuthIdentity"> | string | null
   isVerified?: Prisma.BoolWithAggregatesFilter<"AuthIdentity"> | boolean
   verifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AuthIdentity"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"AuthIdentity"> | Date | string
@@ -283,6 +295,7 @@ export type AuthIdentityCreateInput = {
   provider?: $Enums.AuthProvider
   identifier: string
   secretHash?: string | null
+  secretEnc?: string | null
   isVerified?: boolean
   verifiedAt?: Date | string | null
   createdAt?: Date | string
@@ -296,6 +309,7 @@ export type AuthIdentityUncheckedCreateInput = {
   provider?: $Enums.AuthProvider
   identifier: string
   secretHash?: string | null
+  secretEnc?: string | null
   isVerified?: boolean
   verifiedAt?: Date | string | null
   createdAt?: Date | string
@@ -307,6 +321,7 @@ export type AuthIdentityUpdateInput = {
   provider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
   secretHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -320,6 +335,7 @@ export type AuthIdentityUncheckedUpdateInput = {
   provider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
   secretHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -332,6 +348,7 @@ export type AuthIdentityCreateManyInput = {
   provider?: $Enums.AuthProvider
   identifier: string
   secretHash?: string | null
+  secretEnc?: string | null
   isVerified?: boolean
   verifiedAt?: Date | string | null
   createdAt?: Date | string
@@ -343,6 +360,7 @@ export type AuthIdentityUpdateManyMutationInput = {
   provider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
   secretHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -355,6 +373,7 @@ export type AuthIdentityUncheckedUpdateManyInput = {
   provider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
   secretHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -388,6 +407,7 @@ export type AuthIdentityCountOrderByAggregateInput = {
   provider?: Prisma.SortOrder
   identifier?: Prisma.SortOrder
   secretHash?: Prisma.SortOrder
+  secretEnc?: Prisma.SortOrder
   isVerified?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -400,6 +420,7 @@ export type AuthIdentityMaxOrderByAggregateInput = {
   provider?: Prisma.SortOrder
   identifier?: Prisma.SortOrder
   secretHash?: Prisma.SortOrder
+  secretEnc?: Prisma.SortOrder
   isVerified?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -412,6 +433,7 @@ export type AuthIdentityMinOrderByAggregateInput = {
   provider?: Prisma.SortOrder
   identifier?: Prisma.SortOrder
   secretHash?: Prisma.SortOrder
+  secretEnc?: Prisma.SortOrder
   isVerified?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -469,6 +491,7 @@ export type AuthIdentityCreateWithoutUserInput = {
   provider?: $Enums.AuthProvider
   identifier: string
   secretHash?: string | null
+  secretEnc?: string | null
   isVerified?: boolean
   verifiedAt?: Date | string | null
   createdAt?: Date | string
@@ -480,6 +503,7 @@ export type AuthIdentityUncheckedCreateWithoutUserInput = {
   provider?: $Enums.AuthProvider
   identifier: string
   secretHash?: string | null
+  secretEnc?: string | null
   isVerified?: boolean
   verifiedAt?: Date | string | null
   createdAt?: Date | string
@@ -521,6 +545,7 @@ export type AuthIdentityScalarWhereInput = {
   provider?: Prisma.EnumAuthProviderFilter<"AuthIdentity"> | $Enums.AuthProvider
   identifier?: Prisma.StringFilter<"AuthIdentity"> | string
   secretHash?: Prisma.StringNullableFilter<"AuthIdentity"> | string | null
+  secretEnc?: Prisma.StringNullableFilter<"AuthIdentity"> | string | null
   isVerified?: Prisma.BoolFilter<"AuthIdentity"> | boolean
   verifiedAt?: Prisma.DateTimeNullableFilter<"AuthIdentity"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"AuthIdentity"> | Date | string
@@ -532,6 +557,7 @@ export type AuthIdentityCreateManyUserInput = {
   provider?: $Enums.AuthProvider
   identifier: string
   secretHash?: string | null
+  secretEnc?: string | null
   isVerified?: boolean
   verifiedAt?: Date | string | null
   createdAt?: Date | string
@@ -543,6 +569,7 @@ export type AuthIdentityUpdateWithoutUserInput = {
   provider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
   secretHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -554,6 +581,7 @@ export type AuthIdentityUncheckedUpdateWithoutUserInput = {
   provider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
   secretHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -565,6 +593,7 @@ export type AuthIdentityUncheckedUpdateManyWithoutUserInput = {
   provider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
   secretHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -579,6 +608,7 @@ export type AuthIdentitySelect<ExtArgs extends runtime.Types.Extensions.Internal
   provider?: boolean
   identifier?: boolean
   secretHash?: boolean
+  secretEnc?: boolean
   isVerified?: boolean
   verifiedAt?: boolean
   createdAt?: boolean
@@ -594,13 +624,14 @@ export type AuthIdentitySelectScalar = {
   provider?: boolean
   identifier?: boolean
   secretHash?: boolean
+  secretEnc?: boolean
   isVerified?: boolean
   verifiedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type AuthIdentityOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "provider" | "identifier" | "secretHash" | "isVerified" | "verifiedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["authIdentity"]>
+export type AuthIdentityOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "provider" | "identifier" | "secretHash" | "secretEnc" | "isVerified" | "verifiedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["authIdentity"]>
 export type AuthIdentityInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -616,6 +647,7 @@ export type $AuthIdentityPayload<ExtArgs extends runtime.Types.Extensions.Intern
     provider: $Enums.AuthProvider
     identifier: string
     secretHash: string | null
+    secretEnc: string | null
     isVerified: boolean
     verifiedAt: Date | null
     createdAt: Date
@@ -995,6 +1027,7 @@ export interface AuthIdentityFieldRefs {
   readonly provider: Prisma.FieldRef<"AuthIdentity", 'AuthProvider'>
   readonly identifier: Prisma.FieldRef<"AuthIdentity", 'String'>
   readonly secretHash: Prisma.FieldRef<"AuthIdentity", 'String'>
+  readonly secretEnc: Prisma.FieldRef<"AuthIdentity", 'String'>
   readonly isVerified: Prisma.FieldRef<"AuthIdentity", 'Boolean'>
   readonly verifiedAt: Prisma.FieldRef<"AuthIdentity", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"AuthIdentity", 'DateTime'>

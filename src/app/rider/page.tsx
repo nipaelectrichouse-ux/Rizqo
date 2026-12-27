@@ -11,9 +11,10 @@ import { apiFetch, ApiError } from '@/lib/api-client'
 import { enqueue, makeRow } from '@/lib/sync/outbox'
 import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
+import { useLiveSync } from '@/lib/realtime'
 
 interface RiderOrder {
-  id: string; orderNo: string; status: string; total: string; paymentMethod: string; customerId: string
+  id: string; orderNo: string; status: string; total: string; paymentMethod: string; customerId: string; updatedAt?: string; createdAt?: string
   customer?: { name?: string; phone?: string }
   location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
   items?: { productNameSnapshot?: string; quantity?: number; unitName?: string }[]
@@ -40,12 +41,45 @@ export default function RiderApp() {
   const [busy, setBusy] = useState(false)
   const watchId = useRef<number | null>(null)
   const lastPush = useRef(0)
+  const sinceRef = useRef<string>('') // ডেল্টা ওয়াটারমার্ক — শুধু বদলানো অর্ডার আসে
+  const activeCountRef = useRef(0)
 
   const load = useCallback(async () => {
     try {
-      const res = await apiFetch<{ orders: RiderOrder[] }>('/api/admin/orders?mine=1&take=50')
-      setOrders(res.orders)
+      // প্রথমবার ফুল, পরেরবার ডেল্টা (?since=) — real-time পোলিং সস্তা ও দ্রুত
+      const q = new URLSearchParams({ mine: '1', take: '50' })
+      if (sinceRef.current) q.set('since', sinceRef.current)
+      const res = await apiFetch<{ orders: RiderOrder[]; serverTime?: string }>('/api/admin/orders?' + q.toString())
+      if (sinceRef.current) {
+        // মার্জ — বদলানো অর্ডার ঢোকাও, বাকি রাখো (অর্ডার হার্ড-ডিলিট হয় না)
+        setOrders((prev) => {
+          const map = new Map(prev.map((o) => [o.id, o]))
+          for (const o of res.orders) map.set(o.id, o)
+          return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.createdAt ?? '').localeCompare(String(a.updatedAt ?? a.createdAt ?? '')))
+        })
+      } else {
+        setOrders(res.orders)
+      }
+      if (res.serverTime) sinceRef.current = res.serverTime
       setHistory(res.orders.filter((o) => ['DELIVERED', 'RETURNED', 'CANCELLED'].includes(o.status)).slice(0, 20))
+
+      // নতুন অ্যাসাইন হলে বাজাও (ভিব্রেশন+বীপ) — রিফ্রেশ ছাড়াই জানা যায়
+      const active = res.orders.filter((o) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.status)).length
+      if (active > activeCountRef.current && activeCountRef.current >= 0) {
+        try { navigator.vibrate?.([200, 100, 200]) } catch { /* সাপোর্ট নেই */ }
+        try {
+          const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+          if (Ctx) {
+            const ac = new Ctx()
+            const osc = ac.createOscillator()
+            const gain = ac.createGain()
+            osc.connect(gain); gain.connect(ac.destination)
+            osc.frequency.value = 880; gain.gain.value = 0.08
+            osc.start(); osc.stop(ac.currentTime + 0.25)
+          }
+        } catch { /* সাপোর্ট নেই */ }
+      }
+      activeCountRef.current = active
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : 'লোড ব্যর্থ')
     }
@@ -61,6 +95,9 @@ export default function RiderApp() {
   useEffect(() => {
     if (authStatus === 'guest') router.push('/login')
   }, [authStatus])
+
+  // লাইভ — সিঙ্কে বদলানো ডেটা এলেই অটো-রিফ্রেশ (অ্যাডমিন অ্যাসাইন করলে সাথে সাথে দেখা যাবে)
+  useLiveSync(() => { void load() }, 5000, [load])
 
   // ─── GPS ট্র্যাকার (consent টগল; অ্যাক্টিভ অর্ডার থাকলে অর্ডার আইডি যুক্ত) ────
   const activeOrder = orders.find((o) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.status))

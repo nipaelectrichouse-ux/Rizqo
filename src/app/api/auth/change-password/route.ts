@@ -5,7 +5,8 @@
  */
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, getIp, ok, readJson, str } from '@/lib/api'
-import { verifyPassword, hashPassword, validatePassword } from '@/lib/auth/password'
+import { verifyPassword, validatePassword } from '@/lib/auth/password'
+import { setIdentitySecret } from '@/lib/auth/vault'
 import { revokeAllSessions } from '@/lib/auth/session'
 import { withUser } from '@/lib/auth/guard'
 import { audit } from '@/lib/audit'
@@ -35,10 +36,7 @@ export const POST = withUser(async ({ req, user, sessionId, deviceId }) => {
     const okCurrent = await verifyPassword(currentPassword, identity.secretHash)
     if (!okCurrent) throw new AppError(401, 'WRONG_PASSWORD', 'বর্তমান পাসওয়ার্ড ভুল')
 
-    await prisma.authIdentity.update({
-      where: { id: identity.id },
-      data: { secretHash: await hashPassword(newPassword), updatedAt: new Date() },
-    })
+    await setIdentitySecret(identity.id, newPassword) // bcrypt + vault কপি একসাথে
     await revokeAllSessions(user.id, sessionId) // অন্য ডিভাইস লগআউট
     audit({ action: 'PASSWORD_CHANGE', actorId: user.id, ip: getIp(req), deviceId })
 

@@ -17,12 +17,45 @@ import type { SyncMutationResult, SyncPullResponse } from '@/lib/sync/types'
 
 const BATCH_SIZE = 25
 const MAX_ATTEMPTS = 8
-const PULL_INTERVAL_MS = 30_000
+// Real-time (§লাইভ): স্ট্যাটাস বদল ক্লায়েন্টে অটো দেখাতে হবে — রিফ্রেশ নয়।
+// Vercel serverless-এ WebSocket ভরসাঅযোগ্য নয়, তাই স্মার্ট ফাস্ট-পোলিং:
+//   দৃশ্যমান ট্যাবে ৮ সেকেন্ড, লুকানো ট্যাবে ৬০ সেকেন্ড, ব্যর্থতায় ব্যাকঅফ।
+// pull ডেল্টা-কার্সর ভিত্তিক — খালি ট্যাবেলে পেলোড কয়েকশ বাইট, তাই সস্তা।
+const PULL_INTERVAL_MS = 8_000
+const PULL_INTERVAL_HIDDEN_MS = 60_000
+const BACKOFF_STEP_MS = 8_000
+const BACKOFF_MAX_MS = 60_000
 const DEBOUNCE_MS = 1_500
 
 let running = false
 let started = false
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
+let pullTimer: ReturnType<typeof setTimeout> | null = null
+let backoffMs = 0
+let lastPulledTables: string[] = []
+
+// ─── Live pub/sub — প্যানেলগুলো এটা শুনে UI অটো-রিফ্রেশ করে ────────────────
+type SyncAppliedListener = (tables: string[]) => void
+const appliedListeners = new Set<SyncAppliedListener>()
+
+/** pull-এ নতুন/বদলানো রো এলে লিসনার ডাকা হয় (থ্রটল নিজে করবে)। unsubscribe ফেরত। */
+export function subscribeSyncApplied(fn: SyncAppliedListener): () => void {
+  appliedListeners.add(fn)
+  return () => {
+    appliedListeners.delete(fn)
+  }
+}
+
+function notifyApplied(): void {
+  if (lastPulledTables.length === 0) return
+  for (const fn of appliedListeners) {
+    try {
+      fn(lastPulledTables)
+    } catch {
+      /* লিসনার ব্যর্থ হলেও সিঙ্ক চলবে */
+    }
+  }
+}
 
 // zustand স্টোর সার্কুলার ইমপোর্ট এড়াতে কলব্যাক-ভিত্তিক হুক
 type SyncNotifier = (patch: {
@@ -144,6 +177,7 @@ async function mergeServerRow(rowId: string, table: string, row: SyncRow): Promi
 async function pullChanges(): Promise<void> {
   const db = getDb()
   const since = await getMeta<string>('last_pull_cursor')
+  lastPulledTables = []
 
   const res = await apiFetch<SyncPullResponse>('/api/sync/pull', {
     method: 'POST',
@@ -159,6 +193,7 @@ async function pullChanges(): Promise<void> {
     // audit_logs/demand_signals — স্টাফ টেবিল)। db.table() এর জন্য NotFoundError
     // ছুঁড়লে কার্সর সেভ হয় না ও প্রতি পুল ফুল-স্ন্যাপশট+ত্রুটি হয় — তাই স্কিপ।
     if (!db.tables.some((t) => t.name === table)) continue
+    lastPulledTables.push(table)
     const t = db.table(table)
     const keys = rows.map((r) => String((r as SyncRow).id))
     const existing = (await t.bulkGet(keys)) as (SyncRow | undefined)[]
@@ -201,8 +236,12 @@ export async function runSync(): Promise<'done' | 'skipped' | 'offline' | 'auth'
       const last = new Date().toISOString()
       const db = getDb()
       notify?.({ status: 'idle', lastSyncAt: last, error: null, pendingCount: await db.outbox.count() })
+      backoffMs = 0
+      notifyApplied() // নতুন/বদলানো ডেটা এলে প্যানেলগুলো UI অটো-আপডেট করবে
       return 'done'
     } catch (e) {
+      // ব্যাকঅফ — বারবার ব্যর্থ হলে পোলিং ধীর করে সার্ভার বাঁচাও
+      backoffMs = Math.min(backoffMs + BACKOFF_STEP_MS, BACKOFF_MAX_MS)
       if (e instanceof OfflineError) {
         notify?.({ status: 'offline', error: e.message })
         return 'offline'
@@ -236,6 +275,24 @@ export function startSyncLoop(): void {
   started = true
   window.addEventListener('online', () => void runSync())
   window.addEventListener('offline', () => notify?.({ status: 'offline' }))
-  window.setInterval(() => void runSync(), PULL_INTERVAL_MS)
+  // ট্যাবে ফিরে এলেই সাথে সাথে সিঙ্ক — রিফ্রেশের অভ্যাস বন্ধ
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      void runSync()
+      scheduleNextPull()
+    }
+  })
+  scheduleNextPull()
   void runSync()
+}
+
+/** অ্যাডাপ্টিভ ইন্টারভাল — দৃশ্যমান ৮সে + ব্যাকঅফ, লুকানো ৬০সে */
+function scheduleNextPull(): void {
+  if (pullTimer) clearTimeout(pullTimer)
+  const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
+  const base = hidden ? PULL_INTERVAL_HIDDEN_MS : PULL_INTERVAL_MS
+  const ms = Math.min(base + backoffMs, 120_000)
+  pullTimer = setTimeout(() => {
+    void runSync().finally(() => scheduleNextPull())
+  }, ms)
 }

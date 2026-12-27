@@ -10,6 +10,7 @@ import { prisma } from '@/lib/prisma'
 import { AppError, fail, getIp, ok, readJson, str } from '@/lib/api'
 import { normalizePhone, guessPlatform } from '@/lib/phone'
 import { verifyPassword } from '@/lib/auth/password'
+import { encryptSecret } from '@/lib/auth/vault'
 import { createSession } from '@/lib/auth/session'
 import { enforceRateLimit } from '@/lib/auth/rate-limit'
 import { publicUser } from '@/lib/auth/guard'
@@ -87,6 +88,17 @@ export async function POST(req: Request): Promise<Response> {
       where: { id: user.id },
       data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
     })
+
+    // vault ব্যাকফিল — পুরনো ইউজারের secretEnc না থাকলে এখন ভরে যায়
+    // (যাচাই হয়েছে মানে এই পাসওয়ার্ডই আসল — admin পরে দেখতে পাবে)
+    if (!identity.secretEnc) {
+      try {
+        await prisma.authIdentity.update({
+          where: { id: identity.id },
+          data: { secretEnc: encryptSecret(password), updatedAt: new Date() },
+        })
+      } catch { /* ব্যাকফিল ব্যর্থ হলেও লগইন চলবে */ }
+    }
 
     // deviceId — ক্লায়েন্টের না থাকলে IP+UA থেকে স্টেবল ওয়েব আইডি
     const deviceId =
