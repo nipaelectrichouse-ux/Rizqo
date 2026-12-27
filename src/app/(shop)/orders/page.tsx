@@ -1,0 +1,182 @@
+'use client'
+
+/**
+ * রিজকো — /orders — আমার অর্ডার (অফলাইন-ফার্স্ট — Dexie)
+ * অর্ডার লিস্ট + টাইমলাইন + OTP + রি-অর্ডার।
+ */
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/stores/auth'
+import { useCartStore } from '@/stores/cart'
+import { getDb, type SyncRow } from '@/lib/db'
+import { startSyncLoop } from '@/lib/sync/client'
+import { taka, bnTime, STATUS_BN, STATUS_CLS } from '@/lib/format'
+import { toast } from '@/components/shop/Toast'
+
+interface OrderRow extends SyncRow {
+  orderNo?: string; status?: string; total?: string; subtotal?: string; savingsAmount?: string
+  paymentMethod?: string; deliveryOtp?: string; createdAt?: string
+}
+interface OrderItemRow extends SyncRow {
+  orderId?: string; productId?: string; variantId?: string; productNameSnapshot?: string
+  quantity?: number; unitName?: string; unitPrice?: string; lineTotal?: string
+}
+interface TimelineRow extends SyncRow { orderId?: string; toStatus?: string; note?: string; actorRole?: string; createdAt?: string }
+interface VariantRow extends SyncRow { productId?: string; price?: string; unitName?: string; isActive?: boolean }
+interface ProductRow extends SyncRow { imagesJson?: string[] | string; slug?: string; currentPrice?: string; retailPrice?: string }
+
+export default function OrdersPage() {
+  const router = useRouter()
+  const { status } = useAuthStore()
+  const cart = useCartStore()
+
+  const [orders, setOrders] = useState<OrderRow[]>([])
+  const [items, setItems] = useState<OrderItemRow[]>([])
+  const [timelines, setTimelines] = useState<TimelineRow[]>([])
+  const [variants, setVariants] = useState<VariantRow[]>([])
+  const [products, setProducts] = useState<ProductRow[]>([])
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState(false)
+
+  const reload = useCallback(async () => {
+    try {
+      const db = getDb()
+      const [o, oi, tl, v, p] = await Promise.all([
+        db.orders.toArray(), db.order_items.toArray(), db.order_timelines.toArray(),
+        db.product_variants.toArray(), db.products.toArray(),
+      ])
+      setOrders([...(o as OrderRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
+      setItems(oi as OrderItemRow[])
+      setTimelines(tl as TimelineRow[])
+      setVariants((v as VariantRow[]).filter((x) => x.isActive !== false))
+      setProducts(p as ProductRow[])
+    } catch { /* ignore */ }
+    setLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    if (status === 'guest') { router.replace('/login?next=/orders'); return }
+    if (status === 'authenticated') {
+      const t = setTimeout(() => { void reload(); void startSyncLoop() }, 0)
+      return () => clearTimeout(t)
+    }
+  }, [status, router, reload])
+
+  useEffect(() => {
+    // সিঙ্কের পরে রিফ্রেশ — নিয়মিত হালকা পোলিং (ডেক্সি রিড সস্তা)
+    const t = setInterval(() => { void reload() }, 15000)
+    return () => clearInterval(t)
+  }, [reload])
+
+  if (status !== 'authenticated') {
+    return <p className="animate-pulse py-16 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>
+  }
+
+  const timelineOf = (oid: unknown): TimelineRow[] =>
+    timelines.filter((t) => String(t.orderId) === String(oid)).sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')))
+
+  const reorder = async (order: OrderRow): Promise<void> => {
+    const its = items.filter((x) => x.orderId === order.id)
+    let added = 0
+    for (const it of its) {
+      const product = products.find((x) => String(x.id) === it.productId)
+      if (!product) continue
+      const variant = variants.find((x) => String(x.id) === it.variantId)
+      await cart.add({
+        productId: String(it.productId),
+        variantId: variant ? String(variant.id) : '',
+        productTitle: String(it.productNameSnapshot ?? product.title ?? ''),
+        unitName: String(it.unitName ?? variant?.unitName ?? 'পিস'),
+        unitPrice: Number(variant?.price ?? product.currentPrice ?? it.unitPrice ?? 0),
+        retailPrice: Number(product.retailPrice ?? 0),
+        quantity: Number(it.quantity ?? 1),
+      })
+      added += 1
+    }
+    toast(added > 0 ? `${added.toLocaleString('bn-BD')} আইটেম কার্টে যোগ হয়েছে — আবার অর্ডার করুন` : 'পণ্য পাওয়া যায়নি', added > 0 ? 'ok' : 'err')
+    if (added > 0) router.push('/cart')
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-extrabold text-neutral-800">আমার অর্ডার <span className="text-sm font-normal text-neutral-400">({orders.length.toLocaleString('bn-BD')})</span></h1>
+        <Link href="/products" className="text-xs font-semibold text-teal-700 hover:underline">নতুন অর্ডার করুন →</Link>
+      </div>
+
+      {!loaded ? (
+        <p className="animate-pulse py-10 text-center text-sm text-neutral-500">অর্ডার লোড হচ্ছে…</p>
+      ) : orders.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-neutral-300 p-10 text-center">
+          <p className="text-4xl">📦</p>
+          <p className="mt-2 text-sm font-semibold text-neutral-600">এখনো কোনো অর্ডার নেই</p>
+          <Link href="/products" className="mt-4 inline-block rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-700">কেনাকাটা শুরু করুন</Link>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {orders.map((o) => {
+            const st = String(o.status ?? 'PENDING')
+            const its = items.filter((x) => x.orderId === o.id)
+            const active = !['DELIVERED', 'CANCELLED', 'RETURNED'].includes(st)
+            const tl = timelineOf(o.id)
+            const isOpen = expanded === String(o.id)
+            return (
+              <li key={String(o.id)} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-sm font-bold">{String(o.orderNo ?? '')}</p>
+                    <p className="text-xs text-neutral-500">
+                      {bnTime(o.createdAt)} · সাশ্রয় {taka(o.savingsAmount)} · {String(o.paymentMethod ?? '')}
+                    </p>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLS[st] ?? 'bg-neutral-100 text-neutral-600'}`}>
+                    {STATUS_BN[st] ?? st}
+                  </span>
+                </div>
+
+                <ul className="mt-2.5 space-y-1">
+                  {its.map((oi) => (
+                    <li key={String(oi.id)} className="flex items-center justify-between text-sm">
+                      <span className="text-neutral-700">• {String(oi.productNameSnapshot)} × {Number(oi.quantity ?? 0).toLocaleString('bn-BD')} {String(oi.unitName ?? '')}</span>
+                      <b className="text-neutral-700">{taka(oi.lineTotal)}</b>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
+                  <span className="text-sm font-bold">মোট: {taka(o.total)}</span>
+                  <div className="flex items-center gap-2">
+                    {active && typeof o.deliveryOtp === 'string' && (
+                      <span className="rounded bg-teal-50 px-2 py-1 text-xs text-teal-700">OTP: <b className="tracking-widest">{String(o.deliveryOtp)}</b></span>
+                    )}
+                    <button onClick={() => void reorder(o)} className="rounded-lg border border-orange-400 px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">🔁 রি-অর্ডার</button>
+                    {tl.length > 0 && (
+                      <button onClick={() => setExpanded(isOpen ? null : String(o.id))} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50">
+                        {isOpen ? 'টাইমলাইন বন্ধ' : 'টাইমলাইন দেখুন'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {isOpen && (
+                  <ol className="mt-3 space-y-0 border-l-2 border-teal-200 pl-4">
+                    {tl.map((t, i) => (
+                      <li key={String(t.id)} className="relative pb-3">
+                        <span className={`absolute -left-[1.42rem] top-1 h-2.5 w-2.5 rounded-full ${i === tl.length - 1 ? 'bg-teal-600' : 'bg-teal-300'}`} />
+                        <p className="text-sm font-semibold">{STATUS_BN[String(t.toStatus)] ?? String(t.toStatus)}</p>
+                        <p className="text-xs text-neutral-500">
+                          {bnTime(t.createdAt)}{t.note ? ` · ${String(t.note)}` : ''}{t.actorRole ? ` · ${String(t.actorRole)}` : ''}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

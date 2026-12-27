@@ -39,10 +39,13 @@ function LoginInner() {
     }
   }, [init, params])
 
-  // লগইন থাকলে অ্যাপে
+  // লগইন থাকলে অ্যাপে (?next= থাকলে সেখানে — চেকআউট/অর্ডার/উইশলিস্ট ফ্লো)
   useEffect(() => {
-    if (status === 'authenticated') router.push('/')
-  }, [status, router])
+    if (status === 'authenticated') {
+      const next = params.get('next')
+      router.push(next && next.startsWith('/') ? next : '/')
+    }
+  }, [status, router, params])
 
   if (status === 'loading' || status === 'authenticated') {
     return <main className="flex flex-1 items-center justify-center p-8"><p className="animate-pulse text-neutral-500">রিজকো লোড হচ্ছে…</p></main>

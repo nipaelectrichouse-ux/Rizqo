@@ -20,9 +20,20 @@ const notoBengali = Noto_Sans_Bengali({
 });
 
 export const metadata: Metadata = {
-  title: "রিজকো (Rizqo) — রিযকের ভাণ্ডার, সবকিছু কম দামে",
+  title: {
+    default: "রিজকো (Rizqo) — পাইকারি দামে ঘরে | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি",
+    template: "%s | রিজকো",
+  },
   description:
-    "পাইকারি দামে ঘরে পৌঁছে যাবে — Multi-Category Offline-First Commerce + GPS Tracking + Growth ERP",
+    "বাংলাদেশের পাইকারি অনলাইন বাজার — ইলেকট্রিক্যাল, হার্ডওয়্যার ও গৃহস্থালি পণ্য পাইকারি দামে। ক্যাশ অন ডেলিভারি, ৭ দিনে রিটার্ন, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।",
+  keywords: ["রিজকো", "Rizqo", "পাইকারি", "ইলেকট্রিক শপ", "অনলাইন শপিং বাংলাদেশ", "LED বাল্ব", "ইলেকট্রিক তার", "হার্ডওয়্যার"],
+  applicationName: "রিজকো",
+  openGraph: {
+    type: "website",
+    siteName: "রিজকো",
+    title: "রিজকো — পাইকারি দামে ঘরে",
+    description: "পাইকারি গোডাউন থেকে সরাসরি আপনার ঘরে — প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।",
+  },
 };
 
 export const viewport: Viewport = {

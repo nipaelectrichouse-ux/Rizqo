@@ -40,6 +40,13 @@ interface AdminProduct {
   category?: { name?: string }
   variants: { id: string; sku: string; unitName: string; price: string; stockQty: number }[]
 }
+
+interface AdminReviewRow {
+  id: string; rating: number; title: string | null; comment: string | null
+  isVerifiedPurchase: boolean; isActive: boolean; createdAt: string
+  product: { id: string; title: string; slug: string }
+  user: { name: string | null; phone: string }
+}
 interface DueEntry {
   id: string; amount: string; paidAmount: string; status: string; createdAt: string
   customer?: { name?: string; phone?: string; dueBalance?: string; creditLimit?: string }
@@ -78,7 +85,7 @@ const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
 export default function AdminPanel() {
   const router = useRouter()
   const { status: authStatus, user, logout, init } = useAuthStore()
-  const [tab, setTab] = useState<'orders' | 'products' | 'demand' | 'push' | 'due' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners'>('orders')
+  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'due' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners'>('orders')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
   const [products, setProducts] = useState<AdminProduct[]>([])
@@ -101,12 +108,13 @@ export default function AdminPanel() {
   const [userRole, setUserRole] = useState('')
   const [coupons, setCoupons] = useState<CouponRow[]>([])
   const [banners, setBanners] = useState<BannerRow[]>([])
+  const [adminReviews, setAdminReviews] = useState<AdminReviewRow[]>([])
   const [showProdForm, setShowProdForm] = useState(false)
   const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
   const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000' })
   const [couponForm, setCouponForm] = useState({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
   const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
-  const [prodForm, setProdForm] = useState({ title: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0' })
+  const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
   const [creditEdit, setCreditEdit] = useState<{ id: string; value: string } | null>(null)
 
   const load = useCallback(async () => {
@@ -257,7 +265,43 @@ export default function AdminPanel() {
 
   const tabLoader: Partial<Record<typeof tab, () => void>> = {
     reports: loadReport, categories: loadCats, users: () => void loadUsers(userSearch, userRole),
-    zones: loadZones, coupons: loadCoupons, banners: loadBanners,
+    zones: loadZones, coupons: loadCoupons, banners: loadBanners, reviews: loadReviews,
+  }
+
+  /** রিভিউ মডারেশন — লিস্ট */
+  function loadReviews(): void {
+    apiFetch<{ reviews: AdminReviewRow[] }>('/api/admin/reviews')
+      .then((r) => setAdminReviews(r.reviews ?? []))
+      .catch(() => undefined)
+  }
+
+  /** রিভিউ চালু/বন্ধ */
+  const toggleReview = async (id: string, isActive: boolean): Promise<void> => {
+    try {
+      await apiFetch('/api/admin/reviews', { method: 'PATCH', body: { id, isActive } })
+      setAdminReviews((rows) => rows.map((r) => (r.id === id ? { ...r, isActive } : r)))
+      setMsg(isActive ? 'রিভিউ চালু হয়েছে' : 'রিভিউ লুকানো হয়েছে')
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setTimeout(() => setMsg(null), 2500)
+  }
+
+  /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload) */
+  const uploadImages = async (files: FileList): Promise<void> => {
+    const urls: string[] = []
+    for (const file of Array.from(files).slice(0, 5)) {
+      try {
+        const buf = await file.arrayBuffer()
+        const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
+        const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
+        urls.push(res.url)
+      } catch (e) {
+        setMsg(e instanceof ApiError ? e.message : 'ছবি আপলোড ব্যর্থ')
+        setTimeout(() => setMsg(null), 3000)
+      }
+    }
+    if (urls.length) setProdForm((f) => ({ ...f, images: [...f.images, ...urls].slice(0, 8) }))
   }
 
   /** প্রোডাক্টের দামের ইতিহাস মডাল */
@@ -291,7 +335,7 @@ export default function AdminPanel() {
       </header>
 
       <nav className="mb-4 flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
-        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['due', 'বাকি খাতা'], ['audit', 'অডিট']] as const).map(([k, l]) => (
+        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['due', 'বাকি খাতা'], ['audit', 'অডিট']] as const).map(([k, l]) => (
           <button key={k} onClick={() => { setTab(k); if (k === 'due') void loadDue(); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
         ))}
       </nav>
@@ -355,6 +399,7 @@ export default function AdminPanel() {
               <p className="mb-2 text-sm font-semibold">নতুন প্রোডাক্ট + ভ্যারিয়েন্ট</p>
               <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                 <input className={input} placeholder="প্রোডাক্টের নাম *" value={prodForm.title} onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })} />
+                <input className={input} placeholder="ব্র্যান্ড (যেমন BRB, Walton)" value={prodForm.brand} onChange={(e) => setProdForm({ ...prodForm, brand: e.target.value })} />
                 <select className={input} value={prodForm.categoryId} onChange={(e) => setProdForm({ ...prodForm, categoryId: e.target.value })}>
                   <option value="">ক্যাটাগরি *</option>
                   {cats.filter((c) => c.isActive).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -373,6 +418,32 @@ export default function AdminPanel() {
                 <input className={input} placeholder="স্টক (পিস)" inputMode="numeric" value={prodForm.stockQty} onChange={(e) => setProdForm({ ...prodForm, stockQty: e.target.value })} />
               </div>
               <textarea className={`${input} mt-2 w-full`} rows={2} placeholder="বর্ণনা" value={prodForm.description} onChange={(e) => setProdForm({ ...prodForm, description: e.target.value })} />
+              {/* ছবি আপলোড — ImgBB (প্রথমটাই কার্ড-কভার) */}
+              <div className="mt-2">
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs"
+                  onChange={(e) => { if (e.target.files?.length) void uploadImages(e.target.files) }}
+                />
+                {prodForm.images.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {prodForm.images.map((url, i) => (
+                      <span key={url} className="relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`ছবি ${i + 1}`} className="h-14 w-14 rounded-md border border-neutral-200 object-cover" />
+                        <button
+                          onClick={() => setProdForm((f) => ({ ...f, images: f.images.filter((u) => u !== url) }))}
+                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] text-white"
+                          aria-label="ছবি সরান"
+                        >✕</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <p className="mt-1 text-xs text-neutral-400">ছবি সরাসরি ImgBB-তে হোস্ট হয় — প্রথমটা কভার হিসেবে দেখাবে।</p>
+              </div>
               <button
                 className={`${btn} mt-2`}
                 disabled={busy || !prodForm.title || !prodForm.categoryId || !prodForm.currentPrice || !prodForm.sku || !prodForm.unitName}
@@ -382,16 +453,18 @@ export default function AdminPanel() {
                     await apiFetch('/api/admin/products', {
                       body: {
                         title: prodForm.title, categoryId: prodForm.categoryId, stockMode: prodForm.stockMode,
+                        ...(prodForm.brand ? { brand: prodForm.brand } : {}),
                         ...(prodForm.retailPrice ? { retailPrice: Number(prodForm.retailPrice) } : {}),
                         currentPrice: Number(prodForm.currentPrice),
                         ...(prodForm.floorPrice ? { floorPrice: Number(prodForm.floorPrice) } : {}),
                         ...(prodForm.ceilingPrice ? { ceilingPrice: Number(prodForm.ceilingPrice) } : {}),
                         ...(prodForm.description ? { description: prodForm.description } : {}),
+                        ...(prodForm.images.length ? { imagesJson: prodForm.images } : {}),
                         variants: [{ sku: prodForm.sku, unitName: prodForm.unitName, unitCapacity: Number(prodForm.unitCapacity) || 1, ...(prodForm.price ? { price: Number(prodForm.price) } : {}), stockQty: Number(prodForm.stockQty) || 0 }],
                       },
                     })
                     setMsg('প্রোডাক্ট তৈরি হয়েছে ✔')
-                    setProdForm({ title: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0' })
+                    setProdForm({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] })
                     setShowProdForm(false)
                     await load()
                   } catch (e2) { setMsg(e2 instanceof ApiError ? e2.message : 'ব্যর্থ') }
@@ -433,6 +506,39 @@ export default function AdminPanel() {
           </table>
           <p className="border-t border-neutral-100 p-3 text-xs text-neutral-400">দাম কমালে &quot;দাম কমলে জানান&quot; ওয়াচকারীরা স্বয়ংক্রিয় পুশ পাবেন। floor/ceiling সীমা সম্মানিত হয়।</p>
           </div>
+        </div>
+      )}
+
+      {/* রিভিউ মডারেশন */}
+      {tab === 'reviews' && (
+        <div className="space-y-3">
+          <p className="text-sm text-neutral-500">কাস্টমারদের রিভিউ — অনুপযুক্ত হলে লুকান (স্টোরে সাথে সাথে অদৃশ্য হবে)।</p>
+          {adminReviews.length === 0 && (
+            <div className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">এখনো কোনো রিভিউ নেই</div>
+          )}
+          {adminReviews.map((r) => (
+            <article key={r.id} className={`rounded-xl border bg-white p-4 shadow-sm ${r.isActive ? 'border-neutral-200' : 'border-red-200 bg-red-50/40'}`}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">
+                    {r.product?.title ?? 'প্রোডাক্ট'}
+                    <span className="ml-2 text-amber-500">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
+                    {!r.isActive && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-600">লুকানো</span>}
+                    {r.isVerifiedPurchase && <span className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">ভেরিফায়েড ক্রয়</span>}
+                  </p>
+                  <p className="mt-0.5 text-xs text-neutral-400">{r.user?.name ?? '—'} ({r.user?.phone}) · {new Date(r.createdAt).toLocaleDateString('bn-BD')}</p>
+                  {r.comment && <p className="mt-1 text-sm text-neutral-600">{r.comment}</p>}
+                </div>
+                <div className="flex gap-1.5">
+                  {r.isActive ? (
+                    <button className={`${btn2} text-red-600`} onClick={() => void toggleReview(r.id, false)}>লুকান</button>
+                  ) : (
+                    <button className={btn2} onClick={() => void toggleReview(r.id, true)}>চালু করুন</button>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       )}
 

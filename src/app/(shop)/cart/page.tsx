@@ -1,0 +1,129 @@
+'use client'
+
+/**
+ * রিজকো — /cart — কার্ট পেজ (অফলাইন-ফার্স্ট, Dexie পার্সিস্টেন্স)
+ */
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useCartStore, cartTotals } from '@/stores/cart'
+import { getDb, type SyncRow } from '@/lib/db'
+import { taka } from '@/lib/format'
+
+interface ProductLite extends SyncRow { imagesJson?: string[] | string; slug?: string }
+
+function firstImage(raw: string[] | string | undefined): string | null {
+  if (Array.isArray(raw) && raw.length) return String(raw[0])
+  if (typeof raw === 'string' && raw.startsWith('[')) {
+    try { const arr: unknown = JSON.parse(raw); if (Array.isArray(arr) && arr.length) return String(arr[0]) } catch { /* ignore */ }
+  }
+  return null
+}
+
+export default function CartPage() {
+  const router = useRouter()
+  const cart = useCartStore()
+  const [images, setImages] = useState<Record<string, string | null>>({})
+  const [slugs, setSlugs] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    void cart.load()
+  }, [cart])
+
+  useEffect(() => {
+    void getDb().products.toArray().then((rows) => {
+      const map: Record<string, string | null> = {}
+      const slugMap: Record<string, string> = {}
+      for (const r of rows as ProductLite[]) {
+        map[String(r.id)] = firstImage(r.imagesJson)
+        if (r.slug) slugMap[String(r.id)] = r.slug
+      }
+      setImages(map)
+      setSlugs(slugMap)
+    }).catch(() => undefined)
+  }, [])
+
+  const { subtotal, savings, count } = cartTotals(cart.items)
+
+  if (!cart.loaded) {
+    return <p className="animate-pulse py-16 text-center text-sm text-neutral-500">কার্ট লোড হচ্ছে…</p>
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      <h1 className="text-lg font-extrabold text-neutral-800">শপিং কার্ট <span className="text-sm font-normal text-neutral-400">({count.toLocaleString('bn-BD')} আইটেম)</span></h1>
+
+      {cart.items.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-neutral-300 p-10 text-center">
+          <p className="text-4xl">🛒</p>
+          <p className="mt-2 text-sm font-semibold text-neutral-600">কার্ট খালি</p>
+          <p className="mt-1 text-xs text-neutral-400">পাইকারি দামে পণ্য কিনতে শুরু করুন</p>
+          <Link href="/products" className="mt-4 inline-block rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-700">
+            কেনাকাটা শুরু করুন →
+          </Link>
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+          {/* আইটেম লিস্ট */}
+          <ul className="space-y-2.5">
+            {cart.items.map((i) => {
+              const img = images[i.productId]
+              const slug = slugs[i.productId]
+              const lineSave = Math.max(0, (i.retailPrice - i.unitPrice) * i.quantity)
+              return (
+                <li key={i.id} className="flex gap-3 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+                  {slug ? (
+                    <Link href={`/product/${slug}`} className="h-20 w-20 flex-none overflow-hidden rounded-lg bg-neutral-100">
+                      {img ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={img} alt={i.productTitle} className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center text-xl font-bold text-neutral-400">{i.productTitle.charAt(0)}</span>
+                      )}
+                    </Link>
+                  ) : (
+                    <span className="flex h-20 w-20 flex-none items-center justify-center rounded-lg bg-neutral-100 text-xl font-bold text-neutral-400">{i.productTitle.charAt(0)}</span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{i.productTitle}</p>
+                    <p className="text-xs text-neutral-500">{i.unitName} · {taka(i.unitPrice)}</p>
+                    {lineSave > 0 && <p className="mt-0.5 text-xs font-semibold text-green-700">সাশ্রয় {taka(lineSave)}</p>}
+                    <div className="mt-2 flex items-center justify-between">
+                      <div className="flex items-center overflow-hidden rounded-lg border border-neutral-300">
+                        <button onClick={() => void cart.setQty(i.id, i.quantity - 1)} className="h-8 w-8 text-neutral-600 hover:bg-neutral-100" aria-label="কমান">−</button>
+                        <span className="w-8 text-center text-sm font-bold">{i.quantity.toLocaleString('bn-BD')}</span>
+                        <button onClick={() => void cart.setQty(i.id, i.quantity + 1)} className="h-8 w-8 text-neutral-600 hover:bg-neutral-100" aria-label="বাড়ান">+</button>
+                      </div>
+                      <button onClick={() => void cart.remove(i.id)} className="text-xs font-semibold text-red-500 hover:underline">সরান</button>
+                    </div>
+                  </div>
+                  <div className="flex-none text-right">
+                    <p className="text-sm font-bold text-teal-700">{taka(i.unitPrice * i.quantity)}</p>
+                  </div>
+                </li>
+              )
+            })}
+            <li>
+              <button onClick={() => void cart.clear()} className="text-xs font-semibold text-neutral-400 hover:text-red-500">কার্ট খালি করুন</button>
+            </li>
+          </ul>
+
+          {/* সামারি */}
+          <aside className="h-fit rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:sticky lg:top-36">
+            <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
+            <div className="mt-3 space-y-1.5 text-sm">
+              <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
+              <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
+              <div className="flex justify-between text-xs text-neutral-400"><span>ডেলিভারি চার্জ</span><span>চেকআউটে জোন অনুযায়ী</span></div>
+              <div className="flex justify-between border-t border-neutral-200 pt-2"><span>মোট (আনুমানিক)</span><b className="text-teal-700">{taka(subtotal)}</b></div>
+            </div>
+            <button onClick={() => router.push('/checkout')} className="mt-4 w-full rounded-lg bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-600">
+              চেকআউটে যান →
+            </button>
+            <Link href="/products" className="mt-2 block text-center text-xs font-semibold text-teal-700 hover:underline">আরও কিনুন</Link>
+          </aside>
+        </div>
+      )}
+    </div>
+  )
+}

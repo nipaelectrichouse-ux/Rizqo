@@ -382,6 +382,8 @@ export type UserWhereInput = {
   notificationLogs?: Prisma.NotificationLogListRelationFilter
   priceWatches?: Prisma.PriceWatchListRelationFilter
   savingsLogs?: Prisma.SavingsLogListRelationFilter
+  reviews?: Prisma.ReviewListRelationFilter
+  wishlistItems?: Prisma.WishlistItemListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -428,6 +430,8 @@ export type UserOrderByWithRelationInput = {
   notificationLogs?: Prisma.NotificationLogOrderByRelationAggregateInput
   priceWatches?: Prisma.PriceWatchOrderByRelationAggregateInput
   savingsLogs?: Prisma.SavingsLogOrderByRelationAggregateInput
+  reviews?: Prisma.ReviewOrderByRelationAggregateInput
+  wishlistItems?: Prisma.WishlistItemOrderByRelationAggregateInput
   _relevance?: Prisma.UserOrderByRelevanceInput
 }
 
@@ -478,6 +482,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   notificationLogs?: Prisma.NotificationLogListRelationFilter
   priceWatches?: Prisma.PriceWatchListRelationFilter
   savingsLogs?: Prisma.SavingsLogListRelationFilter
+  reviews?: Prisma.ReviewListRelationFilter
+  wishlistItems?: Prisma.WishlistItemListRelationFilter
 }, "id" | "phone" | "referralCode">
 
 export type UserOrderByWithAggregationInput = {
@@ -578,6 +584,8 @@ export type UserCreateInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -622,6 +630,8 @@ export type UserUncheckedCreateInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -666,6 +676,8 @@ export type UserUpdateInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -710,6 +722,8 @@ export type UserUncheckedUpdateInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -1092,6 +1106,34 @@ export type UserUncheckedUpdateManyWithoutZoneNestedInput = {
   deleteMany?: Prisma.UserScalarWhereInput | Prisma.UserScalarWhereInput[]
 }
 
+export type UserCreateNestedOneWithoutReviewsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReviewsInput, Prisma.UserUncheckedCreateWithoutReviewsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReviewsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutReviewsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReviewsInput, Prisma.UserUncheckedCreateWithoutReviewsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReviewsInput
+  upsert?: Prisma.UserUpsertWithoutReviewsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReviewsInput, Prisma.UserUpdateWithoutReviewsInput>, Prisma.UserUncheckedUpdateWithoutReviewsInput>
+}
+
+export type UserCreateNestedOneWithoutWishlistItemsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutWishlistItemsInput, Prisma.UserUncheckedCreateWithoutWishlistItemsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWishlistItemsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutWishlistItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutWishlistItemsInput, Prisma.UserUncheckedCreateWithoutWishlistItemsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWishlistItemsInput
+  upsert?: Prisma.UserUpsertWithoutWishlistItemsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutWishlistItemsInput, Prisma.UserUpdateWithoutWishlistItemsInput>, Prisma.UserUncheckedUpdateWithoutWishlistItemsInput>
+}
+
 export type UserCreateNestedOneWithoutLocationsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutLocationsInput, Prisma.UserUncheckedCreateWithoutLocationsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutLocationsInput
@@ -1357,6 +1399,8 @@ export type UserCreateWithoutReferralsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReferralsInput = {
@@ -1400,6 +1444,8 @@ export type UserUncheckedCreateWithoutReferralsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReferralsInput = {
@@ -1448,6 +1494,8 @@ export type UserCreateWithoutReferredByInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReferredByInput = {
@@ -1491,6 +1539,8 @@ export type UserUncheckedCreateWithoutReferredByInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReferredByInput = {
@@ -1555,6 +1605,8 @@ export type UserUpdateWithoutReferralsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReferralsInput = {
@@ -1598,6 +1650,8 @@ export type UserUncheckedUpdateWithoutReferralsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithWhereUniqueWithoutReferredByInput = {
@@ -1684,6 +1738,8 @@ export type UserCreateWithoutAuthIdentitiesInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
@@ -1727,6 +1783,8 @@ export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuthIdentitiesInput = {
@@ -1786,6 +1844,8 @@ export type UserUpdateWithoutAuthIdentitiesInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
@@ -1829,6 +1889,8 @@ export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDeviceSessionsInput = {
@@ -1872,6 +1934,8 @@ export type UserCreateWithoutDeviceSessionsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDeviceSessionsInput = {
@@ -1915,6 +1979,8 @@ export type UserUncheckedCreateWithoutDeviceSessionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDeviceSessionsInput = {
@@ -1974,6 +2040,8 @@ export type UserUpdateWithoutDeviceSessionsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDeviceSessionsInput = {
@@ -2017,6 +2085,8 @@ export type UserUncheckedUpdateWithoutDeviceSessionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDeviceTokensInput = {
@@ -2060,6 +2130,8 @@ export type UserCreateWithoutDeviceTokensInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDeviceTokensInput = {
@@ -2103,6 +2175,8 @@ export type UserUncheckedCreateWithoutDeviceTokensInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDeviceTokensInput = {
@@ -2162,6 +2236,8 @@ export type UserUpdateWithoutDeviceTokensInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDeviceTokensInput = {
@@ -2205,6 +2281,8 @@ export type UserUncheckedUpdateWithoutDeviceTokensInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSecurityQuestionsInput = {
@@ -2248,6 +2326,8 @@ export type UserCreateWithoutSecurityQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSecurityQuestionsInput = {
@@ -2291,6 +2371,8 @@ export type UserUncheckedCreateWithoutSecurityQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSecurityQuestionsInput = {
@@ -2350,6 +2432,8 @@ export type UserUpdateWithoutSecurityQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSecurityQuestionsInput = {
@@ -2393,6 +2477,8 @@ export type UserUncheckedUpdateWithoutSecurityQuestionsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutZoneInput = {
@@ -2436,6 +2522,8 @@ export type UserCreateWithoutZoneInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutZoneInput = {
@@ -2479,6 +2567,8 @@ export type UserUncheckedCreateWithoutZoneInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutZoneInput = {
@@ -2505,6 +2595,398 @@ export type UserUpdateWithWhereUniqueWithoutZoneInput = {
 export type UserUpdateManyWithWhereWithoutZoneInput = {
   where: Prisma.UserScalarWhereInput
   data: Prisma.XOR<Prisma.UserUpdateManyMutationInput, Prisma.UserUncheckedUpdateManyWithoutZoneInput>
+}
+
+export type UserCreateWithoutReviewsInput = {
+  id?: string
+  name?: string | null
+  phone: string
+  isVerified?: boolean
+  verifiedAt?: Date | string | null
+  isActive?: boolean
+  role?: $Enums.Role
+  referralCode: string
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: number
+  failedLoginCount?: number
+  lockedUntil?: Date | string | null
+  isBlocked?: boolean
+  blockedReason?: string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referredBy?: Prisma.UserCreateNestedOneWithoutReferralsInput
+  referrals?: Prisma.UserCreateNestedManyWithoutReferredByInput
+  zone?: Prisma.ZoneCreateNestedOneWithoutUsersInput
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  deviceSessions?: Prisma.DeviceSessionCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
+  securityQuestions?: Prisma.SecurityQuestionCreateNestedManyWithoutUserInput
+  locations?: Prisma.CustomerLocationCreateNestedManyWithoutCustomerInput
+  customerOrders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  riderOrders?: Prisma.OrderCreateNestedManyWithoutRiderInput
+  orderTimelines?: Prisma.OrderTimelineCreateNestedManyWithoutActorInput
+  trackingLogs?: Prisma.TrackingLogCreateNestedManyWithoutActorInput
+  ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutActorInput
+  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+  intentEvents?: Prisma.IntentEventCreateNestedManyWithoutCustomerInput
+  referralsGiven?: Prisma.ReferralCreateNestedManyWithoutReferrerInput
+  referralsReceived?: Prisma.ReferralCreateNestedManyWithoutReferredInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
+  notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
+  priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
+  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutReviewsInput = {
+  id?: string
+  name?: string | null
+  phone: string
+  isVerified?: boolean
+  verifiedAt?: Date | string | null
+  isActive?: boolean
+  role?: $Enums.Role
+  referralCode: string
+  referredByUserId?: string | null
+  zoneId?: string | null
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: number
+  failedLoginCount?: number
+  lockedUntil?: Date | string | null
+  isBlocked?: boolean
+  blockedReason?: string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referrals?: Prisma.UserUncheckedCreateNestedManyWithoutReferredByInput
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  deviceSessions?: Prisma.DeviceSessionUncheckedCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
+  securityQuestions?: Prisma.SecurityQuestionUncheckedCreateNestedManyWithoutUserInput
+  locations?: Prisma.CustomerLocationUncheckedCreateNestedManyWithoutCustomerInput
+  customerOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  riderOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutRiderInput
+  orderTimelines?: Prisma.OrderTimelineUncheckedCreateNestedManyWithoutActorInput
+  trackingLogs?: Prisma.TrackingLogUncheckedCreateNestedManyWithoutActorInput
+  ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutActorInput
+  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+  intentEvents?: Prisma.IntentEventUncheckedCreateNestedManyWithoutCustomerInput
+  referralsGiven?: Prisma.ReferralUncheckedCreateNestedManyWithoutReferrerInput
+  referralsReceived?: Prisma.ReferralUncheckedCreateNestedManyWithoutReferredInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
+  notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
+  priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
+  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutReviewsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReviewsInput, Prisma.UserUncheckedCreateWithoutReviewsInput>
+}
+
+export type UserUpsertWithoutReviewsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReviewsInput, Prisma.UserUncheckedUpdateWithoutReviewsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReviewsInput, Prisma.UserUncheckedCreateWithoutReviewsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReviewsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReviewsInput, Prisma.UserUncheckedUpdateWithoutReviewsInput>
+}
+
+export type UserUpdateWithoutReviewsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  referralCode?: Prisma.StringFieldUpdateOperationsInput | string
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  blockedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referredBy?: Prisma.UserUpdateOneWithoutReferralsNestedInput
+  referrals?: Prisma.UserUpdateManyWithoutReferredByNestedInput
+  zone?: Prisma.ZoneUpdateOneWithoutUsersNestedInput
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  deviceSessions?: Prisma.DeviceSessionUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
+  securityQuestions?: Prisma.SecurityQuestionUpdateManyWithoutUserNestedInput
+  locations?: Prisma.CustomerLocationUpdateManyWithoutCustomerNestedInput
+  customerOrders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  riderOrders?: Prisma.OrderUpdateManyWithoutRiderNestedInput
+  orderTimelines?: Prisma.OrderTimelineUpdateManyWithoutActorNestedInput
+  trackingLogs?: Prisma.TrackingLogUpdateManyWithoutActorNestedInput
+  ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutActorNestedInput
+  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+  intentEvents?: Prisma.IntentEventUpdateManyWithoutCustomerNestedInput
+  referralsGiven?: Prisma.ReferralUpdateManyWithoutReferrerNestedInput
+  referralsReceived?: Prisma.ReferralUpdateManyWithoutReferredNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
+  notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
+  priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
+  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReviewsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  referralCode?: Prisma.StringFieldUpdateOperationsInput | string
+  referredByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zoneId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  blockedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referrals?: Prisma.UserUncheckedUpdateManyWithoutReferredByNestedInput
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  deviceSessions?: Prisma.DeviceSessionUncheckedUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
+  securityQuestions?: Prisma.SecurityQuestionUncheckedUpdateManyWithoutUserNestedInput
+  locations?: Prisma.CustomerLocationUncheckedUpdateManyWithoutCustomerNestedInput
+  customerOrders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  riderOrders?: Prisma.OrderUncheckedUpdateManyWithoutRiderNestedInput
+  orderTimelines?: Prisma.OrderTimelineUncheckedUpdateManyWithoutActorNestedInput
+  trackingLogs?: Prisma.TrackingLogUncheckedUpdateManyWithoutActorNestedInput
+  ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutActorNestedInput
+  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+  intentEvents?: Prisma.IntentEventUncheckedUpdateManyWithoutCustomerNestedInput
+  referralsGiven?: Prisma.ReferralUncheckedUpdateManyWithoutReferrerNestedInput
+  referralsReceived?: Prisma.ReferralUncheckedUpdateManyWithoutReferredNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
+  notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
+  priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
+  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutWishlistItemsInput = {
+  id?: string
+  name?: string | null
+  phone: string
+  isVerified?: boolean
+  verifiedAt?: Date | string | null
+  isActive?: boolean
+  role?: $Enums.Role
+  referralCode: string
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: number
+  failedLoginCount?: number
+  lockedUntil?: Date | string | null
+  isBlocked?: boolean
+  blockedReason?: string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referredBy?: Prisma.UserCreateNestedOneWithoutReferralsInput
+  referrals?: Prisma.UserCreateNestedManyWithoutReferredByInput
+  zone?: Prisma.ZoneCreateNestedOneWithoutUsersInput
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  deviceSessions?: Prisma.DeviceSessionCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
+  securityQuestions?: Prisma.SecurityQuestionCreateNestedManyWithoutUserInput
+  locations?: Prisma.CustomerLocationCreateNestedManyWithoutCustomerInput
+  customerOrders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  riderOrders?: Prisma.OrderCreateNestedManyWithoutRiderInput
+  orderTimelines?: Prisma.OrderTimelineCreateNestedManyWithoutActorInput
+  trackingLogs?: Prisma.TrackingLogCreateNestedManyWithoutActorInput
+  ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutActorInput
+  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+  intentEvents?: Prisma.IntentEventCreateNestedManyWithoutCustomerInput
+  referralsGiven?: Prisma.ReferralCreateNestedManyWithoutReferrerInput
+  referralsReceived?: Prisma.ReferralCreateNestedManyWithoutReferredInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
+  notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
+  priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
+  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutWishlistItemsInput = {
+  id?: string
+  name?: string | null
+  phone: string
+  isVerified?: boolean
+  verifiedAt?: Date | string | null
+  isActive?: boolean
+  role?: $Enums.Role
+  referralCode: string
+  referredByUserId?: string | null
+  zoneId?: string | null
+  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: number
+  failedLoginCount?: number
+  lockedUntil?: Date | string | null
+  isBlocked?: boolean
+  blockedReason?: string | null
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  referrals?: Prisma.UserUncheckedCreateNestedManyWithoutReferredByInput
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  deviceSessions?: Prisma.DeviceSessionUncheckedCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
+  securityQuestions?: Prisma.SecurityQuestionUncheckedCreateNestedManyWithoutUserInput
+  locations?: Prisma.CustomerLocationUncheckedCreateNestedManyWithoutCustomerInput
+  customerOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  riderOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutRiderInput
+  orderTimelines?: Prisma.OrderTimelineUncheckedCreateNestedManyWithoutActorInput
+  trackingLogs?: Prisma.TrackingLogUncheckedCreateNestedManyWithoutActorInput
+  ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutActorInput
+  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+  intentEvents?: Prisma.IntentEventUncheckedCreateNestedManyWithoutCustomerInput
+  referralsGiven?: Prisma.ReferralUncheckedCreateNestedManyWithoutReferrerInput
+  referralsReceived?: Prisma.ReferralUncheckedCreateNestedManyWithoutReferredInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
+  notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
+  priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
+  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutWishlistItemsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutWishlistItemsInput, Prisma.UserUncheckedCreateWithoutWishlistItemsInput>
+}
+
+export type UserUpsertWithoutWishlistItemsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutWishlistItemsInput, Prisma.UserUncheckedUpdateWithoutWishlistItemsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutWishlistItemsInput, Prisma.UserUncheckedCreateWithoutWishlistItemsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutWishlistItemsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutWishlistItemsInput, Prisma.UserUncheckedUpdateWithoutWishlistItemsInput>
+}
+
+export type UserUpdateWithoutWishlistItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  referralCode?: Prisma.StringFieldUpdateOperationsInput | string
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  blockedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referredBy?: Prisma.UserUpdateOneWithoutReferralsNestedInput
+  referrals?: Prisma.UserUpdateManyWithoutReferredByNestedInput
+  zone?: Prisma.ZoneUpdateOneWithoutUsersNestedInput
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  deviceSessions?: Prisma.DeviceSessionUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
+  securityQuestions?: Prisma.SecurityQuestionUpdateManyWithoutUserNestedInput
+  locations?: Prisma.CustomerLocationUpdateManyWithoutCustomerNestedInput
+  customerOrders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  riderOrders?: Prisma.OrderUpdateManyWithoutRiderNestedInput
+  orderTimelines?: Prisma.OrderTimelineUpdateManyWithoutActorNestedInput
+  trackingLogs?: Prisma.TrackingLogUpdateManyWithoutActorNestedInput
+  ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutActorNestedInput
+  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+  intentEvents?: Prisma.IntentEventUpdateManyWithoutCustomerNestedInput
+  referralsGiven?: Prisma.ReferralUpdateManyWithoutReferrerNestedInput
+  referralsReceived?: Prisma.ReferralUpdateManyWithoutReferredNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
+  notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
+  priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
+  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutWishlistItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  isVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  referralCode?: Prisma.StringFieldUpdateOperationsInput | string
+  referredByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  zoneId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalSaved?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+  failedLoginCount?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isBlocked?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  blockedReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  referrals?: Prisma.UserUncheckedUpdateManyWithoutReferredByNestedInput
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  deviceSessions?: Prisma.DeviceSessionUncheckedUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
+  securityQuestions?: Prisma.SecurityQuestionUncheckedUpdateManyWithoutUserNestedInput
+  locations?: Prisma.CustomerLocationUncheckedUpdateManyWithoutCustomerNestedInput
+  customerOrders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  riderOrders?: Prisma.OrderUncheckedUpdateManyWithoutRiderNestedInput
+  orderTimelines?: Prisma.OrderTimelineUncheckedUpdateManyWithoutActorNestedInput
+  trackingLogs?: Prisma.TrackingLogUncheckedUpdateManyWithoutActorNestedInput
+  ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutActorNestedInput
+  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+  intentEvents?: Prisma.IntentEventUncheckedUpdateManyWithoutCustomerNestedInput
+  referralsGiven?: Prisma.ReferralUncheckedUpdateManyWithoutReferrerNestedInput
+  referralsReceived?: Prisma.ReferralUncheckedUpdateManyWithoutReferredNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
+  notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
+  priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
+  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutLocationsInput = {
@@ -2548,6 +3030,8 @@ export type UserCreateWithoutLocationsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutLocationsInput = {
@@ -2591,6 +3075,8 @@ export type UserUncheckedCreateWithoutLocationsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutLocationsInput = {
@@ -2650,6 +3136,8 @@ export type UserUpdateWithoutLocationsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLocationsInput = {
@@ -2693,6 +3181,8 @@ export type UserUncheckedUpdateWithoutLocationsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCustomerOrdersInput = {
@@ -2736,6 +3226,8 @@ export type UserCreateWithoutCustomerOrdersInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCustomerOrdersInput = {
@@ -2779,6 +3271,8 @@ export type UserUncheckedCreateWithoutCustomerOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCustomerOrdersInput = {
@@ -2827,6 +3321,8 @@ export type UserCreateWithoutRiderOrdersInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRiderOrdersInput = {
@@ -2870,6 +3366,8 @@ export type UserUncheckedCreateWithoutRiderOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRiderOrdersInput = {
@@ -2929,6 +3427,8 @@ export type UserUpdateWithoutCustomerOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCustomerOrdersInput = {
@@ -2972,6 +3472,8 @@ export type UserUncheckedUpdateWithoutCustomerOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutRiderOrdersInput = {
@@ -3026,6 +3528,8 @@ export type UserUpdateWithoutRiderOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRiderOrdersInput = {
@@ -3069,6 +3573,8 @@ export type UserUncheckedUpdateWithoutRiderOrdersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutOrderTimelinesInput = {
@@ -3112,6 +3618,8 @@ export type UserCreateWithoutOrderTimelinesInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutOrderTimelinesInput = {
@@ -3155,6 +3663,8 @@ export type UserUncheckedCreateWithoutOrderTimelinesInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutOrderTimelinesInput = {
@@ -3214,6 +3724,8 @@ export type UserUpdateWithoutOrderTimelinesInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOrderTimelinesInput = {
@@ -3257,6 +3769,8 @@ export type UserUncheckedUpdateWithoutOrderTimelinesInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutTrackingLogsInput = {
@@ -3300,6 +3814,8 @@ export type UserCreateWithoutTrackingLogsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutTrackingLogsInput = {
@@ -3343,6 +3859,8 @@ export type UserUncheckedCreateWithoutTrackingLogsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutTrackingLogsInput = {
@@ -3402,6 +3920,8 @@ export type UserUpdateWithoutTrackingLogsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutTrackingLogsInput = {
@@ -3445,6 +3965,8 @@ export type UserUncheckedUpdateWithoutTrackingLogsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutLedgerMovementsInput = {
@@ -3488,6 +4010,8 @@ export type UserCreateWithoutLedgerMovementsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutLedgerMovementsInput = {
@@ -3531,6 +4055,8 @@ export type UserUncheckedCreateWithoutLedgerMovementsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutLedgerMovementsInput = {
@@ -3590,6 +4116,8 @@ export type UserUpdateWithoutLedgerMovementsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLedgerMovementsInput = {
@@ -3633,6 +4161,8 @@ export type UserUncheckedUpdateWithoutLedgerMovementsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutWalletAccountInput = {
@@ -3676,6 +4206,8 @@ export type UserCreateWithoutWalletAccountInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutWalletAccountInput = {
@@ -3719,6 +4251,8 @@ export type UserUncheckedCreateWithoutWalletAccountInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutWalletAccountInput = {
@@ -3778,6 +4312,8 @@ export type UserUpdateWithoutWalletAccountInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutWalletAccountInput = {
@@ -3821,6 +4357,8 @@ export type UserUncheckedUpdateWithoutWalletAccountInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutIntentEventsInput = {
@@ -3864,6 +4402,8 @@ export type UserCreateWithoutIntentEventsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutIntentEventsInput = {
@@ -3907,6 +4447,8 @@ export type UserUncheckedCreateWithoutIntentEventsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutIntentEventsInput = {
@@ -3966,6 +4508,8 @@ export type UserUpdateWithoutIntentEventsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutIntentEventsInput = {
@@ -4009,6 +4553,8 @@ export type UserUncheckedUpdateWithoutIntentEventsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutReferralsGivenInput = {
@@ -4052,6 +4598,8 @@ export type UserCreateWithoutReferralsGivenInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReferralsGivenInput = {
@@ -4095,6 +4643,8 @@ export type UserUncheckedCreateWithoutReferralsGivenInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReferralsGivenInput = {
@@ -4143,6 +4693,8 @@ export type UserCreateWithoutReferralsReceivedInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReferralsReceivedInput = {
@@ -4186,6 +4738,8 @@ export type UserUncheckedCreateWithoutReferralsReceivedInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReferralsReceivedInput = {
@@ -4245,6 +4799,8 @@ export type UserUpdateWithoutReferralsGivenInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReferralsGivenInput = {
@@ -4288,6 +4844,8 @@ export type UserUncheckedUpdateWithoutReferralsGivenInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutReferralsReceivedInput = {
@@ -4342,6 +4900,8 @@ export type UserUpdateWithoutReferralsReceivedInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReferralsReceivedInput = {
@@ -4385,6 +4945,8 @@ export type UserUncheckedUpdateWithoutReferralsReceivedInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
@@ -4428,6 +4990,8 @@ export type UserCreateWithoutAuditLogsInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuditLogsInput = {
@@ -4471,6 +5035,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -4530,6 +5096,8 @@ export type UserUpdateWithoutAuditLogsInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditLogsInput = {
@@ -4573,6 +5141,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDueLedgersInput = {
@@ -4616,6 +5186,8 @@ export type UserCreateWithoutDueLedgersInput = {
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDueLedgersInput = {
@@ -4659,6 +5231,8 @@ export type UserUncheckedCreateWithoutDueLedgersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDueLedgersInput = {
@@ -4718,6 +5292,8 @@ export type UserUpdateWithoutDueLedgersInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDueLedgersInput = {
@@ -4761,6 +5337,8 @@ export type UserUncheckedUpdateWithoutDueLedgersInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationLogsInput = {
@@ -4804,6 +5382,8 @@ export type UserCreateWithoutNotificationLogsInput = {
   dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationLogsInput = {
@@ -4847,6 +5427,8 @@ export type UserUncheckedCreateWithoutNotificationLogsInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationLogsInput = {
@@ -4906,6 +5488,8 @@ export type UserUpdateWithoutNotificationLogsInput = {
   dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationLogsInput = {
@@ -4949,6 +5533,8 @@ export type UserUncheckedUpdateWithoutNotificationLogsInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPriceWatchesInput = {
@@ -4992,6 +5578,8 @@ export type UserCreateWithoutPriceWatchesInput = {
   dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPriceWatchesInput = {
@@ -5035,6 +5623,8 @@ export type UserUncheckedCreateWithoutPriceWatchesInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPriceWatchesInput = {
@@ -5094,6 +5684,8 @@ export type UserUpdateWithoutPriceWatchesInput = {
   dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPriceWatchesInput = {
@@ -5137,6 +5729,8 @@ export type UserUncheckedUpdateWithoutPriceWatchesInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSavingsLogsInput = {
@@ -5180,6 +5774,8 @@ export type UserCreateWithoutSavingsLogsInput = {
   dueLedgers?: Prisma.DueLedgerCreateNestedManyWithoutCustomerInput
   notificationLogs?: Prisma.NotificationLogCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSavingsLogsInput = {
@@ -5223,6 +5819,8 @@ export type UserUncheckedCreateWithoutSavingsLogsInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutCustomerInput
   notificationLogs?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutUserInput
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutUserInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSavingsLogsInput = {
@@ -5282,6 +5880,8 @@ export type UserUpdateWithoutSavingsLogsInput = {
   dueLedgers?: Prisma.DueLedgerUpdateManyWithoutCustomerNestedInput
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSavingsLogsInput = {
@@ -5325,6 +5925,8 @@ export type UserUncheckedUpdateWithoutSavingsLogsInput = {
   dueLedgers?: Prisma.DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyReferredByInput = {
@@ -5391,6 +5993,8 @@ export type UserUpdateWithoutReferredByInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReferredByInput = {
@@ -5434,6 +6038,8 @@ export type UserUncheckedUpdateWithoutReferredByInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutReferredByInput = {
@@ -5523,6 +6129,8 @@ export type UserUpdateWithoutZoneInput = {
   notificationLogs?: Prisma.NotificationLogUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutZoneInput = {
@@ -5566,6 +6174,8 @@ export type UserUncheckedUpdateWithoutZoneInput = {
   notificationLogs?: Prisma.NotificationLogUncheckedUpdateManyWithoutUserNestedInput
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutUserNestedInput
   savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutZoneInput = {
@@ -5616,6 +6226,8 @@ export type UserCountOutputType = {
   notificationLogs: number
   priceWatches: number
   savingsLogs: number
+  reviews: number
+  wishlistItems: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5638,6 +6250,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   notificationLogs?: boolean | UserCountOutputTypeCountNotificationLogsArgs
   priceWatches?: boolean | UserCountOutputTypeCountPriceWatchesArgs
   savingsLogs?: boolean | UserCountOutputTypeCountSavingsLogsArgs
+  reviews?: boolean | UserCountOutputTypeCountReviewsArgs
+  wishlistItems?: boolean | UserCountOutputTypeCountWishlistItemsArgs
 }
 
 /**
@@ -5783,6 +6397,20 @@ export type UserCountOutputTypeCountSavingsLogsArgs<ExtArgs extends runtime.Type
   where?: Prisma.SavingsLogWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountReviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReviewWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountWishlistItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WishlistItemWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5828,6 +6456,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   notificationLogs?: boolean | Prisma.User$notificationLogsArgs<ExtArgs>
   priceWatches?: boolean | Prisma.User$priceWatchesArgs<ExtArgs>
   savingsLogs?: boolean | Prisma.User$savingsLogsArgs<ExtArgs>
+  reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>
+  wishlistItems?: boolean | Prisma.User$wishlistItemsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -5881,6 +6511,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   notificationLogs?: boolean | Prisma.User$notificationLogsArgs<ExtArgs>
   priceWatches?: boolean | Prisma.User$priceWatchesArgs<ExtArgs>
   savingsLogs?: boolean | Prisma.User$savingsLogsArgs<ExtArgs>
+  reviews?: boolean | Prisma.User$reviewsArgs<ExtArgs>
+  wishlistItems?: boolean | Prisma.User$wishlistItemsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -5909,6 +6541,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     notificationLogs: Prisma.$NotificationLogPayload<ExtArgs>[]
     priceWatches: Prisma.$PriceWatchPayload<ExtArgs>[]
     savingsLogs: Prisma.$SavingsLogPayload<ExtArgs>[]
+    reviews: Prisma.$ReviewPayload<ExtArgs>[]
+    wishlistItems: Prisma.$WishlistItemPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -6294,6 +6928,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   notificationLogs<T extends Prisma.User$notificationLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   priceWatches<T extends Prisma.User$priceWatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$priceWatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PriceWatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   savingsLogs<T extends Prisma.User$savingsLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$savingsLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavingsLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reviews<T extends Prisma.User$reviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  wishlistItems<T extends Prisma.User$wishlistItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$wishlistItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WishlistItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7202,6 +7838,54 @@ export type User$savingsLogsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.SavingsLogScalarFieldEnum | Prisma.SavingsLogScalarFieldEnum[]
+}
+
+/**
+ * User.reviews
+ */
+export type User$reviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Review
+   */
+  select?: Prisma.ReviewSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Review
+   */
+  omit?: Prisma.ReviewOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReviewInclude<ExtArgs> | null
+  where?: Prisma.ReviewWhereInput
+  orderBy?: Prisma.ReviewOrderByWithRelationInput | Prisma.ReviewOrderByWithRelationInput[]
+  cursor?: Prisma.ReviewWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReviewScalarFieldEnum | Prisma.ReviewScalarFieldEnum[]
+}
+
+/**
+ * User.wishlistItems
+ */
+export type User$wishlistItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WishlistItem
+   */
+  select?: Prisma.WishlistItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WishlistItem
+   */
+  omit?: Prisma.WishlistItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WishlistItemInclude<ExtArgs> | null
+  where?: Prisma.WishlistItemWhereInput
+  orderBy?: Prisma.WishlistItemOrderByWithRelationInput | Prisma.WishlistItemOrderByWithRelationInput[]
+  cursor?: Prisma.WishlistItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WishlistItemScalarFieldEnum | Prisma.WishlistItemScalarFieldEnum[]
 }
 
 /**

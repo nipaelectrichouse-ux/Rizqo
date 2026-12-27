@@ -1,0 +1,267 @@
+'use client'
+
+/**
+ * রিজকো — /account — আমার প্রোফাইল
+ * ওয়ালেট/সাশ্রয়/বাকি-খাতা কার্ড, সিকিউরিটি প্রশ্ন, সাশ্রয়ের ইতিহাস,
+ * বাকি খাতা, ওয়ালেট লেনদেন, প্রাইস-ওয়াচ, রেফারেল, স্টাফ প্যানেল লিংক, লগআউট।
+ */
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@/stores/auth'
+import { getDb, type SyncRow } from '@/lib/db'
+import { apiFetch } from '@/lib/api-client'
+import { taka, bnTime, TXN_BN } from '@/lib/format'
+import { toast } from '@/components/shop/Toast'
+
+const SEC_QUESTIONS = [
+  'আপনার প্রথম স্কুলের নাম?',
+  'শৈশবের প্রিয় খেলা কী ছিল?',
+  'মায়ের জন্ম এলাকার নাম?',
+  'প্রথম মোবাইলের মডেল?',
+  'প্রিয় শিক্ষকের নাম?',
+]
+
+const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500'
+const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700'
+
+interface SavingsRow extends SyncRow { amount?: string; createdAt?: string }
+interface DueRow extends SyncRow { amount?: string; paidAmount?: string; status?: string; createdAt?: string }
+interface WalletTxnRow extends SyncRow { type?: string; amount?: string; createdAt?: string }
+interface WatchRow extends SyncRow { productId?: string; isActive?: boolean }
+interface ProductRow extends SyncRow { title?: string; slug?: string; imagesJson?: string[] | string }
+
+export default function AccountPage() {
+  const router = useRouter()
+  const { status, user, wallet, logout, refresh } = useAuthStore()
+
+  const [savingsLogs, setSavingsLogs] = useState<SavingsRow[]>([])
+  const [dueEntries, setDueEntries] = useState<DueRow[]>([])
+  const [walletTxns, setWalletTxns] = useState<WalletTxnRow[]>([])
+  const [watches, setWatches] = useState<WatchRow[]>([])
+  const [products, setProducts] = useState<ProductRow[]>([])
+  const [sqForm, setSqForm] = useState({ question: SEC_QUESTIONS[0], answer: '' })
+  const [sqSaved, setSqSaved] = useState(false)
+
+  const reload = useCallback(async () => {
+    try {
+      const db = getDb()
+      const [sl, de, wt, pw, p] = await Promise.all([
+        db.savings_logs.toArray(), db.due_ledgers.toArray(), db.wallet_txns.toArray(),
+        db.price_watches.toArray(), db.products.toArray(),
+      ])
+      setSavingsLogs([...(sl as SavingsRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
+      setDueEntries(de as DueRow[])
+      setWalletTxns([...(wt as WalletTxnRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
+      setWatches((pw as WatchRow[]).filter((x) => x.isActive !== false))
+      setProducts(p as ProductRow[])
+    } catch { /* ignore */ }
+  }, [])
+
+  useEffect(() => {
+    if (status === 'guest') { router.replace('/login?next=/account'); return }
+    if (status === 'authenticated') {
+      const t = setTimeout(() => { void refresh(); void reload() }, 0)
+      return () => clearTimeout(t)
+    }
+  }, [status, router, refresh, reload])
+
+  if (status !== 'authenticated' || !user) {
+    return <p className="animate-pulse py-16 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>
+  }
+
+  const saveSecurityQuestions = async (): Promise<void> => {
+    if (!sqForm.answer.trim()) { toast('উত্তর লিখুন', 'err'); return }
+    try {
+      await apiFetch('/api/auth/security-questions', { body: { questions: [{ question: sqForm.question, answer: sqForm.answer.trim() }] } })
+      setSqSaved(true)
+      toast('সিকিউরিটি প্রশ্ন সেট হয়েছে — প্রথম অর্ডারে এই উত্তরই লাগবে')
+    } catch {
+      toast('সেভ ব্যর্থ — নেট চেক করুন', 'err')
+    }
+  }
+
+  const copyReferral = async (): Promise<void> => {
+    await navigator.clipboard.writeText(`${window.location.origin}/login?ref=${user.referralCode}`)
+    toast('রেফারেল লিংক কপি হয়েছে!')
+  }
+
+  const removeWatch = async (w: WatchRow): Promise<void> => {
+    try {
+      const { updateRemote } = await import('@/lib/sync/outbox')
+      await updateRemote('price_watches', String(w.id), { ...w, isActive: false })
+      toast('দাম-জানানো বন্ধ করা হয়েছে')
+      void reload()
+    } catch {
+      toast('ব্যর্থ — আবার চেষ্টা করুন', 'err')
+    }
+  }
+
+  const staffPanels: { href: string; label: string; roles: string[] }[] = [
+    { href: '/admin', label: 'অ্যাডমিন প্যানেল খুলুন', roles: ['super_admin', 'admin', 'manager', 'staff_sales', 'staff_warehouse'] },
+    { href: '/warehouse', label: 'ওয়্যারহাউস প্যানেল খুলুন', roles: ['staff_warehouse'] },
+    { href: '/rider', label: 'রাইডার ডিউটি প্যানেল খুলুন', roles: ['rider'] },
+  ]
+  const myPanel = staffPanels.find((p) => p.roles.includes(user.role))
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      {/* হেডার কার্ড */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center gap-3">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-400 text-xl font-extrabold text-white">
+            {(user.name ?? user.phone).charAt(0)}
+          </span>
+          <div>
+            <p className="text-base font-bold">{user.name} <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700">কাস্টমার</span>{user.isVerified && <span className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-700">ভেরিফায়েড ✔</span>}</p>
+            <p className="text-sm text-neutral-500">{user.phone}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-lg bg-teal-50 px-4 py-2"><p className="text-[10px] text-neutral-500">ওয়ালেট</p><p className="font-bold text-teal-700">{taka(wallet?.balance)}</p></div>
+          <div className="rounded-lg bg-green-50 px-4 py-2"><p className="text-[10px] text-neutral-500">মোট সাশ্রয়</p><p className="font-bold text-green-700">{taka(user.totalSaved)}</p></div>
+          <div className="rounded-lg bg-amber-50 px-4 py-2"><p className="text-[10px] text-neutral-500">বাকি খাতা</p><p className="font-bold text-amber-700">{taka(user.dueBalance)}</p></div>
+        </div>
+      </div>
+
+      {/* কুইক লিংক */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          { href: '/orders', label: 'আমার অর্ডার', icon: '📦' },
+          { href: '/wishlist', label: 'পছন্দের তালিকা', icon: '❤️' },
+          { href: '/products', label: 'কেনাকাটা', icon: '🛍️' },
+          { href: '/checkout', label: 'চেকআউট', icon: '💳' },
+        ].map((l) => (
+          <Link key={l.href} href={l.href} className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm font-semibold text-neutral-700 shadow-sm transition hover:border-teal-400">
+            <span className="text-lg">{l.icon}</span> {l.label}
+          </Link>
+        ))}
+      </div>
+
+      {/* সিকিউরিটি প্রশ্ন */}
+      {!sqSaved && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-4">
+          <p className="text-sm font-bold text-teal-800">সিকিউরিটি প্রশ্ন সেট করুন</p>
+          <p className="mt-0.5 text-xs text-teal-700">
+            {user.isVerified
+              ? 'পাসওয়ার্ড ভুলে গেলে এই প্রশ্ন দিয়েই রিসেট করবেন (OTP নেই)।'
+              : 'প্রথম অর্ডারের সময় এই উত্তর দিয়েই অ্যাকাউন্ট ভেরিফাই হবে — কোনো OTP লাগবে না।'}
+          </p>
+          <select className={`${inputCls} mt-2`} value={sqForm.question} onChange={(e) => setSqForm({ ...sqForm, question: e.target.value })}>
+            {SEC_QUESTIONS.map((qn) => <option key={qn} value={qn}>{qn}</option>)}
+          </select>
+          <div className="mt-2 flex gap-2">
+            <input className={inputCls} placeholder="আপনার উত্তর" value={sqForm.answer} onChange={(e) => setSqForm({ ...sqForm, answer: e.target.value })} />
+            <button className={btnCls} onClick={() => void saveSecurityQuestions()}>সেভ</button>
+          </div>
+        </div>
+      )}
+
+      {/* সাশ্রয়ের ইতিহাস */}
+      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <p className="text-sm font-bold">সাশ্রয়ের ইতিহাস <span className="text-xs font-normal text-neutral-400">({savingsLogs.length.toLocaleString('bn-BD')} অর্ডারে {taka(savingsLogs.reduce((s, x) => s + Number(x.amount ?? 0), 0))})</span></p>
+        {savingsLogs.length === 0 ? (
+          <p className="mt-2 text-xs text-neutral-400">অর্ডার করলেই প্রতিটিতে কত সাশ্রয় হলো এখানে জমা হবে</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {savingsLogs.slice(0, 8).map((s) => (
+              <li key={String(s.id)} className="flex items-center justify-between py-1.5 text-sm">
+                <span className="text-neutral-600">{bnTime(s.createdAt)}</span>
+                <b className="text-green-700">+{taka(s.amount)}</b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* বাকি খাতা */}
+      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <p className="text-sm font-bold">বাকির খাতা</p>
+        {dueEntries.length === 0 ? (
+          <p className="mt-2 text-xs text-neutral-400">বাকিতে কিছু নেই — DUE পেমেন্ট করলে এখানে দেখা যাবে</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {dueEntries.map((d) => {
+              const paid = Number(d.paidAmount ?? 0)
+              const amt = Number(d.amount ?? 0)
+              return (
+                <li key={String(d.id)} className="flex items-center justify-between py-1.5 text-sm">
+                  <div>
+                    <span className="text-neutral-700">{taka(amt)}</span>
+                    {paid > 0 && <span className="ml-1 text-xs text-green-700">(পরিশোধিত {taka(paid)})</span>}
+                    <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-500">
+                      {String(d.status) === 'PAID' ? 'পরিশোধিত' : String(d.status) === 'PARTIAL' ? 'আংশিক' : 'বাকি'}
+                    </span>
+                  </div>
+                  <span className="text-xs text-neutral-400">{bnTime(d.createdAt)}</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* ওয়ালেট লেনদেন */}
+      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <p className="text-sm font-bold">ওয়ালেট লেনদেন</p>
+        {walletTxns.length === 0 ? (
+          <p className="mt-2 text-xs text-neutral-400">এখনো কোনো লেনদেন নেই</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {walletTxns.slice(0, 8).map((t) => (
+              <li key={String(t.id)} className="flex items-center justify-between py-1.5 text-sm">
+                <div>
+                  <span className="text-neutral-700">{TXN_BN[String(t.type)] ?? String(t.type)}</span>
+                  <span className="ml-2 text-xs text-neutral-400">{bnTime(t.createdAt)}</span>
+                </div>
+                <b className={String(t.type) === 'ORDER_PAYMENT' ? 'text-red-600' : 'text-green-700'}>
+                  {String(t.type) === 'ORDER_PAYMENT' ? '−' : '+'}{taka(t.amount)}
+                </b>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* প্রাইস-ওয়াচ */}
+      {watches.length > 0 && (
+        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+          <p className="text-sm font-bold">দাম কমলে জানান — আপনার তালিকা</p>
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {watches.map((w) => {
+              const p = products.find((x) => String(x.id) === String(w.productId))
+              return (
+                <li key={String(w.id)} className="flex items-center justify-between py-1.5 text-sm">
+                  <Link href={p?.slug ? `/product/${p.slug}` : '#'} className="text-neutral-700 hover:text-teal-700">{p?.title ?? 'প্রোডাক্ট'}</Link>
+                  <button className="text-xs font-semibold text-red-500 hover:underline" onClick={() => void removeWatch(w)}>বন্ধ করুন</button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* রেফারেল */}
+      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <p className="text-sm font-bold">রেফার করুন — দুজনেই ৳৫০ পান</p>
+        <p className="mt-1 text-xs text-neutral-500">আপনার কোড:</p>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <code className="rounded bg-neutral-100 px-3 py-1.5 font-mono text-sm font-bold text-teal-700">{user.referralCode}</code>
+          <button className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50" onClick={() => void copyReferral()}>
+            লিংক কপি
+          </button>
+        </div>
+      </section>
+
+      {/* স্টাফ প্যানেল + লগআউট */}
+      {myPanel && (
+        <Link href={myPanel.href} className="block w-full rounded-lg bg-teal-600 py-2.5 text-center text-sm font-bold text-white hover:bg-teal-700">
+          {myPanel.label}
+        </Link>
+      )}
+      <button onClick={() => void logout()} className="w-full rounded-lg border border-red-200 bg-white py-2.5 text-sm font-bold text-red-600 hover:bg-red-50">
+        লগআউট
+      </button>
+    </div>
+  )
+}

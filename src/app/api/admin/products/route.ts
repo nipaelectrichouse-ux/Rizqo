@@ -44,6 +44,7 @@ export const POST = withUser(async ({ req, user }) => {
       titleBn?: string
       categoryId?: string
       stockMode?: string
+      brand?: string
       basePrice?: number
       floorPrice?: number
       ceilingPrice?: number
@@ -86,6 +87,7 @@ export const POST = withUser(async ({ req, user }) => {
         slug,
         categoryId,
         stockMode: stockMode as never,
+        brand: str(body.brand, { field: 'ব্র্যান্ড', max: 60 }) ?? null,
         basePrice: Number(body.basePrice ?? currentPrice),
         floorPrice: body.floorPrice != null ? Number(body.floorPrice) : null,
         ceilingPrice: body.ceilingPrice != null ? Number(body.ceilingPrice) : null,

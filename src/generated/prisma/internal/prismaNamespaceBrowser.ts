@@ -61,6 +61,8 @@ export const ModelName = {
   Product: 'Product',
   ProductVariant: 'ProductVariant',
   PriceHistory: 'PriceHistory',
+  Review: 'Review',
+  WishlistItem: 'WishlistItem',
   CustomerLocation: 'CustomerLocation',
   Order: 'Order',
   OrderItem: 'OrderItem',
@@ -236,6 +238,8 @@ export const ProductScalarFieldEnum = {
   description: 'description',
   trustBadges: 'trustBadges',
   pairedProductIds: 'pairedProductIds',
+  brand: 'brand',
+  soldCount: 'soldCount',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -272,6 +276,32 @@ export const PriceHistoryScalarFieldEnum = {
 } as const
 
 export type PriceHistoryScalarFieldEnum = (typeof PriceHistoryScalarFieldEnum)[keyof typeof PriceHistoryScalarFieldEnum]
+
+
+export const ReviewScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  userId: 'userId',
+  rating: 'rating',
+  title: 'title',
+  comment: 'comment',
+  isVerifiedPurchase: 'isVerifiedPurchase',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ReviewScalarFieldEnum = (typeof ReviewScalarFieldEnum)[keyof typeof ReviewScalarFieldEnum]
+
+
+export const WishlistItemScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  productId: 'productId',
+  createdAt: 'createdAt'
+} as const
+
+export type WishlistItemScalarFieldEnum = (typeof WishlistItemScalarFieldEnum)[keyof typeof WishlistItemScalarFieldEnum]
 
 
 export const CustomerLocationScalarFieldEnum = {
@@ -757,7 +787,8 @@ export const ProductOrderByRelevanceFieldEnum = {
   titleBn: 'titleBn',
   slug: 'slug',
   categoryId: 'categoryId',
-  description: 'description'
+  description: 'description',
+  brand: 'brand'
 } as const
 
 export type ProductOrderByRelevanceFieldEnum = (typeof ProductOrderByRelevanceFieldEnum)[keyof typeof ProductOrderByRelevanceFieldEnum]
@@ -780,6 +811,26 @@ export const PriceHistoryOrderByRelevanceFieldEnum = {
 } as const
 
 export type PriceHistoryOrderByRelevanceFieldEnum = (typeof PriceHistoryOrderByRelevanceFieldEnum)[keyof typeof PriceHistoryOrderByRelevanceFieldEnum]
+
+
+export const ReviewOrderByRelevanceFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  userId: 'userId',
+  title: 'title',
+  comment: 'comment'
+} as const
+
+export type ReviewOrderByRelevanceFieldEnum = (typeof ReviewOrderByRelevanceFieldEnum)[keyof typeof ReviewOrderByRelevanceFieldEnum]
+
+
+export const WishlistItemOrderByRelevanceFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  productId: 'productId'
+} as const
+
+export type WishlistItemOrderByRelevanceFieldEnum = (typeof WishlistItemOrderByRelevanceFieldEnum)[keyof typeof WishlistItemOrderByRelevanceFieldEnum]
 
 
 export const CustomerLocationOrderByRelevanceFieldEnum = {

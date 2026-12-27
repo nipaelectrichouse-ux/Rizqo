@@ -322,6 +322,11 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
             })
           }
         }
+        // সোশ্যাল প্রুফ — বিক্রি সংখ্যা বাড়ে (Daraz-স্টাইল "X sold")
+        await tx.product.update({
+          where: { id: r.productId },
+          data: { soldCount: { increment: r.quantity }, updatedAt: now },
+        })
       }
 
       await tx.orderTimeline.create({

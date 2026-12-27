@@ -1,0 +1,169 @@
+/**
+ * রিজকো — /product/[slug] — প্রোডাক্ট বিস্তারিত (Daraz/Amazon-স্টাইল)
+ * গ্যালারি + দাম-ব্লক + ভ্যারিয়েন্ট + CTA + ট্রাস্ট ব্যাজ + বর্ণনা +
+ * দামের ইতিহাস + রিভিউ + সম্পর্কিত পণ্য। SEO: generateMetadata + JSON-LD।
+ */
+import { connection } from 'next/server'
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import Link from 'next/link'
+import { prisma } from '@/lib/prisma'
+import { getProductBySlug, relatedProducts, productReviews } from '@/lib/catalog'
+import { Gallery } from '@/components/shop/Gallery'
+import { AddToCartBox } from '@/components/shop/AddToCartBox'
+import { StarRating } from '@/components/shop/StarRating'
+import { ReviewSection } from '@/components/shop/ReviewSection'
+import { ProductRow } from '@/components/shop/ProductCard'
+import { taka, soldLabel, bnNum } from '@/lib/format'
+import { BnTime } from '@/components/shop/BnTime'
+
+// লাইভ দাম/স্টক — ব্লকিং-ডাইনামিক (cacheComponents)
+export const instant = false
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  'use cache' // মেটাডেটা ক্যাশ — cacheComponents-এ প্রিরেন্ডার-সেফ
+  const { slug } = await params
+  const p = await prisma.product.findUnique({
+    where: { slug },
+    select: { title: true, titleBn: true, description: true, imagesJson: true, brand: true, currentPrice: true, retailPrice: true },
+  })
+  if (!p) return { title: 'প্রোডাক্ট পাওয়া যায়নি — রিজকো' }
+  const imgs = Array.isArray(p.imagesJson) ? (p.imagesJson as string[]) : []
+  return {
+    title: `${p.title} — রিজকো (${p.brand ?? 'পাইকারি দাম'})`,
+    description: (p.description ?? `${p.title} — রিজকোতে পাইকারি দামে`).slice(0, 160),
+    openGraph: {
+      title: p.title,
+      description: (p.description ?? `${p.title} — পাইকারি দামে ঘরে`).slice(0, 160),
+      images: imgs.length ? [imgs[0]] : undefined,
+      type: 'website',
+    },
+  }
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  await connection()
+  const { slug } = await params
+  const p = await getProductBySlug(slug)
+  if (!p) notFound()
+
+  const [reviews, related] = await Promise.all([
+    productReviews(p.id),
+    relatedProducts(p),
+  ])
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.title,
+    image: p.images,
+    description: p.description ?? undefined,
+    brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'BDT',
+      price: p.price,
+      availability: p.stockLeft === 0 && !p.stockUnlimited ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+    },
+    ...(p.reviewCount > 0
+      ? {
+          aggregateRating: { '@type': 'AggregateRating', ratingValue: p.rating, reviewCount: p.reviewCount },
+        }
+      : {}),
+  }
+
+  return (
+    <div className="space-y-5">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
+      {/* ব্রেডক্রাম্প */}
+      <nav className="flex flex-wrap items-center gap-1 text-xs text-neutral-500" aria-label="ব্রেডক্রাম্ব">
+        <Link href="/" className="hover:text-teal-700">হোম</Link>
+        <span>/</span>
+        {p.categorySlug && (
+          <>
+            <Link href={`/category/${p.categorySlug}`} className="hover:text-teal-700">{p.categoryName}</Link>
+            <span>/</span>
+          </>
+        )}
+        <span className="text-neutral-700">{p.title}</span>
+      </nav>
+
+      {/* মেইন গ্রিড */}
+      <div className="grid gap-6 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:grid-cols-[420px_1fr]">
+        <Gallery images={p.images} title={p.title} />
+
+        <div className="space-y-4">
+          {/* টাইটেল + ব্র্যান্ড */}
+          <div>
+            <h1 className="text-lg font-extrabold leading-snug text-neutral-800 md:text-xl">{p.title}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              {p.brand && (
+                <span className="text-neutral-500">
+                  ব্র্যান্ড: <Link href={`/products?brand=${encodeURIComponent(p.brand)}`} className="font-semibold text-teal-700 hover:underline">{p.brand}</Link>
+                </span>
+              )}
+              {p.reviewCount > 0 ? (
+                <StarRating rating={p.rating} size={13} showValue count={p.reviewCount} />
+              ) : (
+                <span className="text-neutral-400">এখনো রেটিং নেই</span>
+              )}
+              {soldLabel(p.soldCount) && <span className="text-neutral-400">{soldLabel(p.soldCount)}</span>}
+            </div>
+          </div>
+
+          {/* দাম ব্লক */}
+          <div className="rounded-xl bg-neutral-50 p-4">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="text-3xl font-extrabold text-teal-700">{taka(p.price)}</span>
+              {p.saveAmount > 0 && (
+                <>
+                  <span className="text-lg text-neutral-400 line-through">{taka(p.retailPrice)}</span>
+                  <span className="rounded-md bg-green-600 px-2 py-0.5 text-sm font-bold text-white">-{p.discountPct.toLocaleString('bn-BD')}%</span>
+                </>
+              )}
+            </div>
+            {p.saveAmount > 0 && (
+              <p className="mt-1 text-sm font-semibold text-green-700">
+                বাজার দামের তুলনায় সাশ্রয় {taka(p.saveAmount)} — যত বেশি নেবেন, তত সাশ্রয়
+              </p>
+            )}
+            {p.lastPriceChange && (
+              <p className="mt-1.5 text-xs text-neutral-500">
+                সর্বশেষ দাম বদল: {taka(p.lastPriceChange.previousPrice)} → <b className="text-teal-700">{taka(p.lastPriceChange.price)}</b>
+                <span className="ml-1">(<BnTime iso={p.lastPriceChange.changedAt} />)</span>
+                {p.priceDrops > 0 && <span className="ml-1 font-semibold text-green-700">· রেকর্ডে {bnNum(p.priceDrops)} বার কমেছে</span>}
+              </p>
+            )}
+          </div>
+
+          {/* ট্রাস্ট ব্যাজ */}
+          {p.trustBadges.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {p.trustBadges.map((b) => (
+                <span key={b} className="rounded-lg border border-teal-100 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700">✔ {b}</span>
+              ))}
+            </div>
+          )}
+
+          {/* বাই-বক্স */}
+          <AddToCartBox p={p} />
+        </div>
+      </div>
+
+      {/* বর্ণনা */}
+      {p.description && (
+        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+          <h2 className="mb-2 text-base font-bold">পণ্যের বিবরণ</h2>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-600">{p.description}</p>
+        </section>
+      )}
+
+      {/* রিভিউ */}
+      <ReviewSection productId={p.id} initial={reviews} />
+
+      {/* সম্পর্কিত পণ্য */}
+      <ProductRow title="সম্পর্কিত পণ্য" subtitle="এগুলোও দেখুন" items={related} href={p.categorySlug ? `/category/${p.categorySlug}` : '/products'} accent="bg-neutral-50" />
+    </div>
+  )
+}

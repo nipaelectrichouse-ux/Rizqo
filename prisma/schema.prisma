@@ -242,6 +242,8 @@ model User {
   notificationLogs  NotificationLog[]
   priceWatches      PriceWatch[]
   savingsLogs       SavingsLog[]
+  reviews           Review[]
+  wishlistItems     WishlistItem[] @relation("WishlistUser")
 
   @@index([referredByUserId])
   @@index([zoneId])
@@ -393,6 +395,10 @@ model Product {
 
   pairedProductIds Json? // Smart Pairing (§৫.৮)
 
+  // Daraz/Amazon-ধাঁচের স্টোরফ্রন্ট ফিল্ড
+  brand     String? // ব্র্যান্ড (Walton, BRB, Generic…)
+  soldCount Int     @default(0) // বিক্রি সংখ্যা (অর্ডার হুকে increment — সোশ্যাল প্রুফ)
+
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) // manual — sync/LWW
@@ -405,8 +411,11 @@ model Product {
   priceWatches    PriceWatch[]
   demandSignals   DemandSignal[]
   ledgerMovements LedgerMovement[]
+  reviews         Review[]
+  wishlistItems   WishlistItem[]  @relation("WishlistProduct")
 
   @@index([categoryId, isActive])
+  @@index([brand])
 }
 
 // ----------------------------------------------------------------------------
@@ -446,6 +455,47 @@ model PriceHistory {
   changedAt     DateTime @default(now())
 
   @@index([productId, changedAt])
+}
+
+// ----------------------------------------------------------------------------
+// ১০.৫ Review — প্রোডাক্ট রিভিউ ও রেটিং (Daraz/Amazon-স্টাইল ট্রাস্ট ফিচার)
+//   - এক কাস্টমার এক প্রোডাক্টে একটিই রিভিউ (@@unique) — আপডেট করতে পারে
+//   - isVerifiedPurchase: DELIVERED অর্ডারে প্রোডাক্টটা ছিল কি না — সার্ভার যাচাই করে
+//   - isActive=false = মডারেশনে বন্ধ (অ্যাডমিন প্যানেল থেকে)
+//   - অফলাইন সিঙ্কের বাইরে — REST API (online-only ফিচার)
+// ----------------------------------------------------------------------------
+model Review {
+  id                 String   @id @default(cuid())
+  productId          String
+  product            Product  @relation(fields: [productId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  rating             Int      // 1-5
+  title              String?
+  comment            String?  @db.Text
+  isVerifiedPurchase Boolean  @default(false)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @default(now()) // manual
+
+  @@unique([productId, userId])
+  @@index([productId, isActive])
+  @@index([userId])
+}
+
+// ----------------------------------------------------------------------------
+// ১০.৬ WishlistItem — পছন্দের তালিকা (online-only REST ফিচার)
+// ----------------------------------------------------------------------------
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("WishlistUser", fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  productId String
+  product   Product  @relation("WishlistProduct", fields: [productId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@index([userId])
 }
 
 // ----------------------------------------------------------------------------
