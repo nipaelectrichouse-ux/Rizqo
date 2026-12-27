@@ -2,11 +2,14 @@
  * রিজকো — হোম পেজ (Daraz-স্টাইল)
  * ব্যানার ক্যারোসেল → ক্যাটাগরি টাইল → ফ্ল্যাশ-ডিল (কাউন্টডাউনসহ) →
  * বেস্ট-সেলার → নতুন এসেছে → ট্রাস্ট ব্যাজ।
+ * Hormozi গ্রোথ মডিউল (সোশ্যাল প্রুফ/রেফারেল/ট্রাস্ট ব্যাজ/শিরোনাম) —
+ * ERP 'হরমোজি গ্রোথ' ট্যাব থেকে টগল+কাস্টমাইজ (getGrowth — ক্যাশড)।
  */
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { connection } from 'next/server'
 import { homeData } from '@/lib/catalog'
+import { getGrowth, fillTemplate } from '@/lib/growth'
 import { BannerCarousel } from '@/components/shop/BannerCarousel'
 import { ProductCard, ProductRow } from '@/components/shop/ProductCard'
 import { Countdown } from '@/components/shop/Countdown'
@@ -22,8 +25,9 @@ export const instant = false // লাইভ ক্যাটালগ — ব্
 
 export default async function HomePage() {
   await connection()
-  const data = await homeData()
+  const [data, growth] = await Promise.all([homeData(), getGrowth()])
   const flashEnd = data.offers.find((o) => o.endsAt)?.endsAt ?? null
+  const sps = growth.socialProofStrip
 
   return (
     <div className="space-y-5">
@@ -39,13 +43,16 @@ export default async function HomePage() {
               এখনই কিনুন →
             </Link>
           </div>
-          <div className="flex-1 rounded-xl border border-teal-200 bg-teal-50/60 p-4">
-            <p className="text-sm font-extrabold text-teal-700">🎁 রেফার করুন — দুজনেই ৳৫০</p>
-            <p className="mt-1 text-xs text-neutral-500">বন্ধুকে আনলে ওয়ালেটে বোনাস, প্রথম ডেলিভারিতে আনলক</p>
-            <Link href="/account" className="mt-3 inline-block rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">
-              রেফারেল কোড →
-            </Link>
-          </div>
+          {/* রেফারেল কার্ড — Hormozi ওয়ার্ড-অব-মাউথ লুপ (ERP থেকে টগল+টেক্সট) */}
+          {growth.referral.enabled && (
+            <div className="flex-1 rounded-xl border border-teal-200 bg-teal-50/60 p-4">
+              <p className="text-sm font-extrabold text-teal-700">{growth.referral.homeTitle}</p>
+              <p className="mt-1 text-xs text-neutral-500">{growth.referral.homeDesc}</p>
+              <Link href="/account" className="mt-3 inline-block rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">
+                রেফারেল কোড →
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 
@@ -62,13 +69,15 @@ export default async function HomePage() {
         </div>
       )}
 
-      {/* সোশ্যাল প্রুফ — সব সংখ্যা লাইভ ডাটাবেজ থেকে (কোনো ভুয়া সংখ্যা নয়) */}
-      <section className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 rounded-xl border border-teal-100 bg-gradient-to-r from-teal-50/80 to-emerald-50/60 px-4 py-3 text-center">
-        <span className="text-xs font-semibold text-neutral-700">✅ <b className="text-teal-700">{bnNum(data.counts.products)}</b>টি পণ্য স্টকে</span>
-        <span className="text-xs font-semibold text-neutral-700">🛍️ <b className="text-teal-700">{bnNum(data.counts.customers)}</b> গ্রাহক বিশ্বাস করছেন</span>
-        <span className="text-xs font-semibold text-neutral-700">📦 <b className="text-teal-700">{bnNum(data.counts.orders)}</b> অর্ডার সম্পন্ন/চলমান</span>
-        <span className="text-xs font-semibold text-neutral-700">💯 প্রতিটি অর্ডারে সাশ্রয়ের গ্যারান্টি</span>
-      </section>
+      {/* সোশ্যাল প্রুফ — সব সংখ্যা লাইভ ডাটাবেজ থেকে; লেবেল ERP থেকে কাস্টমাইজেবল */}
+      {sps.enabled && (
+        <section className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 rounded-xl border border-teal-100 bg-gradient-to-r from-teal-50/80 to-emerald-50/60 px-4 py-3 text-center">
+          <span className="text-xs font-semibold text-neutral-700">{fillTemplate(sps.productsLabel, { count: bnNum(data.counts.products) })}</span>
+          <span className="text-xs font-semibold text-neutral-700">{fillTemplate(sps.customersLabel, { count: bnNum(data.counts.customers) })}</span>
+          <span className="text-xs font-semibold text-neutral-700">{fillTemplate(sps.ordersLabel, { count: bnNum(data.counts.orders) })}</span>
+          <span className="text-xs font-semibold text-neutral-700">{sps.guaranteeLine}</span>
+        </section>
+      )}
 
       {/* ক্যাটাগরি টাইল */}
       {data.categories.length > 0 && (
@@ -101,7 +110,7 @@ export default async function HomePage() {
         <section className="overflow-hidden rounded-xl border border-orange-200 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex items-center gap-3">
-              <h2 className="text-lg font-extrabold text-white">⚡ ফ্ল্যাশ ডিল</h2>
+              <h2 className="text-lg font-extrabold text-white">{growth.headings.flashTitle}</h2>
               <Countdown endsAt={flashEnd} className="text-orange-100" />
             </div>
             <Link href="/products?sort=discount" className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">সব দেখুন →</Link>
@@ -116,36 +125,33 @@ export default async function HomePage() {
 
       {/* বেস্ট সেলার */}
       <ProductRow
-        title="🏆 বেস্ট সেলার"
-        subtitle="যা সবচেয়ে বেশি বিক্রি হচ্ছে"
+        title={growth.headings.bestTitle}
+        subtitle={growth.headings.bestSubtitle}
         items={data.bestSellers.slice(0, 12)}
         href="/products?sort=popular"
       />
 
       {/* নতুন এসেছে */}
       <ProductRow
-        title="🆕 নতুন এসেছে"
-        subtitle="সদ্য যোগ হওয়া পণ্য"
+        title={growth.headings.newTitle}
+        subtitle={growth.headings.newSubtitle}
         items={data.newArrivals.slice(0, 12)}
         href="/products?sort=newest"
         accent="bg-sky-50/60"
       />
 
-      {/* ট্রাস্ট ব্যাজ */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { icon: '📦', title: 'পাইকারি দাম', desc: 'গোডাউন থেকে সরাসরি' },
-          { icon: '💵', title: 'ক্যাশ অন ডেলিভারি', desc: 'পণ্য হাতে পেয়ে টাকা' },
-          { icon: '↩️', title: '৭ দিনে রিটার্ন', desc: 'সহজ রিটার্ন পলিসি' },
-          { icon: '🔐', title: 'OTP ডেলিভারি', desc: 'নিরাপদ হ্যান্ডওভার' },
-        ].map((t) => (
-          <div key={t.title} className="rounded-xl border border-neutral-200 bg-white p-4 text-center shadow-sm">
-            <p className="text-2xl">{t.icon}</p>
-            <p className="mt-1 text-sm font-bold text-neutral-800">{t.title}</p>
-            <p className="text-xs text-neutral-500">{t.desc}</p>
-          </div>
-        ))}
-      </section>
+      {/* ট্রাস্ট ব্যাজ — Hormozi রিস্ক-রিভার্সাল স্ট্রিপ (ERP থেকে টগল+আইটেম) */}
+      {growth.trustBadges.enabled && (
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {growth.trustBadges.items.map((t) => (
+            <div key={t.title} className="rounded-xl border border-neutral-200 bg-white p-4 text-center shadow-sm">
+              <p className="text-2xl">{t.icon}</p>
+              <p className="mt-1 text-sm font-bold text-neutral-800">{t.title}</p>
+              <p className="text-xs text-neutral-500">{t.desc}</p>
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   )
 }

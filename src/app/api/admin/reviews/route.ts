@@ -6,6 +6,7 @@
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson, str } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
+import { revalidateCatalog } from '@/lib/revalidate-catalog'
 
 export const GET = withUser(async ({ req }) => {
   try {
@@ -39,6 +40,7 @@ export const PATCH = withUser(async ({ req, user }) => {
     prisma.auditLog
       .create({ data: { action: body.isActive ? 'REVIEW_APPROVE' : 'REVIEW_HIDE', actorId: user.id, entityType: 'Review', entityId: id, createdAt: new Date() } })
       .catch(() => {})
+    revalidateCatalog() // রেটিং-সামারি ক্যাশ ফ্রেশ
     return ok({ review: { id: row.id, isActive: row.isActive } })
   } catch (e) {
     return fail(e)

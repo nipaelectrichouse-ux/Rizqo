@@ -13,6 +13,7 @@ import { AppError, fail, ok, oneOf, readJson, str } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
 import { audit } from '@/lib/audit'
 import { newId } from '@/lib/id'
+import { revalidateCatalog } from '@/lib/revalidate-catalog'
 
 const DELIVERY_GROUPS = ['REGULAR', 'HEAVY', 'FRAGILE', 'FOOD'] as const
 
@@ -77,6 +78,7 @@ export const POST = withUser(async (ctx) => {
       },
     })
     audit({ action: 'CATEGORY_CREATE', actorId: ctx.user.id, entityType: 'category', entityId: cat.id, meta: { name, slug } })
+    revalidateCatalog() // মেগা-নেভ/হোম ক্যাটাগরি ক্যাশ ফ্রেশ
     return ok({ category: cat }, 201)
   } catch (e) {
     return fail(e)
@@ -100,6 +102,7 @@ export const PATCH = withUser(async (ctx) => {
     if (body.attributeSchemaJson && typeof body.attributeSchemaJson === 'object') data.attributeSchemaJson = body.attributeSchemaJson
     const cat = await prisma.category.update({ where: { id }, data: data as never })
     audit({ action: 'CATEGORY_UPDATE', actorId: ctx.user.id, entityType: 'category', entityId: id, meta: { fields: Object.keys(data) } })
+    revalidateCatalog()
     return ok({ category: cat })
   } catch (e) {
     return fail(e)
@@ -116,6 +119,7 @@ export const DELETE = withUser(async (ctx) => {
     }
     const cat = await prisma.category.update({ where: { id }, data: { isActive: false, updatedAt: new Date() } })
     audit({ action: 'CATEGORY_DISABLE', actorId: ctx.user.id, entityType: 'category', entityId: id, meta: { name: cat.name } })
+    revalidateCatalog()
     return ok({ category: cat })
   } catch (e) {
     return fail(e)

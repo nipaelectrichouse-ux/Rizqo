@@ -85,7 +85,8 @@ export const ModelName = {
   SavingsLog: 'SavingsLog',
   Offer: 'Offer',
   Banner: 'Banner',
-  Coupon: 'Coupon'
+  Coupon: 'Coupon',
+  GrowthSetting: 'GrowthSetting'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -690,6 +691,15 @@ export const CouponScalarFieldEnum = {
 export type CouponScalarFieldEnum = (typeof CouponScalarFieldEnum)[keyof typeof CouponScalarFieldEnum]
 
 
+export const GrowthSettingScalarFieldEnum = {
+  key: 'key',
+  value: 'value',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GrowthSettingScalarFieldEnum = (typeof GrowthSettingScalarFieldEnum)[keyof typeof GrowthSettingScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -704,6 +714,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const NullsOrder = {
@@ -1113,4 +1130,11 @@ export const CouponOrderByRelevanceFieldEnum = {
 } as const
 
 export type CouponOrderByRelevanceFieldEnum = (typeof CouponOrderByRelevanceFieldEnum)[keyof typeof CouponOrderByRelevanceFieldEnum]
+
+
+export const GrowthSettingOrderByRelevanceFieldEnum = {
+  key: 'key'
+} as const
+
+export type GrowthSettingOrderByRelevanceFieldEnum = (typeof GrowthSettingOrderByRelevanceFieldEnum)[keyof typeof GrowthSettingOrderByRelevanceFieldEnum]
 

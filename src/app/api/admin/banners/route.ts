@@ -12,6 +12,7 @@ import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, isoDate, readJson, str } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
 import { audit } from '@/lib/audit'
+import { revalidateCatalog } from '@/lib/revalidate-catalog'
 
 const POSITIONS = ['HOME_TOP', 'HOME_MID', 'CATEGORY'] as const
 
@@ -55,6 +56,7 @@ export const POST = withUser(async (ctx) => {
       },
     })
     audit({ action: 'BANNER_CREATE', actorId: ctx.user.id, entityType: 'banner', entityId: banner.id, meta: { title, position } })
+    revalidateCatalog() // হোম-ব্যানার ক্যাশ ফ্রেশ
     return ok({ banner }, 201)
   } catch (e) {
     return fail(e)
@@ -82,6 +84,7 @@ export const PATCH = withUser(async (ctx) => {
     if (body.endsAt !== undefined) data.endsAt = isoDate(body.endsAt, 'endsAt') ? new Date(body.endsAt as string) : null
     const banner = await prisma.banner.update({ where: { id }, data: data as never })
     audit({ action: 'BANNER_UPDATE', actorId: ctx.user.id, entityType: 'banner', entityId: id, meta: { fields: Object.keys(data) } })
+    revalidateCatalog()
     return ok({ banner })
   } catch (e) {
     return fail(e)
@@ -94,6 +97,7 @@ export const DELETE = withUser(async (ctx) => {
     if (!id) throw new AppError(400, 'VALIDATION', 'id দিতে হবে')
     const banner = await prisma.banner.update({ where: { id }, data: { isActive: false, updatedAt: new Date() } })
     audit({ action: 'BANNER_DISABLE', actorId: ctx.user.id, entityType: 'banner', entityId: id, meta: { title: banner.title } })
+    revalidateCatalog()
     return ok({ banner })
   } catch (e) {
     return fail(e)

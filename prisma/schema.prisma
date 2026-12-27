@@ -1044,3 +1044,15 @@ model Coupon {
 
   @@index([isActive])
 }
+
+// ----------------------------------------------------------------------------
+// ৩২. GrowthSetting — Alex Hormozi গ্রোথ সিস্টেমের কনফিগ (ERP 'হরমোজি গ্রোথ' ট্যাব)
+//     key-value: offerStack / referral / socialProofStrip / trustBadges / urgency
+//     value = সেই সেকশনের সব টগল+টেক্সট JSON। স্টোরফ্রন্ট ক্যাশড পড়ে (tag 'growth')।
+//     সিঙ্কের বাইরে — শুধু সার্ভার/ERP ব্যবহার করে।
+// ----------------------------------------------------------------------------
+model GrowthSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @default(now()) // manual
+}

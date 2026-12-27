@@ -14,10 +14,6 @@ import { bnTime } from '@/lib/format'
 import type { QuestionVM } from '@/lib/catalog'
 
 const STAFF_ROLES = ['super_admin', 'admin', 'manager', 'staff_sales', 'staff_warehouse']
-const ROLE_BN: Record<string, string> = {
-  super_admin: 'সুপার অ্যাডমিন', admin: 'অ্যাডমিন', manager: 'ম্যানেজার',
-  staff_sales: 'সেলস টিম', staff_warehouse: 'ওয়্যারহাউজ টিম', rider: 'রাইডার', customer: 'গ্রাহক',
-}
 
 export function QuestionSection({ productId, initial }: { productId: string; initial: QuestionVM[] }) {
   const { status, user } = useAuthStore()
@@ -162,10 +158,15 @@ export function QuestionSection({ productId, initial }: { productId: string; ini
                 {q.answers.map((a) => (
                   <div key={a.id} className="rounded-lg bg-teal-50/70 px-3 py-2">
                     <p className="text-sm text-neutral-700">{a.answer}</p>
+                    {/* কে উত্তর দিয়েছে তার নাম/পদ দেখানো হয় না — শুধু "রিজকো স্টাফ উত্তর দিয়েছে" */}
                     <p className="mt-1 text-[11px] text-neutral-500">
-                      <b className={a.authorRole && a.authorRole !== 'customer' ? 'text-teal-700' : ''}>{a.authorName}</b>
-                      {a.authorRole && a.authorRole !== 'customer' && (
-                        <span className="ml-1.5 rounded bg-teal-600 px-1.5 py-0.5 text-[9px] font-bold text-white">{ROLE_BN[a.authorRole] ?? a.authorRole}</span>
+                      {a.authorRole && a.authorRole !== 'customer' ? (
+                        <span className="inline-flex items-center gap-1 font-semibold text-teal-700">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                          রিজকো স্টাফ উত্তর দিয়েছে
+                        </span>
+                      ) : (
+                        <b>{a.authorName}</b>
                       )}
                       <span className="ml-1">· {bnTime(a.createdAt)}</span>
                     </p>

@@ -8,6 +8,7 @@ import { AppError, fail, ok, readJson } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
 import { newId } from '@/lib/id'
 import { sendFcmToUser } from '@/lib/push/fcm'
+import { revalidateCatalog } from '@/lib/revalidate-catalog'
 
 interface Body {
   productId?: string
@@ -119,6 +120,9 @@ export const PATCH = withUser(async ({ req, user }) => {
         })
       }
     }
+
+    // স্টোরফ্রন্ট ক্যাশ (লিস্ট/হোম/প্রোডাক্ট-ডিটেইল) সাথে সাথে ফ্রেশ
+    revalidateCatalog()
 
     return ok({ updated: true, priceChanged, currentPrice: newPrice })
   } catch (e) {

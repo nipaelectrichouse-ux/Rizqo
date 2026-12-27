@@ -15,6 +15,7 @@ import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
 import { MapPicker } from '@/components/shop/MapPicker'
+import type { GrowthConfig } from '@/lib/growth'
 
 const STATUS_BN: Record<string, string> = {
   PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
@@ -133,7 +134,7 @@ const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
 export default function AdminPanel() {
   const router = useRouter()
   const { status: authStatus, user, logout, init } = useAuthStore()
-  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners'>('orders')
+  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
   const [products, setProducts] = useState<AdminProduct[]>([])
@@ -164,6 +165,9 @@ export default function AdminPanel() {
   const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000' })
   const [couponForm, setCouponForm] = useState({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
   const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
+  // Hormozi গ্রোথ কনফিগ — স্টোরফ্রন্টের সব গ্রোথ/মার্কেটিং মডিউল এই ট্যাব থেকে টগল+কাস্টমাইজ
+  const [growth, setGrowth] = useState<GrowthConfig | null>(null)
+  const [growthSaving, setGrowthSaving] = useState(false)
   const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
   // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
   const [showPass, setShowPass] = useState<Record<string, boolean>>({})
@@ -318,9 +322,33 @@ export default function AdminPanel() {
     try { const r = await apiFetch<{ banners: BannerRow[] }>('/api/admin/banners?includeInactive=1'); setBanners(r.banners ?? []) } catch { /* নগণ্য */ }
   }, [])
 
+  const loadGrowth = useCallback(async () => {
+    try { const r = await apiFetch<{ growth: GrowthConfig }>('/api/admin/growth'); setGrowth(r.growth) } catch { /* নগণ্য */ }
+  }, [])
+
+  /** গ্রোথ কনফিগ সেভ — সাথে সাথে স্টোরফ্রন্টে বসে যায় (revalidateTag 'growth') */
+  const saveGrowth = async (): Promise<void> => {
+    if (!growth) return
+    setGrowthSaving(true)
+    try {
+      await apiFetch('/api/admin/growth', { method: 'PUT', body: growth })
+      setMsg('গ্রোথ কনফিগ সেভ হয়েছে ✔ — সাইটে সাথে সাথে কার্যকর')
+      setTimeout(() => setMsg(null), 3500)
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'সেভ ব্যর্থ')
+      setTimeout(() => setMsg(null), 3500)
+    }
+    setGrowthSaving(false)
+  }
+
+  /** গ্রোথ সেকশনের একটি ফিল্ড বদলানোর হেল্পার */
+  const setGrow = <S extends keyof GrowthConfig, F extends keyof GrowthConfig[S]>(section: S, field: F, value: GrowthConfig[S][F]): void => {
+    setGrowth((g) => (g ? { ...g, [section]: { ...g[section], [field]: value } } : g))
+  }
+
   const tabLoader: Partial<Record<typeof tab, () => void>> = {
     reports: loadReport, categories: loadCats, users: () => void loadUsers(userSearch, userRole),
-    zones: loadZones, coupons: loadCoupons, banners: loadBanners,
+    zones: loadZones, coupons: loadCoupons, banners: loadBanners, growth: loadGrowth,
     reviews: () => { loadReviews(); loadQuestions() }, // রিভিউ + প্রশ্ন-উত্তর একসাথে
   }
 
@@ -471,7 +499,7 @@ export default function AdminPanel() {
       </header>
 
       <nav className="mb-4 flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
-        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['audit', 'অডিট']] as const).map(([k, l]) => (
+        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['growth', 'হরমোজি গ্রোথ'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['audit', 'অডিট']] as const).map(([k, l]) => (
           <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
         ))}
       </nav>
@@ -1200,6 +1228,110 @@ export default function AdminPanel() {
             </ul>
             <p className="mt-3 text-[11px] text-neutral-400">AUTO = সকাল ৪টার রুল-ভিত্তিক অটো দাম (floor/ceiling clamp সহ), MANUAL = অ্যাডমিনের হাতে বদল। প্রতিটি বদল PriceHistory-তে স্থায়ী।</p>
           </div>
+        </div>
+      )}
+
+      {/* ─── হরমোজি গ্রোথ — সব গ্রোথ/মার্কেটিং মডিউলের আলাদা নিয়ন্ত্রণ-কেন্দ্র ─── */}
+      {tab === 'growth' && (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm">
+            <h2 className="text-sm font-extrabold text-orange-700">🚀 Alex Hormozi গ্রোথ সিস্টেম — কন্ট্রোল সেন্টার</h2>
+            <p className="mt-1 text-xs text-neutral-600">
+              কাস্টমার গেইন ও বিক্রি বাড়ানোর সব মডিউল এখান থেকে চালু/বন্ধ + কাস্টমাইজ করুন।
+              সেভ করলে সাইটে <b>সাথে সাথে</b> কার্যকর হয় — কোনো ডিপ্লয় লাগে না।
+            </p>
+          </div>
+
+          {!growth ? (
+            <p className="animate-pulse rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কনফিগ লোড হচ্ছে…</p>
+          ) : (
+            <>
+              {/* ১. অফার স্ট্যাক (ভ্যালু-ইকুয়েশন) — প্রোডাক্ট পেজ */}
+              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+                  <input type="checkbox" checked={growth.offerStack.enabled} onChange={(e) => setGrow('offerStack', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+                  ১. অফার স্ট্যাক (প্রোডাক্ট পেজ) — গ্রাহক কী কী পাচ্ছে তার হিসাব
+                </label>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <label className="text-xs font-semibold text-neutral-600">হেডলাইন<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.headline} onChange={(e) => setGrow('offerStack', 'headline', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন (রিটার্ন/টাকা ফেরত)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.returnLine} onChange={(e) => setGrow('offerStack', 'returnLine', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ক্যাশ-অন-ডেলিভারি লাইন (ঝুঁকি শূন্য)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.codLine} onChange={(e) => setGrow('offerStack', 'codLine', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ওয়ালেট/রিওয়ার্ড লাইন<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.walletLine} onChange={(e) => setGrow('offerStack', 'walletLine', e.target.value)} /></label>
+                </div>
+                <div className="grid gap-2 md:grid-cols-[120px_1fr]">
+                  <label className="text-xs font-semibold text-neutral-600">স্কারসিটি সীমা (পিস)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.offerStack.stockThreshold} onChange={(e) => setGrow('offerStack', 'stockThreshold', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">স্কারসিটি মেসেজ — {'{count}'} = বাকি স্টক<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.stockMessage} onChange={(e) => setGrow('offerStack', 'stockMessage', e.target.value)} /></label>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-semibold text-neutral-700">
+                  <input type="checkbox" checked={growth.offerStack.socialProofEnabled} onChange={(e) => setGrow('offerStack', 'socialProofEnabled', e.target.checked)} className="h-3.5 w-3.5 accent-teal-600" />
+                  সোশ্যাল প্রুফ লাইন দেখাও (কতজন কিনেছে)
+                </label>
+                <label className="block text-xs font-semibold text-neutral-600">সোশ্যাল প্রুফ টেক্সট — {'{sold}'} {'{reviewsPart}'} {'{rating}'} প্লেসহোল্ডার<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.socialProofText} onChange={(e) => setGrow('offerStack', 'socialProofText', e.target.value)} /></label>
+              </section>
+
+              {/* ২. রেফারেল / ওয়ার্ড-অব-মাউথ */}
+              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+                  <input type="checkbox" checked={growth.referral.enabled} onChange={(e) => setGrow('referral', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+                  ২. রেফারেল/ওয়ার্ড-অব-মাউথ লুপ (হোম কার্ড + অর্ডার সাকসেস)
+                </label>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <label className="text-xs font-semibold text-neutral-600">হোম কার্ড টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.referral.homeTitle} onChange={(e) => setGrow('referral', 'homeTitle', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">হোম কার্ড বর্ণনা<input className={`${input} mt-0.5 w-full`} value={growth.referral.homeDesc} onChange={(e) => setGrow('referral', 'homeDesc', e.target.value)} /></label>
+                </div>
+                <label className="block text-xs font-semibold text-neutral-600">অর্ডার-সাকসেস স্ক্রিনের রেফারেল লাইন<input className={`${input} mt-0.5 w-full`} value={growth.referral.successNote} onChange={(e) => setGrow('referral', 'successNote', e.target.value)} /></label>
+              </section>
+
+              {/* ৩. সোশ্যাল প্রুফ স্ট্রিপ — হোম */}
+              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+                  <input type="checkbox" checked={growth.socialProofStrip.enabled} onChange={(e) => setGrow('socialProofStrip', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+                  ৩. সোশ্যাল প্রুফ স্ট্রিপ (হোম) — লাইভ কাউন্ট (পণ্য/গ্রাহক/অর্ডার)
+                </label>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <label className="text-xs font-semibold text-neutral-600">পণ্য লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.productsLabel} onChange={(e) => setGrow('socialProofStrip', 'productsLabel', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">গ্রাহক লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.customersLabel} onChange={(e) => setGrow('socialProofStrip', 'customersLabel', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">অর্ডার লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.ordersLabel} onChange={(e) => setGrow('socialProofStrip', 'ordersLabel', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.guaranteeLine} onChange={(e) => setGrow('socialProofStrip', 'guaranteeLine', e.target.value)} /></label>
+                </div>
+              </section>
+
+              {/* ৪. ট্রাস্ট ব্যাজ — হোম */}
+              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+                  <input type="checkbox" checked={growth.trustBadges.enabled} onChange={(e) => setGrow('trustBadges', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+                  ৪. ট্রাস্ট ব্যাজ (হোমের ৪-গ্রিড)
+                </label>
+                <div className="grid gap-2 md:grid-cols-2">
+                  {growth.trustBadges.items.map((it, i) => (
+                    <div key={i} className="flex gap-1.5 rounded-lg border border-neutral-100 bg-neutral-50 p-2">
+                      <input className={`${input} w-12 text-center`} value={it.icon} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], icon: e.target.value.slice(0, 8) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="আইকন" />
+                      <input className={`${input} flex-1`} value={it.title} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], title: e.target.value.slice(0, 60) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="টাইটেল" />
+                      <input className={`${input} flex-1`} value={it.desc} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], desc: e.target.value.slice(0, 80) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="বর্ণনা" />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* ৫. হোম সেকশন শিরোনাম */}
+              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <p className="text-sm font-bold text-neutral-800">৫. হোম সেকশন শিরোনাম</p>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <label className="text-xs font-semibold text-neutral-600">ফ্ল্যাশ ডিল টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.flashTitle} onChange={(e) => setGrow('headings', 'flashTitle', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">বেস্ট সেলার টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.bestTitle} onChange={(e) => setGrow('headings', 'bestTitle', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">বেস্ট সেলার সাব-টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.bestSubtitle} onChange={(e) => setGrow('headings', 'bestSubtitle', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">নতুন এসেছে টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.newTitle} onChange={(e) => setGrow('headings', 'newTitle', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">নতুন এসেছে সাব-টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.newSubtitle} onChange={(e) => setGrow('headings', 'newSubtitle', e.target.value)} /></label>
+                </div>
+              </section>
+
+              <div className="sticky bottom-16 z-10 md:bottom-4">
+                <button className={`${btn} w-full py-3 text-sm shadow-lg`} disabled={growthSaving} onClick={() => void saveGrowth()}>
+                  {growthSaving ? 'সেভ হচ্ছে…' : '💾 সেভ করুন — সাইটে সাথে সাথে কার্যকর'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 

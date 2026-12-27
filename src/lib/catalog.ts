@@ -194,14 +194,47 @@ export interface ListResult {
 }
 
 export async function listProducts(params: ListParams): Promise<ListResult> {
-  const page = Math.max(1, Math.trunc(params.page ?? 1))
-  const pageSize = Math.min(60, Math.max(6, Math.trunc(params.pageSize ?? 24)))
-  const sort: SortKey = params.sort ?? 'popular'
+  // 'use cache' ফাংশনে সরাসরি অবজেক্ট না পাঠিয়ে প্রিমিটিভ আর্গ — ক্যাশ-কি স্থিতিশীল
+  return listProductsCached(
+    params.q ?? '',
+    params.categorySlug ?? '',
+    params.brand ?? '',
+    params.minPrice ?? -1,
+    params.maxPrice ?? -1,
+    params.sort ?? 'popular',
+    params.page ?? 1,
+    params.pageSize ?? 24,
+  )
+}
+
+/**
+ * লিস্টিং — ক্যাশড (tag 'catalog-list')। হোম/ক্যাটাগরি/সার্চ বাটনে ক্লিক করলে
+ * প্রতিবার TiDB ঘুরে আসে — এখন প্রথম বারের পর ক্যাশ থেকে তাত্ক্ষণিক। দাম/স্টক
+ * ২ মিনিট stale-while-revalidate — অ্যাডমিন পরিবর্তনে revalidateTag সাথে সাথে।
+ */
+async function listProductsCached(
+  q: string,
+  categorySlug: string,
+  brand: string,
+  minPrice: number,
+  maxPrice: number,
+  sort: SortKey,
+  page: number,
+  pageSize: number,
+): Promise<ListResult> {
+  'use cache'
+  cacheTag('catalog-list')
+  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+
+  page = Math.max(1, Math.trunc(page))
+  pageSize = Math.min(60, Math.max(6, Math.trunc(pageSize)))
+  const hasMin = minPrice != null && minPrice >= 0
+  const hasMax = maxPrice != null && maxPrice >= 0
 
   // ক্যাটাগরি — slug থেকে id; চাইলে চাইল্ড-ক্যাটাগরিসহ
   let categoryIds: string[] | undefined
-  if (params.categorySlug) {
-    const cat = await prisma.category.findUnique({ where: { slug: params.categorySlug }, select: { id: true } })
+  if (categorySlug) {
+    const cat = await prisma.category.findUnique({ where: { slug: categorySlug }, select: { id: true } })
     if (!cat) {
       return { items: [], total: 0, page, pageSize, pages: 0, brands: [], priceBounds: { min: 0, max: 0 } }
     }
@@ -212,11 +245,11 @@ export async function listProducts(params: ListParams): Promise<ListResult> {
   const where: Prisma.ProductWhereInput = {
     isActive: true,
     ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
-    ...(params.brand ? { brand: params.brand } : {}),
-    ...(params.minPrice != null || params.maxPrice != null
-      ? { currentPrice: { ...(params.minPrice != null ? { gte: params.minPrice } : {}), ...(params.maxPrice != null ? { lte: params.maxPrice } : {}) } }
+    ...(brand ? { brand } : {}),
+    ...(hasMin || hasMax
+      ? { currentPrice: { ...(hasMin ? { gte: minPrice } : {}), ...(hasMax ? { lte: maxPrice } : {}) } }
       : {}),
-    ...(params.q ? { OR: searchOr(params.q) } : {}),
+    ...(q ? { OR: searchOr(q) } : {}),
   }
 
   const needsJsSort = sort === 'discount' || sort === 'rating'
@@ -233,7 +266,28 @@ export async function listProducts(params: ListParams): Promise<ListResult> {
     }),
   ])
 
-  const ratings = await ratingMap(rows.map((r) => r.id))
+  // ফেসেট — নিজের ব্র্যান্ড-ফিল্টার ছাড়া (রেটিং+ব্র্যান্ড+বাউন্ড একসাথে সমান্তরাল —
+  // আগে ধাপে ধাপে ৪ RTT লাগত, এখন ২ — Vercel(US)→TiDB(SG) লেটেন্সিতে বড় লাভ)
+  const facetWhere: Prisma.ProductWhereInput = { ...where }
+  delete facetWhere.brand
+  const [ratings, brandRows, bounds] = await Promise.all([
+    ratingMap(rows.map((r) => r.id)),
+    prisma.product.groupBy({
+      by: ['brand'],
+      where: { ...facetWhere, brand: { not: null } },
+      _count: { _all: true },
+    }),
+    prisma.product.aggregate({
+      where: facetWhere,
+      _min: { currentPrice: true },
+      _max: { currentPrice: true },
+    }),
+  ])
+  const brands = brandRows
+    .filter((b) => b.brand)
+    .sort((a, b) => b._count._all - a._count._all)
+    .slice(0, 20)
+    .map((b) => b.brand as string)
 
   // JS-সাইড সর্ট + পেজিনেশন (discount = save/retail, rating = avg review)
   let ordered = rows
@@ -249,26 +303,6 @@ export async function listProducts(params: ListParams): Promise<ListResult> {
     const start = (page - 1) * pageSize
     ordered = ordered.slice(start, start + pageSize)
   }
-
-  // ফেসেট — এই ফিল্টার-সেটে থাকা ব্র্যান্ডগুলো (নিজের ব্র্যান্ড-ফিল্টার ছাড়া)
-  const facetWhere: Prisma.ProductWhereInput = { ...where }
-  delete facetWhere.brand
-  const brandRows = await prisma.product.groupBy({
-    by: ['brand'],
-    where: { ...facetWhere, brand: { not: null } },
-    _count: { _all: true },
-  })
-  const brands = brandRows
-    .filter((b) => b.brand)
-    .sort((a, b) => b._count._all - a._count._all)
-    .slice(0, 20)
-    .map((b) => b.brand as string)
-
-  const bounds = await prisma.product.aggregate({
-    where: { ...facetWhere },
-    _min: { currentPrice: true },
-    _max: { currentPrice: true },
-  })
 
   return {
     items: ordered.map((r) => toCardVM(r, ratings.get(r.id))),
@@ -305,6 +339,15 @@ function sortOrderBy(sort: SortKey): Prisma.ProductOrderByWithRelationInput[] {
 // ─── প্রোডাক্ট বিস্তারিত ───────────────────────────────────────────────────────
 
 export async function getProductBySlug(slug: string): Promise<ProductDetailVM | null> {
+  // ক্যাশড (tag 'catalog-list') — অ্যাডমিন দাম/ছবি/স্টক বদলালে revalidateTag-এ সাথে সাথে ফ্রেশ
+  return getProductBySlugCached(slug)
+}
+
+async function getProductBySlugCached(slug: string): Promise<ProductDetailVM | null> {
+  'use cache'
+  cacheTag('catalog-list')
+  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+
   const p = await prisma.product.findUnique({
     where: { slug },
     select: PRODUCT_SELECT,
@@ -332,13 +375,21 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailVM | 
 }
 
 export async function relatedProducts(product: ProductCardVM, limit = 8): Promise<ProductCardVM[]> {
+  return relatedProductsCached(product.id, product.categorySlug, limit)
+}
+
+async function relatedProductsCached(productId: string, categorySlug: string | null, limit: number): Promise<ProductCardVM[]> {
+  'use cache'
+  cacheTag('catalog-list')
+  cacheLife({ stale: 60, revalidate: 180, expire: 900 })
+
   let categoryId: string | null = null
-  if (product.categorySlug) {
-    const cat = await prisma.category.findUnique({ where: { slug: product.categorySlug }, select: { id: true } })
+  if (categorySlug) {
+    const cat = await prisma.category.findUnique({ where: { slug: categorySlug }, select: { id: true } })
     categoryId = cat?.id ?? null
   }
   const rows = await prisma.product.findMany({
-    where: { isActive: true, id: { not: product.id }, ...(categoryId ? { categoryId } : {}) },
+    where: { isActive: true, id: { not: productId }, ...(categoryId ? { categoryId } : {}) },
     select: PRODUCT_SELECT,
     orderBy: [{ soldCount: 'desc' }, { createdAt: 'desc' }],
     take: limit,
@@ -360,6 +411,16 @@ export interface HomeData {
 }
 
 export async function homeData(): Promise<HomeData> {
+  // হোমের সব ডাটা এক ক্যাশে (tag 'home-data') — ব্যানার/অফার/ফ্ল্যাশ-ডিল/বেস্ট-সেলার।
+  // আগে প্রতি ভিজিটে ১০টি কুয়েরি ভের্সেল→TiDB ঘুরে আসত — এখন ২ মিনিট পরপর একবার।
+  return homeDataCached()
+}
+
+async function homeDataCached(): Promise<HomeData> {
+  'use cache'
+  cacheTag('home-data')
+  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+
   const now = new Date()
 
   const [banners, offers, cats, flashRows, bestRows, newRows, productCount, customerCount, orderCount] = await Promise.all([
@@ -597,6 +658,17 @@ export async function searchSuggest(q: string): Promise<{
 }> {
   const term = q.trim()
   if (!term) return { products: [], categories: [] }
+  return searchSuggestCached(term)
+}
+
+async function searchSuggestCached(term: string): Promise<{
+  products: { slug: string; title: string; image: string | null; price: number }[]
+  categories: { slug: string; name: string }[]
+}> {
+  'use cache'
+  cacheTag('catalog-list')
+  cacheLife({ stale: 60, revalidate: 180, expire: 600 })
+
   const [rows, cats] = await Promise.all([
     prisma.product.findMany({
       where: { isActive: true, OR: searchOr(term) },

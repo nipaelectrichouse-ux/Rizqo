@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson, str, oneOf, isoDate } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
 import { newId } from '@/lib/id'
+import { revalidateCatalog } from '@/lib/revalidate-catalog'
 
 export const GET = withUser(async ({ req }) => {
   try {
@@ -126,6 +127,7 @@ export const POST = withUser(async ({ req, user }) => {
     }
 
     auditAdmin(user.id, 'PRODUCT_CREATE', product.id)
+    revalidateCatalog() // নতুন পণ্য স্টোরফ্রন্টে সাথে সাথে দেখা যাক
     return ok({ product }, 201)
   } catch (e) {
     return fail(e)

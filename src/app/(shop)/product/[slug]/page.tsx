@@ -9,6 +9,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import { getProductBySlug, relatedProducts, productReviews, productQuestions } from '@/lib/catalog'
+import { getGrowth, fillTemplate } from '@/lib/growth'
 import { Gallery } from '@/components/shop/Gallery'
 import { AddToCartBox } from '@/components/shop/AddToCartBox'
 import { StarRating } from '@/components/shop/StarRating'
@@ -48,11 +49,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const p = await getProductBySlug(slug)
   if (!p) notFound()
 
-  const [reviews, related, questions] = await Promise.all([
+  const [reviews, related, questions, growth] = await Promise.all([
     productReviews(p.id),
     relatedProducts(p),
     productQuestions(p.id),
+    getGrowth(),
   ])
+  const os = growth.offerStack
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -151,38 +154,48 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           {/* বাই-বক্স */}
           <AddToCartBox p={p} />
 
-          {/* অফার স্ট্যাক — ভ্যালু-ইকুয়েশন (Hormozi): কী কী পাচ্ছেন, সব বাস্তব সংখ্যায় */}
-          <div className="rounded-xl border border-dashed border-orange-300 bg-gradient-to-br from-orange-50/80 to-amber-50/60 p-4">
-            <p className="text-sm font-extrabold text-orange-700">🎁 আপনি যা যা পাচ্ছেন (অফার স্ট্যাক)</p>
-            <ul className="mt-2 space-y-1.5 text-sm">
-              <li className="flex items-start gap-2">
-                <span className="text-green-600">✔</span>
-                <span><b>{taka(p.price)}</b> পাইকারি দাম{p.saveAmount > 0 ? <> — বাজার দাম {taka(p.retailPrice)} থেকে <b className="text-green-700">{taka(p.saveAmount)} সাশ্রয় ({bnNum(p.discountPct)}%)</b></> : ''}</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-green-600">✔</span>
-                <span>ক্যাশ অন ডেলিভারি — <b>পণ্য হাতে পেয়ে</b> OTP যাচাই করে টাকা (অগ্রিম ঝুঁকি শূন্য)</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-green-600">✔</span>
-                <span>৭ দিনের সহজ রিটার্ন গ্যারান্টি — সমস্যা হলে টাকা ফেরত</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-green-600">✔</span>
-                <span>প্রতিটি অর্ডারে সাশ্রয় ও রিওয়ার্ড আপনার <Link href="/account" className="font-semibold text-teal-700 underline">ওয়ালেটে</Link> জমা হয়</span>
-              </li>
-            </ul>
-            {p.stockLeft != null && !p.stockUnlimited && p.stockLeft > 0 && p.stockLeft <= 50 && (
-              <p className="mt-2.5 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-600">
-                ⚡ আজকের এই মুল্যে মাত্র {bnNum(p.stockLeft)} পিস বাকি — স্টক শেষ হলে দাম বাজার রেটে ফিরে যেতে পারে
-              </p>
-            )}
-            {p.soldCount > 0 && (
-              <p className="mt-2 text-xs font-semibold text-neutral-600">
-                🔥 ইতিমধ্যে {soldLabel(p.soldCount)} কিনেছে {p.reviewCount > 0 ? <>· {bnNum(p.reviewCount)} জন রেটিং দিয়েছে ({p.rating.toLocaleString('bn-BD')}★)</> : null}
-              </p>
-            )}
-          </div>
+          {/* অফার স্ট্যাক — ভ্যালু-ইকুয়েশন (Hormozi): ERP 'হরমোজি গ্রোথ' ট্যাব থেকে নিয়ন্ত্রিত */}
+          {os.enabled && (
+            <div className="rounded-xl border border-dashed border-orange-300 bg-gradient-to-br from-orange-50/80 to-amber-50/60 p-4">
+              <p className="text-sm font-extrabold text-orange-700">{os.headline}</p>
+              <ul className="mt-2 space-y-1.5 text-sm">
+                <li className="flex items-start gap-2">
+                  <span className="text-green-600">✔</span>
+                  <span><b>{taka(p.price)}</b> পাইকারি দাম{p.saveAmount > 0 ? <> — বাজার দাম {taka(p.retailPrice)} থেকে <b className="text-green-700">{taka(p.saveAmount)} সাশ্রয় ({bnNum(p.discountPct)}%)</b></> : ''}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-green-600">✔</span>
+                  <span>{os.codLine}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-green-600">✔</span>
+                  <span>{os.returnLine}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-green-600">✔</span>
+                  <span>
+                    {os.walletLine}
+                    <Link href="/account" className="ml-1 font-semibold text-teal-700 underline">ওয়ালেট দেখুন</Link>
+                  </span>
+                </li>
+              </ul>
+              {/* স্কারসিটি/আর্জেন্সি — থ্রেশহোল্ড + মেসেজ ERP থেকে কাস্টমাইজেবল */}
+              {p.stockLeft != null && !p.stockUnlimited && p.stockLeft > 0 && p.stockLeft <= os.stockThreshold && (
+                <p className="mt-2.5 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-600">
+                  {fillTemplate(os.stockMessage, { count: bnNum(p.stockLeft) })}
+                </p>
+              )}
+              {os.socialProofEnabled && p.soldCount > 0 && (
+                <p className="mt-2 text-xs font-semibold text-neutral-600">
+                  {fillTemplate(os.socialProofText, {
+                    sold: soldLabel(p.soldCount) ?? '',
+                    reviewsPart: p.reviewCount > 0 ? ` · ${bnNum(p.reviewCount)} জন রেটিং দিয়েছে (${p.rating.toLocaleString('bn-BD')}★)` : '',
+                    rating: p.rating.toLocaleString('bn-BD'),
+                  })}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

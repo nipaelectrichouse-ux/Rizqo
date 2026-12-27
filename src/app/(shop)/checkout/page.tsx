@@ -20,6 +20,7 @@ import { newId } from '@/lib/id'
 import { taka } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
 import { MapPicker } from '@/components/shop/MapPicker'
+import type { GrowthConfig } from '@/lib/growth'
 
 const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500'
 const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50'
@@ -42,6 +43,8 @@ export default function CheckoutPage() {
   const [couponInfo, setCouponInfo] = useState<{ code: string; discount: number; freeDelivery: boolean; message: string; valid: boolean } | null>(null)
   const [placing, setPlacing] = useState(false)
   const [placedNo, setPlacedNo] = useState<string | null>(null)
+  // Hormozi রেফারেল কনফিগ — পাবলিক /api/growth (ক্যাশড) থেকে
+  const [referralCfg, setReferralCfg] = useState<GrowthConfig['referral'] | null>(null)
 
   // প্রথম-অর্ডার ভেরিফিকেশন
   const [secQs, setSecQs] = useState<{ id: string; question: string }[]>([])
@@ -64,7 +67,7 @@ export default function CheckoutPage() {
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop() }, 0)
+    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop(); void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: GrowthConfig }) => { if (j.ok && j.growth) setReferralCfg(j.growth.referral) }).catch(() => undefined) }, 0)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -159,10 +162,10 @@ export default function CheckoutPage() {
         <h1 className="mt-3 text-lg font-extrabold text-green-700">অর্ডার গ্রহণ হয়েছে!</h1>
         <p className="mt-1 text-sm text-neutral-600">অর্ডার নম্বর: <b className="font-mono">{placedNo}</b></p>
         <p className="mt-2 text-xs text-neutral-500">অফলাইনে থাকলেও নেট এলেই সার্ভারে সিঙ্ক হবে। ডেলিভারির সময় OTP দেখান।</p>
-        {/* Hormozi-লুপ: সাকসেস মোমেন্ট = রেফারেল শেয়ারের সেরা সময় */}
-        {user?.referralCode && (
+        {/* Hormozi-লুপ: সাকসেস মোমেন্ট = রেফারেল শেয়ারের সেরা সময় — ERP থেকে টগল+টেক্সট */}
+        {referralCfg?.enabled !== false && user?.referralCode && (
           <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
-            <p className="text-xs font-bold text-amber-800">🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ওয়ালেটেই ৳৫০ করে ঢুকবে</p>
+            <p className="text-xs font-bold text-amber-800">{referralCfg?.successNote ?? '🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ওয়ালেটেই ৳৫০ করে ঢুকবে'}</p>
             <button
               className="mt-2 w-full rounded-lg bg-amber-500 py-2 text-xs font-bold text-white hover:bg-amber-600"
               onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/login?ref=${user.referralCode}`); toast('রেফারেল লিংক কপি হয়েছে!') }}

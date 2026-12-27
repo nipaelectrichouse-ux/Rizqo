@@ -1,0 +1,208 @@
+/**
+ * রিজকো — Alex Hormozi গ্রোথ সিস্টেম কনফিগ (সার্ভার-সাইড)
+ *
+ * ERP-র 'হরমোজি গ্রোথ' ট্যাব থেকে সব ফিচার টগল + কাস্টমাইজ করা যায়:
+ *  - অফার স্ট্যাক (value equation) + গ্যারান্টি/রিস্ক-রিভার্সাল — প্রোডাক্ট পেজ
+ *  - স্কারসিটি/আর্জেন্সি (স্টক সীমা + মেসেজ) — প্রোডাক্ট পেজ
+ *  - সোশ্যাল প্রুফ (লাইভ কাউন্ট স্ট্রিপ) — হোম
+ *  - রেফারেল/ওয়ার্ড-অব-মাউথ — হোম কার্ড + চেকআউট সাকসেস
+ *  - ট্রাস্ট ব্যাজ — হোম
+ *  - সেকশন শিরোনাম (ফ্ল্যাশ ডিল / বেস্ট সেলার / নতুন) — হোম
+ *
+ * স্টোরফ্রন্ট getGrowth() ক্যাশড পড়ে (tag 'growth', ২ মিনিট revalidate) —
+ * ERP-তে সেভ করলে revalidateTag সাথে সাথে স্টোরফ্রন্টে বসে যায়।
+ */
+import { prisma } from '@/lib/prisma'
+import { cacheLife, cacheTag, revalidateTag } from 'next/cache'
+
+// ─── কনফিগ শেপ ────────────────────────────────────────────────────────────────
+
+export interface GrowthConfig {
+  /** প্রোডাক্ট পেজ — অফার স্ট্যাক (ভ্যালু-ইকুয়েশন) */
+  offerStack: {
+    enabled: boolean
+    headline: string
+    codLine: string // ক্যাশ অন ডেলিভারি = রিস্ক-রিভার্সাল
+    returnLine: string // গ্যারান্টি (risk reversal)
+    walletLine: string // সাশ্রয়/রিওয়ার্ড = ভ্যালু
+    /** স্কারসিটি — এই সংখ্যার সমান বা কম স্টকে জরুরি মেসেজ দেখাবে */
+    stockThreshold: number
+    stockMessage: string // {count} প্লেসহোল্ডার = বাকি স্টক (বাংলা সংখ্যা)
+    socialProofEnabled: boolean
+    socialProofText: string // {sold} {reviews} {rating} প্লেসহোল্ডার
+  }
+  /** রেফারেল/ওয়ার্ড-অব-মাউথ — হোম কার্ড + চেকআউট সাকসেস */
+  referral: {
+    enabled: boolean
+    homeTitle: string
+    homeDesc: string
+    /** চেকআউট সাকসেস স্ক্রিনের লাইন */
+    successNote: string
+  }
+  /** হোমের সোশ্যাল-প্রুফ স্ট্রিপ — লাইভ ডাটাবেজ কাউন্ট */
+  socialProofStrip: {
+    enabled: boolean
+    productsLabel: string // {count} প্লেসহোল্ডার
+    customersLabel: string
+    ordersLabel: string
+    guaranteeLine: string
+  }
+  /** হোমের ট্রাস্ট ব্যাজ (৪-গ্রিড) */
+  trustBadges: {
+    enabled: boolean
+    items: { icon: string; title: string; desc: string }[]
+  }
+  /** হোম সেকশন শিরোনাম */
+  headings: {
+    flashTitle: string
+    bestTitle: string
+    bestSubtitle: string
+    newTitle: string
+    newSubtitle: string
+  }
+}
+
+export const GROWTH_DEFAULTS: GrowthConfig = {
+  offerStack: {
+    enabled: true,
+    headline: '🎁 আপনি যা যা পাচ্ছেন (অফার স্ট্যাক)',
+    codLine: 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে OTP যাচাই করে টাকা (অগ্রিম ঝুঁকি শূন্য)',
+    returnLine: '৭ দিনের সহজ রিটার্ন গ্যারান্টি — সমস্যা হলে টাকা ফেরত',
+    walletLine: 'প্রতিটি অর্ডারে সাশ্রয় ও রিওয়ার্ড আপনার ওয়ালেটে জমা হয়',
+    stockThreshold: 50,
+    stockMessage: '⚡ আজকের এই মুল্যে মাত্র {count} পিস বাকি — স্টক শেষ হলে দাম বাজার রেটে ফিরে যেতে পারে',
+    socialProofEnabled: true,
+    socialProofText: '🔥 ইতিমধ্যে {sold} কিনেছে{reviewsPart}',
+  },
+  referral: {
+    enabled: true,
+    homeTitle: '🎁 রেফার করুন — দুজনেই ৳৫০',
+    homeDesc: 'বন্ধুকে আনলে ওয়ালেটে বোনাস, প্রথম ডেলিভারিতে আনলক',
+    successNote: '🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ওয়ালেটেই ৳৫০ করে ঢুকবে',
+  },
+  socialProofStrip: {
+    enabled: true,
+    productsLabel: '✅ {count}টি পণ্য স্টকে',
+    customersLabel: '🛍️ {count} গ্রাহক বিশ্বাস করছেন',
+    ordersLabel: '📦 {count} অর্ডার সম্পন্ন/চলমান',
+    guaranteeLine: '💯 প্রতিটি অর্ডারে সাশ্রয়ের গ্যারান্টি',
+  },
+  trustBadges: {
+    enabled: true,
+    items: [
+      { icon: '📦', title: 'পাইকারি দাম', desc: 'গোডাউন থেকে সরাসরি' },
+      { icon: '💵', title: 'ক্যাশ অন ডেলিভারি', desc: 'পণ্য হাতে পেয়ে টাকা' },
+      { icon: '↩️', title: '৭ দিনে রিটার্ন', desc: 'সহজ রিটার্ন পলিসি' },
+      { icon: '🔐', title: 'OTP ডেলিভারি', desc: 'নিরাপদ হ্যান্ডওভার' },
+    ],
+  },
+  headings: {
+    flashTitle: '⚡ ফ্ল্যাশ ডিল',
+    bestTitle: '🏆 বেস্ট সেলার',
+    bestSubtitle: 'যা সবচেয়ে বেশি বিক্রি হচ্ছে',
+    newTitle: '🆕 নতুন এসেছে',
+    newSubtitle: 'সদ্য যোগ হওয়া পণ্য',
+  },
+}
+
+// ─── ভ্যালিড সেকশন কি ─────────────────────────────────────────────────────────
+
+const SECTIONS = ['offerStack', 'referral', 'socialProofStrip', 'trustBadges', 'headings'] as const
+export type GrowthSectionKey = (typeof SECTIONS)[number]
+
+function sanitizeItem(i: unknown): { icon: string; title: string; desc: string } {
+  const o = (i ?? {}) as Record<string, unknown>
+  return {
+    icon: String(o.icon ?? '📦').slice(0, 8),
+    title: String(o.title ?? '').slice(0, 60),
+    desc: String(o.desc ?? '').slice(0, 80),
+  }
+}
+
+/** সেভ-আগে হালকা স্যানিটাইজ — ভাঙা/অতিরিক্ত ফিল্ড এলে ডিফল্টে ফিরে যায় */
+function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unknown> {
+  const o = (v ?? {}) as Record<string, unknown>
+  const s = (f: string, max: number, def = ''): string => String(o[f] ?? def).slice(0, max)
+  switch (key) {
+    case 'offerStack':
+      return {
+        enabled: Boolean(o.enabled),
+        headline: s('headline', 120, GROWTH_DEFAULTS.offerStack.headline),
+        codLine: s('codLine', 200, GROWTH_DEFAULTS.offerStack.codLine),
+        returnLine: s('returnLine', 200, GROWTH_DEFAULTS.offerStack.returnLine),
+        walletLine: s('walletLine', 200, GROWTH_DEFAULTS.offerStack.walletLine),
+        stockThreshold: Math.max(0, Math.min(9999, Number(o.stockThreshold ?? GROWTH_DEFAULTS.offerStack.stockThreshold) || 0)),
+        stockMessage: s('stockMessage', 200, GROWTH_DEFAULTS.offerStack.stockMessage),
+        socialProofEnabled: Boolean(o.socialProofEnabled),
+        socialProofText: s('socialProofText', 200, GROWTH_DEFAULTS.offerStack.socialProofText),
+      }
+    case 'referral':
+      return {
+        enabled: Boolean(o.enabled),
+        homeTitle: s('homeTitle', 120, GROWTH_DEFAULTS.referral.homeTitle),
+        homeDesc: s('homeDesc', 200, GROWTH_DEFAULTS.referral.homeDesc),
+        successNote: s('successNote', 200, GROWTH_DEFAULTS.referral.successNote),
+      }
+    case 'socialProofStrip':
+      return {
+        enabled: Boolean(o.enabled),
+        productsLabel: s('productsLabel', 100, GROWTH_DEFAULTS.socialProofStrip.productsLabel),
+        customersLabel: s('customersLabel', 100, GROWTH_DEFAULTS.socialProofStrip.customersLabel),
+        ordersLabel: s('ordersLabel', 100, GROWTH_DEFAULTS.socialProofStrip.ordersLabel),
+        guaranteeLine: s('guaranteeLine', 100, GROWTH_DEFAULTS.socialProofStrip.guaranteeLine),
+      }
+    case 'trustBadges':
+      return {
+        enabled: Boolean(o.enabled),
+        items: Array.isArray(o.items) ? o.items.slice(0, 6).map(sanitizeItem) : GROWTH_DEFAULTS.trustBadges.items,
+      }
+    case 'headings':
+      return {
+        flashTitle: s('flashTitle', 80, GROWTH_DEFAULTS.headings.flashTitle),
+        bestTitle: s('bestTitle', 80, GROWTH_DEFAULTS.headings.bestTitle),
+        bestSubtitle: s('bestSubtitle', 120, GROWTH_DEFAULTS.headings.bestSubtitle),
+        newTitle: s('newTitle', 80, GROWTH_DEFAULTS.headings.newTitle),
+        newSubtitle: s('newSubtitle', 120, GROWTH_DEFAULTS.headings.newSubtitle),
+      }
+  }
+}
+
+// ─── পড়া (ক্যাশড — স্টোরফ্রন্ট প্রতি রিকুয়েস্টে DB ঘুরবে না) ────────────────────
+
+export async function getGrowth(): Promise<GrowthConfig> {
+  'use cache'
+  cacheTag('growth')
+  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+  const rows = await prisma.growthSetting.findMany({ where: { key: { in: [...SECTIONS] } } })
+  const byKey = new Map(rows.map((r) => [r.key, r.value]))
+  return {
+    offerStack: { ...GROWTH_DEFAULTS.offerStack, ...(byKey.get('offerStack') as Partial<GrowthConfig['offerStack']> | undefined) },
+    referral: { ...GROWTH_DEFAULTS.referral, ...(byKey.get('referral') as Partial<GrowthConfig['referral']> | undefined) },
+    socialProofStrip: { ...GROWTH_DEFAULTS.socialProofStrip, ...(byKey.get('socialProofStrip') as Partial<GrowthConfig['socialProofStrip']> | undefined) },
+    trustBadges: { ...GROWTH_DEFAULTS.trustBadges, ...(byKey.get('trustBadges') as Partial<GrowthConfig['trustBadges']> | undefined) },
+    headings: { ...GROWTH_DEFAULTS.headings, ...(byKey.get('headings') as Partial<GrowthConfig['headings']> | undefined) },
+  } satisfies GrowthConfig
+}
+
+// ─── সেভ (ERP থেকে) — সাথে সাথে স্টোরফ্রন্ট ক্যাশ ইনভ্যালিড ──────────────────────
+
+export async function saveGrowth(sections: Record<string, unknown>): Promise<number> {
+  let saved = 0
+  for (const key of SECTIONS) {
+    if (!(key in sections)) continue
+    const value = sanitizeSection(key, sections[key]) as never
+    await prisma.growthSetting.upsert({
+      where: { key },
+      create: { key, value },
+      update: { value, updatedAt: new Date() },
+    })
+    saved++
+  }
+  if (saved > 0) revalidateTag('growth', 'max')
+  return saved
+}
+
+/** স্টোরফ্রন্ট টেক্সটে বাংলা সংখ্যা প্লেসহোল্ডার বসানোর হেল্পার (lib/format নির্ভর নয়) */
+export function fillTemplate(tpl: string, vars: Record<string, string>): string {
+  return Object.entries(vars).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(v), tpl)
+}

@@ -192,3 +192,8 @@ export type Banner = Prisma.BannerModel
  * 
  */
 export type Coupon = Prisma.CouponModel
+/**
+ * Model GrowthSetting
+ * 
+ */
+export type GrowthSetting = Prisma.GrowthSettingModel

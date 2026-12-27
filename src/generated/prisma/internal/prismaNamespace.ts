@@ -431,7 +431,8 @@ export const ModelName = {
   SavingsLog: 'SavingsLog',
   Offer: 'Offer',
   Banner: 'Banner',
-  Coupon: 'Coupon'
+  Coupon: 'Coupon',
+  GrowthSetting: 'GrowthSetting'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -447,7 +448,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "review" | "productQuestion" | "productAnswer" | "wishlistItem" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "offer" | "banner" | "coupon"
+    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "review" | "productQuestion" | "productAnswer" | "wishlistItem" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "offer" | "banner" | "coupon" | "growthSetting"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2761,6 +2762,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    GrowthSetting: {
+      payload: Prisma.$GrowthSettingPayload<ExtArgs>
+      fields: Prisma.GrowthSettingFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GrowthSettingFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GrowthSettingFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload>
+        }
+        findFirst: {
+          args: Prisma.GrowthSettingFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GrowthSettingFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload>
+        }
+        findMany: {
+          args: Prisma.GrowthSettingFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload>[]
+        }
+        create: {
+          args: Prisma.GrowthSettingCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload>
+        }
+        createMany: {
+          args: Prisma.GrowthSettingCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.GrowthSettingDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload>
+        }
+        update: {
+          args: Prisma.GrowthSettingUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload>
+        }
+        deleteMany: {
+          args: Prisma.GrowthSettingDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GrowthSettingUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.GrowthSettingUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GrowthSettingPayload>
+        }
+        aggregate: {
+          args: Prisma.GrowthSettingAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGrowthSetting>
+        }
+        groupBy: {
+          args: Prisma.GrowthSettingGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GrowthSettingGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GrowthSettingCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GrowthSettingCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3386,6 +3453,15 @@ export const CouponScalarFieldEnum = {
 export type CouponScalarFieldEnum = (typeof CouponScalarFieldEnum)[keyof typeof CouponScalarFieldEnum]
 
 
+export const GrowthSettingScalarFieldEnum = {
+  key: 'key',
+  value: 'value',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GrowthSettingScalarFieldEnum = (typeof GrowthSettingScalarFieldEnum)[keyof typeof GrowthSettingScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3400,6 +3476,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const NullsOrder = {
@@ -3811,6 +3894,13 @@ export const CouponOrderByRelevanceFieldEnum = {
 export type CouponOrderByRelevanceFieldEnum = (typeof CouponOrderByRelevanceFieldEnum)[keyof typeof CouponOrderByRelevanceFieldEnum]
 
 
+export const GrowthSettingOrderByRelevanceFieldEnum = {
+  key: 'key'
+} as const
+
+export type GrowthSettingOrderByRelevanceFieldEnum = (typeof GrowthSettingOrderByRelevanceFieldEnum)[keyof typeof GrowthSettingOrderByRelevanceFieldEnum]
+
+
 
 /**
  * Field references
@@ -4184,6 +4274,7 @@ export type GlobalOmitConfig = {
   offer?: Prisma.OfferOmit
   banner?: Prisma.BannerOmit
   coupon?: Prisma.CouponOmit
+  growthSetting?: Prisma.GrowthSettingOmit
 }
 
 /* Types for Logging */
