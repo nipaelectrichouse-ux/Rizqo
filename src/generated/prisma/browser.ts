@@ -73,6 +73,16 @@ export type PriceHistory = Prisma.PriceHistoryModel
  */
 export type Review = Prisma.ReviewModel
 /**
+ * Model ProductQuestion
+ * 
+ */
+export type ProductQuestion = Prisma.ProductQuestionModel
+/**
+ * Model ProductAnswer
+ * 
+ */
+export type ProductAnswer = Prisma.ProductAnswerModel
+/**
  * Model WishlistItem
  * 
  */

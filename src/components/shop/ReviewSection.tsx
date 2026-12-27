@@ -31,10 +31,15 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
   const [submitting, setSubmitting] = useState(false)
   const [myReviewDone, setMyReviewDone] = useState(false)
 
+  // লগইন থাকলে সেশন টোকেন হেডারে — নিজের লুকানো রিভিউও তালিকায় আসবে
   const fetchPage = useCallback(async (pg: number) => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/catalog/reviews?productId=${encodeURIComponent(productId)}&page=${pg}`)
+      const { getMeta } = await import('@/lib/db')
+      const token = await getMeta<string>('session_token')
+      const res = await fetch(`/api/catalog/reviews?productId=${encodeURIComponent(productId)}&page=${pg}`, {
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+      })
       const json = (await res.json()) as { ok?: boolean } & Summary
       if (json.ok) {
         setData(json)
@@ -47,6 +52,7 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
   useEffect(() => {
     // লগইন করা থাকলে নিজের রিভিউ আছে কি না দেখা (আপডেট মোডের জন্য)
     if (status !== 'authenticated') return
+    void fetchPage(1)
     void fetch(`/api/catalog/reviews?productId=${encodeURIComponent(productId)}&page=1`)
       .then((r) => r.json())
       .then((j: { ok?: boolean } & Summary) => {
@@ -84,7 +90,7 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
   const pct = (n: number): number => (data.total ? Math.round((n / data.total) * 100) : 0)
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white shadow-sm">
+    <section id="review" className="rounded-xl border border-neutral-200 bg-white shadow-sm scroll-mt-32">
       <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
         <h2 className="text-base font-bold">রেটিং ও রিভিউ <span className="text-sm font-normal text-neutral-400">({bnNum(data.total)})</span></h2>
         {status === 'authenticated' ? (
@@ -172,6 +178,11 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
             </div>
             <StarRating rating={r.rating} size={13} className="mt-1.5" />
             {r.comment && <p className="mt-1 text-sm leading-relaxed text-neutral-600">{r.comment}</p>}
+            {!r.isActive && (
+              <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-700">
+                এই রিভিউটি অ্যাডমিন লুকিয়েছে — স্টোরে অন্য কাস্টমার দেখছে না, শুধু আপনি দেখছেন।
+              </p>
+            )}
           </li>
         ))}
       </ul>

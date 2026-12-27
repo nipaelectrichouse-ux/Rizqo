@@ -11,6 +11,7 @@
  * ও API দুটোই ব্যবহার করে।
  */
 import { prisma } from '@/lib/prisma'
+import { cacheLife, cacheTag } from 'next/cache'
 import type { Prisma } from '@/generated/prisma/client'
 
 // ─── ভিউ-মডেল ────────────────────────────────────────────────────────────────
@@ -451,6 +452,10 @@ export async function homeData(): Promise<HomeData> {
 
 /** লেআউট/ফুটারের জন্য হালকা গোনা — প্রতি পেজে চলে বলে মিনিমাল কুয়েরি */
 export async function storeCounts(): Promise<{ products: number; customers: number; orders: number }> {
+  'use cache'
+  // ফুটার/হোমের সামাজিক-প্রমাণ গোনা — সামান্য পুরনো হলেও দ্রুত (ক্যাশড)
+  cacheTag('store-counts')
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 })
   const [products, customers, orders] = await Promise.all([
     prisma.product.count({ where: { isActive: true } }),
     prisma.user.count({ where: { role: 'customer', isActive: true } }),
@@ -469,6 +474,11 @@ export interface CategoryNode {
 }
 
 export async function categoryTree(): Promise<CategoryNode[]> {
+  'use cache'
+  // লেআউট/মেগা-নেভ প্রতি পেজে এটা চালায় — TiDB ঘুরপাক বাঁচাতে ক্যাশ।
+  // ক্যাটাগরি বদলায় বিরল — ২ মিনিট stale-while-revalidate যথেষ্ট তাজা।
+  cacheTag('catalog-tree')
+  cacheLife({ stale: 60, revalidate: 120, expire: 600 })
   const [parents, children] = await Promise.all([
     prisma.category.findMany({
       where: { isActive: true, parentId: null },
@@ -501,31 +511,40 @@ export interface ReviewVM {
   comment: string | null
   authorName: string
   isVerifiedPurchase: boolean
+  /** false = অ্যাডমিন লুকিয়েছে — শুধু লেখক নিজে দেখছে */
+  isActive: boolean
   createdAt: string
 }
 
-export async function productReviews(productId: string, page = 1, pageSize = 10): Promise<{
+/**
+ * রিভিউ তালিকা। visibility নিয়ম (§মডারেশন):
+ *  - isActive=true → সবাই দেখে
+ *  - isActive=false (অ্যাডমিন লুকিয়েছে) → শুধু রিভিউ-লেখক নিজে দেখে, লুকানো ব্যাজসহ;
+ *    অন্য কাস্টমার/অতিথি দেখবে না। রেটিং সামারিতেও লুকানোটা গোনা হয় না।
+ */
+export async function productReviews(productId: string, page = 1, pageSize = 10, viewerId?: string): Promise<{
   items: ReviewVM[]
   total: number
   avg: number
   stars: Record<1 | 2 | 3 | 4 | 5, number>
 }> {
+  const visibleWhere = { productId, OR: [{ isActive: true }, ...(viewerId ? [{ isActive: false, userId: viewerId }] : [])] }
   const [rows, total, agg] = await Promise.all([
     prisma.review.findMany({
-      where: { productId, isActive: true },
-      orderBy: { createdAt: 'desc' },
+      where: visibleWhere,
+      orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: {
-        id: true, rating: true, title: true, comment: true, isVerifiedPurchase: true, createdAt: true,
+        id: true, rating: true, title: true, comment: true, isVerifiedPurchase: true, isActive: true, createdAt: true,
         user: { select: { name: true, phone: true } },
       },
     }),
-    prisma.review.count({ where: { productId, isActive: true } }),
+    prisma.review.count({ where: visibleWhere }),
     prisma.review.aggregate({ where: { productId, isActive: true }, _avg: { rating: true } }),
   ])
 
-  // স্টার-ব্রেকডাউন (৫টি বার-চার্টের জন্য)
+  // স্টার-ব্রেকডাউন (৫টি বার-চার্টের জন্য) — শুধু দৃশ্যমান (active) গুলো
   const starRows = await prisma.review.groupBy({
     by: ['rating'],
     where: { productId, isActive: true },
@@ -544,6 +563,7 @@ export async function productReviews(productId: string, page = 1, pageSize = 10)
       comment: r.comment,
       authorName: r.user?.name?.trim() || maskPhone(r.user?.phone ?? ''),
       isVerifiedPurchase: r.isVerifiedPurchase,
+      isActive: r.isActive,
       createdAt: r.createdAt.toISOString(),
     })),
     total,
@@ -599,4 +619,52 @@ export async function searchSuggest(q: string): Promise<{
     })),
     categories: cats.map((c) => ({ slug: c.slug, name: c.nameBn ?? c.name })),
   }
+}
+// ─── প্রশ্ন-উত্তর (Daraz-স্টাইল Q&A) ──────────────────────────────────────────
+
+export interface QuestionVM {
+  id: string
+  question: string
+  askerName: string
+  isActive: boolean // false = শুধু প্রশ্নকর্তা নিজে দেখবে (লুকানো)
+  createdAt: string
+  answers: { id: string; answer: string; authorName: string; authorRole: string | null; createdAt: string }[]
+}
+
+/**
+ * পণ্যের প্রশ্ন-উত্তর। visibility নিয়ম:
+ *  - isActive=true → সবাই দেখে
+ *  - isActive=false → শুধু প্রশ্নকর্তা (viewerId) দেখে — লুকানো ব্যাজসহ
+ */
+export async function productQuestions(productId: string, viewerId?: string, limit = 50): Promise<QuestionVM[]> {
+  const rows = await prisma.productQuestion.findMany({
+    where: { productId, OR: [{ isActive: true }, ...(viewerId ? [{ isActive: false, userId: viewerId }] : [])] },
+    orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
+    take: limit,
+    select: {
+      id: true, question: true, isActive: true, createdAt: true,
+      user: { select: { name: true, phone: true } },
+      answers: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true, answer: true, createdAt: true,
+          user: { select: { name: true, phone: true, role: true } },
+        },
+      },
+    },
+  })
+  return rows.map((q) => ({
+    id: q.id,
+    question: q.question,
+    askerName: q.user?.name?.trim() || maskPhone(q.user?.phone ?? ''),
+    isActive: q.isActive,
+    createdAt: q.createdAt.toISOString(),
+    answers: q.answers.map((a) => ({
+      id: a.id,
+      answer: a.answer,
+      authorName: a.user?.name?.trim() || maskPhone(a.user?.phone ?? ''),
+      authorRole: a.user?.role ?? null,
+      createdAt: a.createdAt.toISOString(),
+    })),
+  }))
 }

@@ -53,7 +53,7 @@ export function ProductCard({ p }: { p: ProductCardVM }) {
   return (
     <Link
       href={`/product/${p.slug}`}
-      className="group relative flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+      className="group relative flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-teal-200 hover:shadow-lg"
     >
       {/* ছবি */}
       <div className={`relative aspect-square ${p.image ? '' : `bg-gradient-to-br ${catColorOf(p.slug)}`}`}>
@@ -109,7 +109,7 @@ export function ProductCard({ p }: { p: ProductCardVM }) {
         <button
           onClick={quickAdd}
           disabled={outOfStock || (p.variantCount > 1)}
-          className="mt-2 w-full rounded-lg bg-orange-500 py-1.5 text-xs font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-neutral-300"
+          className="rzq-btn-primary mt-2 w-full py-1.5 text-xs disabled:bg-neutral-300"
         >
           {outOfStock ? 'স্টক শেষ' : p.variantCount > 1 ? 'বিস্তারিত দেখুন' : 'কার্টে যোগ করুন'}
         </button>

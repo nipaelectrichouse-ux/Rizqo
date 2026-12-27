@@ -2,8 +2,9 @@
 
 /**
  * রিজকো — অ্যাডমিন ERP (§৭): অর্ডার ম্যানেজমেন্ট, প্রোডাক্ট/দাম (ইতিহাসসহ), চাহিদা কিউ,
- * পুশ কম্পোজার, বাকি খাতা (DueLedger), অডিট লগ। ফোন মাস্কড (017***678) —
+ * পুশ কম্পোজার, প্রশ্ন-উত্তর/রিভিউ মডারেশন, অডিট লগ। ফোন মাস্কড (017***678) —
  * রিভিল POST /api/admin/reveal-phone, প্রতিবার AuditLog('PHONE_REVEAL') হয়।
+ * (বাকি খাতা সিস্টেম বাদ — পেমেন্ট শুধু COD/ওয়ালেট।)
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -13,6 +14,7 @@ import { apiFetch, ApiError } from '@/lib/api-client'
 import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
+import { MapPicker } from '@/components/shop/MapPicker'
 
 const STATUS_BN: Record<string, string> = {
   PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
@@ -28,6 +30,49 @@ const NEXT_STEPS: Record<string, { status: string; label: string }[]> = {
   CANCELLED: [], RETURNED: [],
 }
 
+/** ছবি ম্যানেজার — মাল্টি-ফটো + যেকোনো ছবি ফিচার্ড (প্রথম ঘরে এনে) */
+function ImageManager({ images, onChange }: { images: string[]; onChange: (imgs: string[]) => void }) {
+  const setFeatured = (idx: number): void => {
+    if (idx === 0) return
+    const next = [...images]
+    const [pick] = next.splice(idx, 1)
+    onChange([pick, ...next])
+  }
+  const move = (idx: number, dir: -1 | 1): void => {
+    const j = idx + dir
+    if (j < 0 || j >= images.length) return
+    const next = [...images]
+    ;[next[idx], next[j]] = [next[j], next[idx]]
+    onChange(next)
+  }
+  const remove = (idx: number): void => {
+    onChange(images.filter((_, i) => i !== idx))
+  }
+  if (images.length === 0) return null
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {images.map((url, i) => (
+        <div key={`${url}-${i}`} className={`relative rounded-lg border-2 p-0.5 ${i === 0 ? 'border-teal-500 bg-teal-50' : 'border-neutral-200'}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt={`ছবি ${i + 1}`} className="h-16 w-16 rounded-md object-cover" />
+          {i === 0 ? (
+            <span className="absolute -top-2 left-0 rounded-full bg-teal-600 px-1.5 py-0.5 text-[9px] font-bold text-white">★ ফিচার্ড</span>
+          ) : (
+            <button onClick={() => setFeatured(i)} title="এটাকে ফিচার্ড ছবি করুন"
+              className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-[11px] text-white shadow"
+              aria-label="ফিচার্ড করুন">★</button>
+          )}
+          <div className="mt-0.5 flex items-center justify-center gap-0.5 pb-0.5">
+            <button onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="আগে সরান">◀</button>
+            <button onClick={() => remove(i)} className="px-1 text-[11px] text-red-500" aria-label="ছবি সরান">✕</button>
+            <button onClick={() => move(i, 1)} disabled={i === images.length - 1} className="px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="পরে সরান">▶</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 interface AdminOrder {
   id: string; orderNo: string; status: string; total: string; savingsAmount: string; paymentMethod: string
   customerId: string; riderId: string | null; deliveryOtp?: string | null; updatedAt?: string
@@ -38,6 +83,7 @@ interface AdminOrder {
 }
 interface AdminProduct {
   id: string; title: string; currentPrice: string; retailPrice: string; floorPrice: string | null; ceilingPrice: string | null; isActive: boolean
+  imagesJson?: unknown
   category?: { name?: string }
   variants: { id: string; sku: string; unitName: string; price: string; stockQty: number }[]
 }
@@ -48,10 +94,11 @@ interface AdminReviewRow {
   product: { id: string; title: string; slug: string }
   user: { name: string | null; phone: string }
 }
-interface DueEntry {
-  id: string; amount: string; paidAmount: string; status: string; createdAt: string
-  customer?: { name?: string; phone?: string; dueBalance?: string; creditLimit?: string }
-  order?: { orderNo?: string; total?: string } | null
+interface AdminQuestionRow {
+  id: string; question: string; isActive: boolean; createdAt: string
+  product: { id: string; title: string; slug: string }
+  user: { name: string | null; phone: string }
+  answers: { id: string; answer: string; createdAt: string; user: { name: string | null; role: string } }[]
 }
 interface AuditRow {
   id: string; action: string; entityType?: string | null; entityId?: string | null; ip?: string | null; createdAt: string
@@ -86,12 +133,11 @@ const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
 export default function AdminPanel() {
   const router = useRouter()
   const { status: authStatus, user, logout, init } = useAuthStore()
-  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'due' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners'>('orders')
+  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners'>('orders')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
   const [products, setProducts] = useState<AdminProduct[]>([])
   const [demands, setDemands] = useState<Record<string, unknown>[]>([])
-  const [dueEntries, setDueEntries] = useState<DueEntry[]>([])
   const [auditLogs, setAuditLogs] = useState<AuditRow[]>([])
   const [assigning, setAssigning] = useState<string | null>(null)
   const [riderPick, setRiderPick] = useState('')
@@ -101,6 +147,8 @@ export default function AdminPanel() {
   const [busy, setBusy] = useState(false)
   const [revealed, setRevealed] = useState<Record<string, { customerPhone: string; receiverPhone: string | null }>>({})
   const [histModal, setHistModal] = useState<{ title: string; entries: PriceHistEntry[] } | null>(null)
+  const [editImg, setEditImg] = useState<{ id: string; title: string; images: string[] } | null>(null)
+  const imgFileRef = useRef<HTMLInputElement | null>(null)
   const [report, setReport] = useState<ReportData | null>(null)
   const [cats, setCats] = useState<CategoryRow[]>([])
   const [zones, setZones] = useState<ZoneRow[]>([])
@@ -110,19 +158,22 @@ export default function AdminPanel() {
   const [coupons, setCoupons] = useState<CouponRow[]>([])
   const [banners, setBanners] = useState<BannerRow[]>([])
   const [adminReviews, setAdminReviews] = useState<AdminReviewRow[]>([])
+  const [adminQuestions, setAdminQuestions] = useState<AdminQuestionRow[]>([])
   const [showProdForm, setShowProdForm] = useState(false)
   const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
   const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000' })
   const [couponForm, setCouponForm] = useState({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
   const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
   const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
-  const [creditEdit, setCreditEdit] = useState<{ id: string; value: string } | null>(null)
   // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
   const [showPass, setShowPass] = useState<Record<string, boolean>>({})
   const [passEdit, setPassEdit] = useState<{ id: string; value: string } | null>(null)
   const [editUser, setEditUser] = useState<{ id: string; name: string; phone: string } | null>(null)
   const [showNewUser, setShowNewUser] = useState(false)
-  const [newUser, setNewUser] = useState({ name: '', phone: '', password: '', role: 'rider', creditLimit: '0' })
+  const [newUser, setNewUser] = useState({ name: '', phone: '', password: '', role: 'rider' })
+  // কাস্টমারের ঠিকানা — স্টাফ ম্যাপ-পিকার থেকে পিন বসিয়ে সেভ করে (ফোন-অর্ডার/হেল্পডেস্ক)
+  const [locUser, setLocUser] = useState<{ id: string; name: string; phone: string } | null>(null)
+  const [locForm, setLocForm] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
   const ordersSince = useRef('') // ডেল্টা ওয়াটারমার্ক — শুধু বদলানো অর্ডার
   const tabRef = useRef(tab)
   const searchRoleRef = useRef({ search: '', role: '' })
@@ -232,27 +283,6 @@ export default function AdminPanel() {
     }
   }
 
-  /** বাকি খাতা সেটেল (নগদ গ্রহণ) */
-  const settleDue = async (entryId: string) => {
-    setBusy(true)
-    try {
-      const res = await apiFetch<{ settled: string; status: string }>('/api/admin/due-ledger', { body: { entryId } })
-      setMsg(`বাকি পরিশোধ রেকর্ড হয়েছে — ${taka(res.settled)} (${res.status})`)
-      await loadDue()
-    } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
-    }
-    setBusy(false)
-    setTimeout(() => setMsg(null), 3000)
-  }
-
-  const loadDue = useCallback(async () => {
-    try {
-      const res = await apiFetch<{ entries: DueEntry[] }>('/api/admin/due-ledger')
-      setDueEntries(res.entries ?? [])
-    } catch { /* নগণ্য */ }
-  }, [])
-
   const loadAudit = useCallback(async () => {
     try {
       const res = await apiFetch<{ logs: AuditRow[] }>('/api/admin/audit?take=120')
@@ -312,14 +342,48 @@ export default function AdminPanel() {
     setTimeout(() => setMsg(null), 2500)
   }
 
+  /** প্রশ্ন-উত্তর মডারেশন — লিস্ট */
+  function loadQuestions(): void {
+    apiFetch<{ questions: AdminQuestionRow[] }>('/api/admin/questions')
+      .then((r) => setAdminQuestions(r.questions ?? []))
+      .catch(() => undefined)
+  }
+
+  /** প্রশ্ন লুকাও/চালু — লুকালে শুধু প্রশ্নকর্তা নিজে দেখবে */
+  const toggleQuestion = async (id: string, isActive: boolean): Promise<void> => {
+    try {
+      await apiFetch('/api/admin/questions', { method: 'PATCH', body: { id, isActive } })
+      setAdminQuestions((rows) => rows.map((r) => (r.id === id ? { ...r, isActive } : r)))
+      setMsg(isActive ? 'প্রশ্ন চালু হয়েছে' : 'প্রশ্ন লুকানো হয়েছে — শুধু প্রশ্নকর্তা দেখবে')
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setTimeout(() => setMsg(null), 3000)
+  }
+
+  /** ইউজারের ঠিকানা ম্যাপ থেকে সেভ (admin/staff) */
+  const saveUserLocation = async (): Promise<void> => {
+    if (!locUser) return
+    setBusy(true)
+    try {
+      await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: locUser.id, action: 'addLocation', label: locForm.label || 'লোকেশন', address: locForm.address, lat: locForm.lat, lng: locForm.lng } })
+      setMsg(`ঠিকানা সেভ হয়েছে ✔ — ${locUser.name}`)
+      setLocUser(null)
+      setLocForm({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setBusy(false)
+    setTimeout(() => setMsg(null), 3000)
+  }
+
   // লাইভ — স্ট্যাটাস বদল/নতুন অর্ডার/স্টক বদল অটো দেখা যাবে (রিফ্রেশ ছাড়াই)
   useEffect(() => { tabRef.current = tab }, [tab])
   useEffect(() => { searchRoleRef.current = { search: userSearch, role: userRole } }, [userSearch, userRole])
   useLiveSync(() => {
     void load() // অর্ডার ডেল্টা — সস্তা
     const t = tabRef.current
-    if (t === 'due') void loadDue()
-    else if (t === 'audit') void loadAudit()
+    if (t === 'audit') void loadAudit()
     else if (t === 'users') void loadUsers(searchRoleRef.current.search, searchRoleRef.current.role)
     else if (t === 'categories') void loadCats()
   }, 6000)
@@ -327,7 +391,7 @@ export default function AdminPanel() {
   /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload) */
   const uploadImages = async (files: FileList): Promise<void> => {
     const urls: string[] = []
-    for (const file of Array.from(files).slice(0, 5)) {
+    for (const file of Array.from(files).slice(0, 8)) {
       try {
         const buf = await file.arrayBuffer()
         const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
@@ -339,6 +403,40 @@ export default function AdminPanel() {
       }
     }
     if (urls.length) setProdForm((f) => ({ ...f, images: [...f.images, ...urls].slice(0, 8) }))
+  }
+
+  /** বিদ্যমান প্রোডাক্টে আরও ছবি আপলোড */
+  const uploadImagesForEdit = async (files: FileList): Promise<void> => {
+    if (!editImg) return
+    const urls: string[] = []
+    for (const file of Array.from(files).slice(0, 8)) {
+      try {
+        const buf = await file.arrayBuffer()
+        const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
+        const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
+        urls.push(res.url)
+      } catch (e) {
+        setMsg(e instanceof ApiError ? e.message : 'ছবি আপলোড ব্যর্থ')
+        setTimeout(() => setMsg(null), 3000)
+      }
+    }
+    if (urls.length) setEditImg((cur) => (cur ? { ...cur, images: [...cur.images, ...urls].slice(0, 10) } : cur))
+  }
+
+  /** বিদ্যমান প্রোডাক্টের ছবি-অ্যারে সেভ (ফিচার্ড/ক্রম/মুছা — সব এক PATCH-এ) */
+  const saveProductImages = async (): Promise<void> => {
+    if (!editImg) return
+    setBusy(true)
+    try {
+      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: editImg.id, imagesJson: editImg.images } })
+      setMsg('ছবি আপডেট হয়েছে ✔ — কভার ছবিসহ সব প্লেসে সাথে সাথে বদলে যাবে')
+      setEditImg(null)
+      await load()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setBusy(false)
+    setTimeout(() => setMsg(null), 3500)
   }
 
   /** প্রোডাক্টের দামের ইতিহাস মডাল */
@@ -372,8 +470,8 @@ export default function AdminPanel() {
       </header>
 
       <nav className="mb-4 flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
-        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['due', 'বাকি খাতা'], ['audit', 'অডিট']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => { setTab(k); if (k === 'due') void loadDue(); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
+        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['audit', 'অডিট']] as const).map(([k, l]) => (
+          <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
         ))}
       </nav>
 
@@ -464,22 +562,8 @@ export default function AdminPanel() {
                   className="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs"
                   onChange={(e) => { if (e.target.files?.length) void uploadImages(e.target.files) }}
                 />
-                {prodForm.images.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {prodForm.images.map((url, i) => (
-                      <span key={url} className="relative">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={url} alt={`ছবি ${i + 1}`} className="h-14 w-14 rounded-md border border-neutral-200 object-cover" />
-                        <button
-                          onClick={() => setProdForm((f) => ({ ...f, images: f.images.filter((u) => u !== url) }))}
-                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] text-white"
-                          aria-label="ছবি সরান"
-                        >✕</button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <p className="mt-1 text-xs text-neutral-400">ছবি সরাসরি ImgBB-তে হোস্ট হয় — প্রথমটা কভার হিসেবে দেখাবে।</p>
+                <ImageManager images={prodForm.images} onChange={(imgs) => setProdForm((f) => ({ ...f, images: imgs }))} />
+                <p className="mt-1 text-xs text-neutral-400">একসাথে একাধিক ছবি নির্বাচন করা যায় (সর্বোচ্চ ৮) — ImgBB-তে হোস্ট হয়। যেকোনো ছবিতে ★ চেপে সেটাকে ফিচার্ড (কভার) বানান; ◀ ▶ দিয়ে ক্রম ঠিক করুন।</p>
               </div>
               <button
                 className={`${btn} mt-2`}
@@ -535,12 +619,38 @@ export default function AdminPanel() {
                     <div className="flex gap-1.5">
                       <button className={btn2} onClick={() => setPriceEdit({ id: p.id, value: String(p.currentPrice) })}>দাম বদল</button>
                       <button className={btn2} onClick={() => void openHistory(p)}>ইতিহাস</button>
+                      <button className={btn2} onClick={() => {
+                        const imgs = Array.isArray(p.imagesJson) ? (p.imagesJson as unknown[]).map(String).filter((x) => /^https?:\/\//.test(x)) : []
+                        setEditImg({ id: p.id, title: p.title, images: imgs })
+                      }}>ছবি</button>
                     </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {editImg && (
+            <div className="m-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-sm font-semibold text-teal-800">🖼️ ছবি ম্যানেজ — {editImg.title}</p>
+                <button className={btn2} onClick={() => setEditImg(null)}>বন্ধ</button>
+              </div>
+              <ImageManager images={editImg.images} onChange={(imgs) => setEditImg((cur) => (cur ? { ...cur, images: imgs } : cur))} />
+              <input
+                ref={imgFileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => { if (e.target.files?.length) void uploadImagesForEdit(e.target.files); e.target.value = '' }}
+              />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button className={btn2} onClick={() => imgFileRef.current?.click()}>+ নতুন ছবি যোগ (একাধিক)</button>
+                <button className={btn} disabled={busy} onClick={() => void saveProductImages()}>সেভ করুন ({editImg.images.length} ছবি)</button>
+              </div>
+              <p className="mt-1 text-xs text-neutral-500">যেকোনো ছবিতে ★ চাপলে সেটা ফিচার্ড/কভার হবে — স্টোরফ্রন্ট কার্ডে প্রথমেই দেখা যাবে।</p>
+            </div>
+          )}
           <p className="border-t border-neutral-100 p-3 text-xs text-neutral-400">দাম কমালে &quot;দাম কমলে জানান&quot; ওয়াচকারীরা স্বয়ংক্রিয় পুশ পাবেন। floor/ceiling সীমা সম্মানিত হয়।</p>
           </div>
         </div>
@@ -553,6 +663,42 @@ export default function AdminPanel() {
           {adminReviews.length === 0 && (
             <div className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">এখনো কোনো রিভিউ নেই</div>
           )}
+          {/* প্রশ্ন-উত্তর মডারেশন */}
+          <div className="mt-2 flex items-center justify-between">
+            <h3 className="text-sm font-bold">প্রশ্ন-উত্তর মডারেশন <span className="text-xs font-normal text-neutral-400">({adminQuestions.length.toLocaleString('bn-BD')})</span></h3>
+            <button className={btn2} onClick={() => void loadQuestions()}>প্রশ্ন লোড</button>
+          </div>
+          <p className="text-xs text-neutral-500">কাস্টমারের প্রশ্নে সরাসরি পণ্য পেজেই উত্তর দেওয়া যায় (নিচের বক্সে লিখে Enter)। অনুপযুক্ত হলে &quot;লুকান&quot; চাপুন — প্রশ্নটি তখন শুধু প্রশ্নকর্তা নিজে দেখবে, অন্য কাস্টমার দেখবে না।</p>
+          {adminQuestions.length === 0 && (
+            <div className="rounded-xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-400">কোনো প্রশ্ন নেই — প্রশ্ন লোড চাপুন</div>
+          )}
+          {adminQuestions.map((qq) => (
+            <article key={qq.id} className={`rounded-xl border bg-white p-4 shadow-sm ${qq.isActive ? 'border-neutral-200' : 'border-red-200 bg-red-50/40'}`}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">
+                    {qq.product?.title ?? 'প্রোডাক্ট'}
+                    {!qq.isActive && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-600">লুকানো</span>}
+                  </p>
+                  <p className="mt-1 text-sm text-neutral-700"><b>প্রশ্ন:</b> {qq.question}</p>
+                  <p className="mt-0.5 text-xs text-neutral-400">{qq.user?.name ?? '—'} ({qq.user?.phone}) · {new Date(qq.createdAt).toLocaleDateString('bn-BD')}</p>
+                  {qq.answers.map((a) => (
+                    <p key={a.id} className="mt-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs text-neutral-700">
+                      <b className="text-teal-700">{a.user?.name}:</b> {a.answer}
+                    </p>
+                  ))}
+                </div>
+                <div className="flex gap-1.5">
+                  {qq.isActive ? (
+                    <button className={`${btn2} text-red-600`} onClick={() => void toggleQuestion(qq.id, false)}>লুকান</button>
+                  ) : (
+                    <button className={btn2} onClick={() => void toggleQuestion(qq.id, true)}>চালু করুন</button>
+                  )}
+                  <a className={btn2} href={`/product/${qq.product?.slug ?? ''}`} target="_blank" rel="noreferrer">পেজে যান</a>
+                </div>
+              </div>
+            </article>
+          ))}
           {adminReviews.map((r) => (
             <article key={r.id} className={`rounded-xl border bg-white p-4 shadow-sm ${r.isActive ? 'border-neutral-200' : 'border-red-200 bg-red-50/40'}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -612,29 +758,7 @@ export default function AdminPanel() {
         </div>
       )}
 
-      {tab === 'due' && (
-        <div className="space-y-3">
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm font-semibold text-amber-800">বাকি খাতা — মোট বাকি: {taka(dueEntries.reduce((s, e) => s + Number(e.amount) - Number(e.paidAmount), 0))}</p>
-            <p className="mt-0.5 text-xs text-amber-700">নগদ/বিকাশে টাকা পেয়ে &quot;পরিশোধ&quot; চাপলে DueLedger + ইউজারের dueBalance একসাথে আপডেট হবে (অডিট লগসহ)।</p>
-          </div>
-          {dueEntries.map((e) => (
-            <article key={e.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold">{e.customer?.name} ({e.customer?.phone})</p>
-                  <p className="text-xs text-neutral-500">
-                    {e.order?.orderNo ? `অর্ডার ${e.order.orderNo} · ` : ''}মোট {taka(e.amount)} · পরিশোধিত {taka(e.paidAmount)} · বাকি <b className="text-amber-700">{taka(Number(e.amount) - Number(e.paidAmount))}</b> · মোট বাকি লিমিট {taka(e.customer?.creditLimit)}
-                  </p>
-                  <p className="text-xs text-neutral-400">{bnTime(e.createdAt)} · {String(e.status)}</p>
-                </div>
-                <button className={btn} onClick={() => void settleDue(e.id)} disabled={busy}>পরিশোধ (পুরোটা)</button>
-              </div>
-            </article>
-          ))}
-          {dueEntries.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কোনো বাকি খাতা নেই</p>}
-        </div>
-      )}
+      {/* বাকি খাতা ট্যাব বাদ — পেমেন্ট এখন শুধু COD/ওয়ালেট */}
 
       {tab === 'audit' && (
         <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -771,14 +895,13 @@ export default function AdminPanel() {
                     <select className={input} value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
                       {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
                     </select>
-                    <input className={input} placeholder="বাকি সীমা ৳ (optional)" inputMode="numeric" value={newUser.creditLimit} onChange={(e) => setNewUser({ ...newUser, creditLimit: e.target.value })} />
                   </div>
                   <button className={btn} disabled={busy || !newUser.name || !newUser.phone || newUser.password.length < 8} onClick={async () => {
                     setBusy(true)
                     try {
-                      await apiFetch('/api/admin/users', { body: { name: newUser.name, phone: newUser.phone, password: newUser.password, role: newUser.role, creditLimit: Number(newUser.creditLimit) || 0 } })
+                      await apiFetch('/api/admin/users', { body: { name: newUser.name, phone: newUser.phone, password: newUser.password, role: newUser.role } })
                       setMsg(`ইউজার তৈরি হয়েছে ✔ (${newUser.role}) — ফোন: ${newUser.phone}`)
-                      setNewUser({ name: '', phone: '', password: '', role: 'rider', creditLimit: '0' })
+                      setNewUser({ name: '', phone: '', password: '', role: 'rider' })
                       setShowNewUser(false)
                       await loadUsers(userSearch, userRole)
                     } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
@@ -800,7 +923,7 @@ export default function AdminPanel() {
           </div>
           <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
             <table className="w-full text-sm">
-              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">বাকি/সীমা</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
+              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
               <tbody>
                 {users.map((u) => (
                   <tr key={u.id} className="border-t border-neutral-100">
@@ -859,16 +982,6 @@ export default function AdminPanel() {
                     </td>
                     <td className="p-3 text-xs">{taka(u.walletAccount?.balance)}</td>
                     <td className="p-3 text-xs">
-                      {creditEdit?.id === u.id ? (
-                        <div className="flex gap-1"><input className={`${input} w-20 text-xs`} value={creditEdit.value} onChange={(e) => setCreditEdit({ id: u.id, value: e.target.value })} /><button className={btn} onClick={async () => {
-                          try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'setCredit', creditLimit: Number(creditEdit.value) } }); setMsg('ক্রেডিট লিমিট সেট হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
-                          setCreditEdit(null); setTimeout(() => setMsg(null), 2500)
-                        }}>সেভ</button></div>
-                      ) : (
-                        <>{taka(u.dueBalance)} / <button className="underline" onClick={() => setCreditEdit({ id: u.id, value: String(u.creditLimit) })}>{taka(u.creditLimit)}</button></>
-                      )}
-                    </td>
-                    <td className="p-3 text-xs">
                       {u.isBlocked ? <span className="text-red-600">ব্লকড{u.blockedReason ? ` — ${u.blockedReason}` : ''}</span> : u.isVerified ? <span className="text-green-700">ভেরিফায়েড</span> : <span className="text-amber-600">অযাচাইকৃত</span>}
                     </td>
                     <td className="p-3">
@@ -878,6 +991,7 @@ export default function AdminPanel() {
                           setTimeout(() => setMsg(null), 2500)
                         }}>{u.isBlocked ? 'আনব্লক' : 'ব্লক'}</button>
                         {!u.isBlocked && <button className={btn2} onClick={() => setEditUser({ id: u.id, name: u.name, phone: u.phone })}>এডিট</button>}
+                        {!u.isBlocked && <button className={btn2} onClick={() => setLocUser({ id: u.id, name: u.name, phone: u.phone })}>📍 লোকেশন</button>}
                         {canSeePass && u.role !== 'super_admin' && u.id !== user?.id && (
                           <button className={`${btn2} text-red-600`} onClick={async () => {
                             if (!window.confirm(`${u.name} (${u.phone}) ডিলিট করতে চান? অর্ডার/হিসাব থাকলে ডিলিট হবে না — ব্লক করুন।`)) return
@@ -889,10 +1003,26 @@ export default function AdminPanel() {
                     </td>
                   </tr>
                 ))}
-                {users.length === 0 && <tr><td colSpan={canSeePass ? 7 : 6} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
+                {users.length === 0 && <tr><td colSpan={canSeePass ? 6 : 5} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
               </tbody>
             </table>
           </div>
+          {locUser && (
+            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-sm font-semibold text-teal-800">📍 ঠিকানা বসান — {locUser.name} ({locUser.phone})</p>
+                <button className={btn2} onClick={() => setLocUser(null)}>বন্ধ</button>
+              </div>
+              <div className="grid gap-2 md:grid-cols-2">
+                <input className={input} placeholder="লেবেল (বাড়ি/দোকান)" value={locForm.label} onChange={(e) => setLocForm({ ...locForm, label: e.target.value })} />
+                <input className={input} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে)" value={locForm.address} onChange={(e) => setLocForm({ ...locForm, address: e.target.value })} />
+              </div>
+              <div className="mt-2">
+                <MapPicker lat={locForm.lat} lng={locForm.lng} onChange={(la, ln, opts) => setLocForm((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address }))} height={240} />
+              </div>
+              <button className={`${btn} mt-2 w-full`} disabled={busy} onClick={() => void saveUserLocation()}>ঠিকানা সেভ করুন (কাস্টমার প্যানেলে দেখাবে)</button>
+            </div>
+          )}
           <p className="text-xs text-neutral-400">মোট {users.length} জন দেখানো হচ্ছে{canSeePass ? '। পাসওয়ার্ড দেখা/কপি/বদল + এডিট/ডিলিট শুধু admin/super_admin-এর জন্য' : ''}। ব্লক = লগইন/অর্ডার বন্ধ; ডিলিট = হিসাব না থাকলেই সম্ভব।</p>
         </div>
       )}

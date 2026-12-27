@@ -25,12 +25,19 @@ export default function CartPage() {
   const cart = useCartStore()
   const [images, setImages] = useState<Record<string, string | null>>({})
   const [slugs, setSlugs] = useState<Record<string, string>>({})
+  // ফ্রি-ডেলিভারি থ্রেশহোল্ড — জোন থেকে (গোল-গ্রেডিয়েন্ট প্রগ্রেস বার)
+  const [freeAt, setFreeAt] = useState<number | null>(null)
 
   useEffect(() => {
     void cart.load()
   }, [cart])
 
   useEffect(() => {
+    void getDb().zones.toArray().then((rows) => {
+      const withThreshold = rows.filter((z) => Number((z as SyncRow).freeDeliveryThreshold) > 0)
+      const cheapest = withThreshold.sort((a, b) => Number((a as SyncRow).freeDeliveryThreshold) - Number((b as SyncRow).freeDeliveryThreshold))[0]
+      if (cheapest) setFreeAt(Number((cheapest as SyncRow).freeDeliveryThreshold))
+    }).catch(() => undefined)
     void getDb().products.toArray().then((rows) => {
       const map: Record<string, string | null> = {}
       const slugMap: Record<string, string> = {}
@@ -109,7 +116,24 @@ export default function CartPage() {
           </ul>
 
           {/* সামারি */}
-          <aside className="h-fit rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:sticky lg:top-36">
+          <aside className="h-fit space-y-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:sticky lg:top-36">
+            {/* ফ্রি-ডেলিভারি প্রগ্রেস — আর কত কিনলে ফ্রি (বাস্তব জোন থ্রেশহোল্ড) */}
+            {freeAt != null && freeAt > 0 && (
+              subtotal >= freeAt ? (
+                <div className="rounded-lg bg-green-50 px-3 py-2.5 text-xs font-bold text-green-700">
+                  🎉 অভিনন্দন! আপনার এই অর্ডারে ডেলিভারি ফ্রি — {taka(freeAt)}+ অর্ডারে সবসময় ফ্রি
+                </div>
+              ) : (
+                <div className="rounded-lg bg-orange-50 px-3 py-2.5">
+                  <p className="text-xs font-semibold text-orange-700">
+                    🚚 আর <b>{taka(freeAt - subtotal)}</b> কিনলেই ডেলিভারি একদম ফ্রি!
+                  </p>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-orange-100">
+                    <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-teal-500 transition-all" style={{ width: `${Math.min(100, Math.round((subtotal / freeAt) * 100))}%` }} />
+                  </div>
+                </div>
+              )
+            )}
             <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
             <div className="mt-3 space-y-1.5 text-sm">
               <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
@@ -117,7 +141,7 @@ export default function CartPage() {
               <div className="flex justify-between text-xs text-neutral-400"><span>ডেলিভারি চার্জ</span><span>চেকআউটে জোন অনুযায়ী</span></div>
               <div className="flex justify-between border-t border-neutral-200 pt-2"><span>মোট (আনুমানিক)</span><b className="text-teal-700">{taka(subtotal)}</b></div>
             </div>
-            <button onClick={() => router.push('/checkout')} className="mt-4 w-full rounded-lg bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-600">
+            <button onClick={() => router.push('/checkout')} className="rzq-btn-primary mt-4 w-full py-3 text-sm">
               চেকআউটে যান →
             </button>
             <Link href="/products" className="mt-2 block text-center text-xs font-semibold text-teal-700 hover:underline">আরও কিনুন</Link>

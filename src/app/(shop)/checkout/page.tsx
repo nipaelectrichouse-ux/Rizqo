@@ -19,6 +19,7 @@ import { apiFetch, ApiError } from '@/lib/api-client'
 import { newId } from '@/lib/id'
 import { taka } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
+import { MapPicker } from '@/components/shop/MapPicker'
 
 const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500'
 const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50'
@@ -32,11 +33,11 @@ export default function CheckoutPage() {
   const [products, setProducts] = useState<SyncRow[]>([])
   const [zones, setZones] = useState<SyncRow[]>([])
   const [locations, setLocations] = useState<SyncRow[]>([])
-  const [payMethod, setPayMethod] = useState<'COD' | 'WALLET' | 'DUE'>('COD')
+  const [payMethod, setPayMethod] = useState<'COD' | 'WALLET'>('COD')
   const [locId, setLocId] = useState('')
   const [zoneId, setZoneId] = useState('')
   const [locForm, setLocForm] = useState(false)
-  const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: '23.7808', lng: '90.2794' })
+  const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
   const [couponInput, setCouponInput] = useState('')
   const [couponInfo, setCouponInfo] = useState<{ code: string; discount: number; freeDelivery: boolean; message: string; valid: boolean } | null>(null)
   const [placing, setPlacing] = useState(false)
@@ -114,12 +115,12 @@ export default function CheckoutPage() {
   const saveLocation = async (): Promise<void> => {
     const row = await insertRemote('customer_locations', {
       customerId: user?.id ?? '', label: newLoc.label || 'লোকেশন', address: newLoc.address,
-      lat: Number(newLoc.lat), lng: Number(newLoc.lng), isDefault: locations.length === 0, isVerified: false,
+      lat: newLoc.lat, lng: newLoc.lng, isDefault: locations.length === 0, isVerified: false,
     })
     setLocId(String(row.id))
     setLocForm(false)
     void reload()
-    toast('লোকেশন সেভ হয়েছে')
+    toast('লোকেশন সেভ হয়েছে — ম্যাপ-পিনসহ')
   }
 
   const placeOrder = async (): Promise<void> => {
@@ -158,7 +159,19 @@ export default function CheckoutPage() {
         <h1 className="mt-3 text-lg font-extrabold text-green-700">অর্ডার গ্রহণ হয়েছে!</h1>
         <p className="mt-1 text-sm text-neutral-600">অর্ডার নম্বর: <b className="font-mono">{placedNo}</b></p>
         <p className="mt-2 text-xs text-neutral-500">অফলাইনে থাকলেও নেট এলেই সার্ভারে সিঙ্ক হবে। ডেলিভারির সময় OTP দেখান।</p>
-        <div className="mt-5 flex gap-2">
+        {/* Hormozi-লুপ: সাকসেস মোমেন্ট = রেফারেল শেয়ারের সেরা সময় */}
+        {user?.referralCode && (
+          <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
+            <p className="text-xs font-bold text-amber-800">🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ওয়ালেটেই ৳৫০ করে ঢুকবে</p>
+            <button
+              className="mt-2 w-full rounded-lg bg-amber-500 py-2 text-xs font-bold text-white hover:bg-amber-600"
+              onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/login?ref=${user.referralCode}`); toast('রেফারেল লিংক কপি হয়েছে!') }}
+            >
+              রেফারেল লিংক কপি করুন ({user.referralCode})
+            </button>
+          </div>
+        )}
+        <div className="mt-4 flex gap-2">
           <Link href="/orders" className="flex-1 rounded-lg bg-teal-600 py-2.5 text-sm font-bold text-white hover:bg-teal-700">অর্ডার ট্র্যাক করুন</Link>
           <Link href="/products" className="flex-1 rounded-lg border border-neutral-300 py-2.5 text-sm font-bold text-neutral-600 hover:bg-neutral-50">আরও কিনুন</Link>
         </div>
@@ -211,15 +224,13 @@ export default function CheckoutPage() {
               {locations.map((l) => <option key={String(l.id)} value={String(l.id)}>{String(l.label)} — {String(l.address ?? '')}</option>)}
             </select>
             {!locForm ? (
-              <button className="mt-1.5 text-xs font-semibold text-teal-700 hover:underline" onClick={() => setLocForm(true)}>+ নতুন লোকেশন যোগ করুন</button>
+              <button className="mt-1.5 text-xs font-semibold text-teal-700 hover:underline" onClick={() => setLocForm(true)}>+ নতুন লোকেশন যোগ করুন (ম্যাপে পিন বসিয়ে)</button>
             ) : (
               <div className="mt-2 space-y-1.5 rounded-lg bg-neutral-50 p-3">
                 <input className={inputCls} placeholder="লেবেল (বাড়ি/দোকান)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
-                <input className={inputCls} placeholder="ঠিকানা" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
-                <div className="flex gap-2">
-                  <input className={inputCls} value={newLoc.lat} onChange={(e) => setNewLoc({ ...newLoc, lat: e.target.value })} aria-label="অক্ষাংশ" />
-                  <input className={inputCls} value={newLoc.lng} onChange={(e) => setNewLoc({ ...newLoc, lng: e.target.value })} aria-label="দ্রাঘিমাংশ" />
-                </div>
+                {/* ম্যাপ পিকার — GPS/সার্চ/ট্যাপ দিয়ে ঠিক জায়গা বাছুন */}
+                <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address }))} height={220} />
+                <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
                 <button className={`${btnCls} w-full`} onClick={() => void saveLocation()}>লোকেশন সেভ করুন</button>
                 <button className="text-xs font-semibold text-red-500 hover:underline" onClick={() => setLocForm(false)}>বাতিল</button>
               </div>
@@ -231,11 +242,11 @@ export default function CheckoutPage() {
             </select>
           </section>
 
-          {/* পেমেন্ট */}
+          {/* পেমেন্ট — বাকি খাতা সিস্টেম বাদ */}
           <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <h2 className="mb-2 text-sm font-bold">পেমেন্ট মেথড</h2>
-            <div className="grid grid-cols-3 gap-2">
-              {([['COD', 'ক্যাশ ডেলিভারি', 'পণ্য হাতে পেয়ে টাকা'], ['WALLET', `ওয়ালেট (${taka(wallet?.balance)})`, 'রিজকো ওয়ালেট ব্যালেন্স'], ['DUE', 'বাকি খাতা', 'ক্রেডিট লিমিটের মধ্যে']] as const).map(([m, lbl, sub]) => (
+            <div className="grid grid-cols-2 gap-2">
+              {([['COD', 'ক্যাশ ডেলিভারি', 'পণ্য হাতে পেয়ে টাকা'], ['WALLET', `ওয়ালেট (${taka(wallet?.balance)})`, 'রিজকো ওয়ালেট ব্যালেন্স']] as const).map(([m, lbl, sub]) => (
                 <button
                   key={m}
                   onClick={() => setPayMethod(m)}
@@ -292,7 +303,7 @@ export default function CheckoutPage() {
           </div>
 
           <button
-            className="w-full rounded-lg bg-orange-500 py-3 text-sm font-bold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-neutral-300"
+            className="rzq-btn-primary w-full py-3 text-sm disabled:bg-neutral-300"
             disabled={!cart.items.length || !locId || placing || Boolean(user && !user.isVerified && secQs.length === 0)}
             onClick={() => void placeOrder()}
           >

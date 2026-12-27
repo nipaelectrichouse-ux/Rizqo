@@ -2,8 +2,9 @@
 
 /**
  * রিজকো — /account — আমার প্রোফাইল
- * ওয়ালেট/সাশ্রয়/বাকি-খাতা কার্ড, সিকিউরিটি প্রশ্ন, সাশ্রয়ের ইতিহাস,
- * বাকি খাতা, ওয়ালেট লেনদেন, প্রাইস-ওয়াচ, রেফারেল, স্টাফ প্যানেল লিংক, লগআউট।
+ * ওয়ালেট/সাশ্রয় কার্ড, সিকিউরিটি প্রশ্ন, সাশ্রয়ের ইতিহাস, ঠিকানা (ম্যাপ-পিকার),
+ * ওয়ালেট লেনদেন, প্রাইস-ওয়াচ, রেফারেল, স্টাফ প্যানেল লিংক, লগআউট।
+ * (বাকি খাতা সিস্টেম বাদ — পেমেন্ট শুধু COD/ওয়ালেট।)
  */
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -13,6 +14,7 @@ import { getDb, type SyncRow } from '@/lib/db'
 import { apiFetch } from '@/lib/api-client'
 import { taka, bnTime, TXN_BN } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
+import { MapPicker } from '@/components/shop/MapPicker'
 
 const SEC_QUESTIONS = [
   'আপনার প্রথম স্কুলের নাম?',
@@ -26,32 +28,35 @@ const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2
 const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700'
 
 interface SavingsRow extends SyncRow { amount?: string; createdAt?: string }
-interface DueRow extends SyncRow { amount?: string; paidAmount?: string; status?: string; createdAt?: string }
 interface WalletTxnRow extends SyncRow { type?: string; amount?: string; createdAt?: string }
 interface WatchRow extends SyncRow { productId?: string; isActive?: boolean }
 interface ProductRow extends SyncRow { title?: string; slug?: string; imagesJson?: string[] | string }
+interface LocRow extends SyncRow { label?: string; address?: string; lat?: number; lng?: number; landmarkNote?: string; isDefault?: boolean; receiverName?: string; receiverPhone?: string }
 
 export default function AccountPage() {
   const router = useRouter()
   const { status, user, wallet, logout, refresh } = useAuthStore()
 
   const [savingsLogs, setSavingsLogs] = useState<SavingsRow[]>([])
-  const [dueEntries, setDueEntries] = useState<DueRow[]>([])
+  const [locations, setLocations] = useState<LocRow[]>([])
   const [walletTxns, setWalletTxns] = useState<WalletTxnRow[]>([])
   const [watches, setWatches] = useState<WatchRow[]>([])
   const [products, setProducts] = useState<ProductRow[]>([])
   const [sqForm, setSqForm] = useState({ question: SEC_QUESTIONS[0], answer: '' })
   const [sqSaved, setSqSaved] = useState(false)
+  // ঠিকানা (ম্যাপ-পিকার) — যোগ/সেভ, চেকআউটে এই লোকেশনগুলোই দেখা যাবে
+  const [locFormOpen, setLocFormOpen] = useState(false)
+  const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794, receiverName: '', receiverPhone: '' })
 
   const reload = useCallback(async () => {
     try {
       const db = getDb()
-      const [sl, de, wt, pw, p] = await Promise.all([
-        db.savings_logs.toArray(), db.due_ledgers.toArray(), db.wallet_txns.toArray(),
+      const [sl, lc, wt, pw, p] = await Promise.all([
+        db.savings_logs.toArray(), db.customer_locations.toArray(), db.wallet_txns.toArray(),
         db.price_watches.toArray(), db.products.toArray(),
       ])
       setSavingsLogs([...(sl as SavingsRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
-      setDueEntries(de as DueRow[])
+      setLocations(lc as LocRow[])
       setWalletTxns([...(wt as WalletTxnRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
       setWatches((pw as WatchRow[]).filter((x) => x.isActive !== false))
       setProducts(p as ProductRow[])
@@ -97,6 +102,24 @@ export default function AccountPage() {
     }
   }
 
+  const saveLocation = async (): Promise<void> => {
+    try {
+      const { insertRemote } = await import('@/lib/sync/outbox')
+      await insertRemote('customer_locations', {
+        customerId: user.id, label: newLoc.label || 'লোকেশন', address: newLoc.address,
+        lat: newLoc.lat, lng: newLoc.lng, isDefault: locations.length === 0, isVerified: false,
+        ...(newLoc.receiverName ? { receiverName: newLoc.receiverName } : {}),
+        ...(newLoc.receiverPhone ? { receiverPhone: newLoc.receiverPhone } : {}),
+      })
+      toast('ঠিকানা সেভ হয়েছে — ম্যাপ-পিনসহ')
+      setNewLoc({ label: '', address: '', lat: 23.7808, lng: 90.2794, receiverName: '', receiverPhone: '' })
+      setLocFormOpen(false)
+      void reload()
+    } catch {
+      toast('সেভ ব্যর্থ — আবার চেষ্টা করুন', 'err')
+    }
+  }
+
   const staffPanels: { href: string; label: string; roles: string[] }[] = [
     { href: '/admin', label: 'অ্যাডমিন প্যানেল খুলুন', roles: ['super_admin', 'admin', 'manager', 'staff_sales', 'staff_warehouse'] },
     { href: '/warehouse', label: 'ওয়্যারহাউস প্যানেল খুলুন', roles: ['staff_warehouse'] },
@@ -117,10 +140,9 @@ export default function AccountPage() {
             <p className="text-sm text-neutral-500">{user.phone}</p>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="grid grid-cols-2 gap-2 text-center">
           <div className="rounded-lg bg-teal-50 px-4 py-2"><p className="text-[10px] text-neutral-500">ওয়ালেট</p><p className="font-bold text-teal-700">{taka(wallet?.balance)}</p></div>
           <div className="rounded-lg bg-green-50 px-4 py-2"><p className="text-[10px] text-neutral-500">মোট সাশ্রয়</p><p className="font-bold text-green-700">{taka(user.totalSaved)}</p></div>
-          <div className="rounded-lg bg-amber-50 px-4 py-2"><p className="text-[10px] text-neutral-500">বাকি খাতা</p><p className="font-bold text-amber-700">{taka(user.dueBalance)}</p></div>
         </div>
       </div>
 
@@ -174,30 +196,55 @@ export default function AccountPage() {
         )}
       </section>
 
-      {/* বাকি খাতা */}
+      {/* ঠিকানা — ম্যাপ-পিকার (GPS/সার্চ/ট্যাপ) */}
       <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-bold">বাকির খাতা</p>
-        {dueEntries.length === 0 ? (
-          <p className="mt-2 text-xs text-neutral-400">বাকিতে কিছু নেই — DUE পেমেন্ট করলে এখানে দেখা যাবে</p>
-        ) : (
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-bold">আমার ঠিকানা <span className="text-xs font-normal text-neutral-400">({locations.length.toLocaleString('bn-BD')})</span></p>
+          <button className="rounded-lg border border-teal-600 px-3 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white" onClick={() => setLocFormOpen((v) => !v)}>
+            {locFormOpen ? 'ফর্ম বন্ধ' : '+ নতুন ঠিকানা'}
+          </button>
+        </div>
+        {locations.length === 0 && !locFormOpen && (
+          <p className="mt-2 text-xs text-neutral-400">এখনো ঠিকানা নেই — ম্যাপে পিন বসিয়ে সেভ করুন, রাইডার সহজে খুঁজে পাবে।</p>
+        )}
+        {locations.length > 0 && (
           <ul className="mt-2 divide-y divide-neutral-100">
-            {dueEntries.map((d) => {
-              const paid = Number(d.paidAmount ?? 0)
-              const amt = Number(d.amount ?? 0)
-              return (
-                <li key={String(d.id)} className="flex items-center justify-between py-1.5 text-sm">
-                  <div>
-                    <span className="text-neutral-700">{taka(amt)}</span>
-                    {paid > 0 && <span className="ml-1 text-xs text-green-700">(পরিশোধিত {taka(paid)})</span>}
-                    <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] text-neutral-500">
-                      {String(d.status) === 'PAID' ? 'পরিশোধিত' : String(d.status) === 'PARTIAL' ? 'আংশিক' : 'বাকি'}
-                    </span>
-                  </div>
-                  <span className="text-xs text-neutral-400">{bnTime(d.createdAt)}</span>
-                </li>
-              )
-            })}
+            {locations.map((l) => (
+              <li key={String(l.id)} className="flex items-start justify-between gap-2 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="font-semibold">{String(l.label ?? 'লোকেশন')} {l.isDefault === true && <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-700">ডিফল্ট</span>}</p>
+                  <p className="text-xs text-neutral-500">{String(l.address ?? '')}</p>
+                  {l.landmarkNote && <p className="text-xs text-neutral-400">ল্যান্ডমার্ক: {String(l.landmarkNote)}</p>}
+                  <p className="font-mono text-[10px] text-neutral-400">📍 {Number(l.lat).toFixed(5)}, {Number(l.lng).toFixed(5)}</p>
+                </div>
+                {String(l.id) !== '' && (
+                  <button
+                    className="flex-none text-xs font-semibold text-red-500 hover:underline"
+                    onClick={async () => {
+                      try {
+                        const { deleteRemote } = await import('@/lib/sync/outbox')
+                        await deleteRemote('customer_locations', String(l.id))
+                        toast('ঠিকানা মুছে ফেলা হয়েছে')
+                        void reload()
+                      } catch { toast('মুছতে ব্যর্থ', 'err') }
+                    }}
+                  >মুছুন</button>
+                )}
+              </li>
+            ))}
           </ul>
+        )}
+        {locFormOpen && (
+          <div className="mt-3 space-y-1.5 rounded-lg bg-neutral-50 p-3">
+            <input className={inputCls} placeholder="লেবেল (বাড়ি/দোকান/অফিস)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
+            <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address }))} height={200} />
+            <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
+            <div className="grid grid-cols-2 gap-2">
+              <input className={inputCls} placeholder="প্রাপকের নাম (ঐচ্ছিক)" value={newLoc.receiverName} onChange={(e) => setNewLoc({ ...newLoc, receiverName: e.target.value })} />
+              <input className={inputCls} placeholder="প্রাপকের ফোন (ঐচ্ছিক)" inputMode="numeric" value={newLoc.receiverPhone} onChange={(e) => setNewLoc({ ...newLoc, receiverPhone: e.target.value })} />
+            </div>
+            <button className={`${btnCls} w-full`} onClick={() => void saveLocation()}>ঠিকানা সেভ করুন</button>
+          </div>
         )}
       </section>
 

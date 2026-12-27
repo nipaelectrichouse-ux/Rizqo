@@ -220,6 +220,34 @@ export const PATCH = withUser(async (ctx) => {
       return ok({ user })
     }
 
+    // কাস্টমারের ঠিকানা স্টাফ স্বয়ং ম্যাপ-পিকার থেকে বসিয়ে দেবে (ফোন-অর্ডার/হেল্পডেস্ক)
+    if (action === 'addLocation') {
+      const lat = Number(body.lat)
+      const lng = Number(body.lng)
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        throw new AppError(400, 'VALIDATION', 'ম্যাপ থেকে সঠিক পিন (lat/lng) দিন')
+      }
+      const loc = await prisma.customerLocation.create({
+        data: {
+          id: newId(),
+          customerId: id,
+          label: str(body.label, { field: 'লেবেল', max: 40 }) ?? 'লোকেশন',
+          address: str(body.address, { field: 'ঠিকানা', max: 2000 }),
+          lat,
+          lng,
+          accuracy: body.accuracy != null && Number.isFinite(Number(body.accuracy)) ? Number(body.accuracy) : null,
+          landmarkNote: str(body.landmarkNote, { field: 'ল্যান্ডমার্ক', max: 500 }),
+          receiverName: str(body.receiverName, { field: 'প্রাপক', max: 60 }),
+          receiverPhone: str(body.receiverPhone, { field: 'প্রাপক ফোন', max: 20 }),
+          isDefault: (await prisma.customerLocation.count({ where: { customerId: id } })) === 0,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      })
+      audit({ action: 'USER_ADD_LOCATION', actorId: ctx.user.id, entityType: 'customerLocation', entityId: loc.id, meta: { userId: id, lat, lng } })
+      return ok({ location: loc }, 201)
+    }
+
     if (action === 'edit') {
       const data: Record<string, unknown> = { updatedAt: new Date() }
       const name = str(body.name, { field: 'নাম', min: 2, max: 60 })

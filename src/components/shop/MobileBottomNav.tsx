@@ -26,7 +26,7 @@ export function MobileBottomNav() {
       {TABS.map((t) => {
         const active = t.href === '/' ? pathname === '/' : pathname.startsWith(t.href)
         return (
-          <Link key={t.href} href={t.href} className={`relative flex flex-1 flex-col items-center py-2 text-[10px] font-medium ${active ? 'text-teal-700' : 'text-neutral-400'}`}>
+          <Link key={t.href} href={t.href} prefetch={true} className={`relative flex flex-1 flex-col items-center py-2 text-[10px] font-medium transition-colors ${active ? 'text-teal-700' : 'text-neutral-400'}`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={t.icon} /></svg>
             {t.label}
             {t.href === '/cart' && count > 0 && (

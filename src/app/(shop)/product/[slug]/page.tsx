@@ -8,11 +8,12 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
-import { getProductBySlug, relatedProducts, productReviews } from '@/lib/catalog'
+import { getProductBySlug, relatedProducts, productReviews, productQuestions } from '@/lib/catalog'
 import { Gallery } from '@/components/shop/Gallery'
 import { AddToCartBox } from '@/components/shop/AddToCartBox'
 import { StarRating } from '@/components/shop/StarRating'
 import { ReviewSection } from '@/components/shop/ReviewSection'
+import { QuestionSection } from '@/components/shop/QuestionSection'
 import { ProductRow } from '@/components/shop/ProductCard'
 import { taka, soldLabel, bnNum } from '@/lib/format'
 import { BnTime } from '@/components/shop/BnTime'
@@ -47,9 +48,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const p = await getProductBySlug(slug)
   if (!p) notFound()
 
-  const [reviews, related] = await Promise.all([
+  const [reviews, related, questions] = await Promise.all([
     productReviews(p.id),
     relatedProducts(p),
+    productQuestions(p.id),
   ])
 
   const jsonLd = {
@@ -148,6 +150,39 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
           {/* বাই-বক্স */}
           <AddToCartBox p={p} />
+
+          {/* অফার স্ট্যাক — ভ্যালু-ইকুয়েশন (Hormozi): কী কী পাচ্ছেন, সব বাস্তব সংখ্যায় */}
+          <div className="rounded-xl border border-dashed border-orange-300 bg-gradient-to-br from-orange-50/80 to-amber-50/60 p-4">
+            <p className="text-sm font-extrabold text-orange-700">🎁 আপনি যা যা পাচ্ছেন (অফার স্ট্যাক)</p>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              <li className="flex items-start gap-2">
+                <span className="text-green-600">✔</span>
+                <span><b>{taka(p.price)}</b> পাইকারি দাম{p.saveAmount > 0 ? <> — বাজার দাম {taka(p.retailPrice)} থেকে <b className="text-green-700">{taka(p.saveAmount)} সাশ্রয় ({bnNum(p.discountPct)}%)</b></> : ''}</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-green-600">✔</span>
+                <span>ক্যাশ অন ডেলিভারি — <b>পণ্য হাতে পেয়ে</b> OTP যাচাই করে টাকা (অগ্রিম ঝুঁকি শূন্য)</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-green-600">✔</span>
+                <span>৭ দিনের সহজ রিটার্ন গ্যারান্টি — সমস্যা হলে টাকা ফেরত</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="text-green-600">✔</span>
+                <span>প্রতিটি অর্ডারে সাশ্রয় ও রিওয়ার্ড আপনার <Link href="/account" className="font-semibold text-teal-700 underline">ওয়ালেটে</Link> জমা হয়</span>
+              </li>
+            </ul>
+            {p.stockLeft != null && !p.stockUnlimited && p.stockLeft > 0 && p.stockLeft <= 50 && (
+              <p className="mt-2.5 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-600">
+                ⚡ আজকের এই মুল্যে মাত্র {bnNum(p.stockLeft)} পিস বাকি — স্টক শেষ হলে দাম বাজার রেটে ফিরে যেতে পারে
+              </p>
+            )}
+            {p.soldCount > 0 && (
+              <p className="mt-2 text-xs font-semibold text-neutral-600">
+                🔥 ইতিমধ্যে {soldLabel(p.soldCount)} কিনেছে {p.reviewCount > 0 ? <>· {bnNum(p.reviewCount)} জন রেটিং দিয়েছে ({p.rating.toLocaleString('bn-BD')}★)</> : null}
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
@@ -158,6 +193,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-600">{p.description}</p>
         </section>
       )}
+
+      {/* প্রশ্ন-উত্তর (Daraz-স্টাইল) — স্টাফ/অ্যাডমিন এখানেই উত্তর দেয় */}
+      <QuestionSection productId={p.id} initial={questions} />
 
       {/* রিভিউ */}
       <ReviewSection productId={p.id} initial={reviews} />

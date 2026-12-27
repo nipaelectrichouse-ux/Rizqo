@@ -408,6 +408,8 @@ export const ModelName = {
   ProductVariant: 'ProductVariant',
   PriceHistory: 'PriceHistory',
   Review: 'Review',
+  ProductQuestion: 'ProductQuestion',
+  ProductAnswer: 'ProductAnswer',
   WishlistItem: 'WishlistItem',
   CustomerLocation: 'CustomerLocation',
   Order: 'Order',
@@ -445,7 +447,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "review" | "wishlistItem" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "offer" | "banner" | "coupon"
+    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "review" | "productQuestion" | "productAnswer" | "wishlistItem" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "offer" | "banner" | "coupon"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1172,6 +1174,138 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ReviewCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ReviewCountAggregateOutputType> | number
+        }
+      }
+    }
+    ProductQuestion: {
+      payload: Prisma.$ProductQuestionPayload<ExtArgs>
+      fields: Prisma.ProductQuestionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProductQuestionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProductQuestionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload>
+        }
+        findFirst: {
+          args: Prisma.ProductQuestionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProductQuestionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload>
+        }
+        findMany: {
+          args: Prisma.ProductQuestionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload>[]
+        }
+        create: {
+          args: Prisma.ProductQuestionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload>
+        }
+        createMany: {
+          args: Prisma.ProductQuestionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.ProductQuestionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload>
+        }
+        update: {
+          args: Prisma.ProductQuestionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload>
+        }
+        deleteMany: {
+          args: Prisma.ProductQuestionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProductQuestionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.ProductQuestionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductQuestionPayload>
+        }
+        aggregate: {
+          args: Prisma.ProductQuestionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProductQuestion>
+        }
+        groupBy: {
+          args: Prisma.ProductQuestionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProductQuestionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProductQuestionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProductQuestionCountAggregateOutputType> | number
+        }
+      }
+    }
+    ProductAnswer: {
+      payload: Prisma.$ProductAnswerPayload<ExtArgs>
+      fields: Prisma.ProductAnswerFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ProductAnswerFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ProductAnswerFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload>
+        }
+        findFirst: {
+          args: Prisma.ProductAnswerFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ProductAnswerFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload>
+        }
+        findMany: {
+          args: Prisma.ProductAnswerFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload>[]
+        }
+        create: {
+          args: Prisma.ProductAnswerCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload>
+        }
+        createMany: {
+          args: Prisma.ProductAnswerCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.ProductAnswerDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload>
+        }
+        update: {
+          args: Prisma.ProductAnswerUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload>
+        }
+        deleteMany: {
+          args: Prisma.ProductAnswerDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ProductAnswerUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.ProductAnswerUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProductAnswerPayload>
+        }
+        aggregate: {
+          args: Prisma.ProductAnswerAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProductAnswer>
+        }
+        groupBy: {
+          args: Prisma.ProductAnswerGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProductAnswerGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ProductAnswerCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ProductAnswerCountAggregateOutputType> | number
         }
       }
     }
@@ -2859,6 +2993,30 @@ export const ReviewScalarFieldEnum = {
 export type ReviewScalarFieldEnum = (typeof ReviewScalarFieldEnum)[keyof typeof ReviewScalarFieldEnum]
 
 
+export const ProductQuestionScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  userId: 'userId',
+  question: 'question',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductQuestionScalarFieldEnum = (typeof ProductQuestionScalarFieldEnum)[keyof typeof ProductQuestionScalarFieldEnum]
+
+
+export const ProductAnswerScalarFieldEnum = {
+  id: 'id',
+  questionId: 'questionId',
+  userId: 'userId',
+  answer: 'answer',
+  createdAt: 'createdAt'
+} as const
+
+export type ProductAnswerScalarFieldEnum = (typeof ProductAnswerScalarFieldEnum)[keyof typeof ProductAnswerScalarFieldEnum]
+
+
 export const WishlistItemScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -3388,6 +3546,26 @@ export const ReviewOrderByRelevanceFieldEnum = {
 } as const
 
 export type ReviewOrderByRelevanceFieldEnum = (typeof ReviewOrderByRelevanceFieldEnum)[keyof typeof ReviewOrderByRelevanceFieldEnum]
+
+
+export const ProductQuestionOrderByRelevanceFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  userId: 'userId',
+  question: 'question'
+} as const
+
+export type ProductQuestionOrderByRelevanceFieldEnum = (typeof ProductQuestionOrderByRelevanceFieldEnum)[keyof typeof ProductQuestionOrderByRelevanceFieldEnum]
+
+
+export const ProductAnswerOrderByRelevanceFieldEnum = {
+  id: 'id',
+  questionId: 'questionId',
+  userId: 'userId',
+  answer: 'answer'
+} as const
+
+export type ProductAnswerOrderByRelevanceFieldEnum = (typeof ProductAnswerOrderByRelevanceFieldEnum)[keyof typeof ProductAnswerOrderByRelevanceFieldEnum]
 
 
 export const WishlistItemOrderByRelevanceFieldEnum = {
@@ -3982,6 +4160,8 @@ export type GlobalOmitConfig = {
   productVariant?: Prisma.ProductVariantOmit
   priceHistory?: Prisma.PriceHistoryOmit
   review?: Prisma.ReviewOmit
+  productQuestion?: Prisma.ProductQuestionOmit
+  productAnswer?: Prisma.ProductAnswerOmit
   wishlistItem?: Prisma.WishlistItemOmit
   customerLocation?: Prisma.CustomerLocationOmit
   order?: Prisma.OrderOmit

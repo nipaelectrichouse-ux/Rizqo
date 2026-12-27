@@ -62,6 +62,14 @@ export default async function HomePage() {
         </div>
       )}
 
+      {/* সোশ্যাল প্রুফ — সব সংখ্যা লাইভ ডাটাবেজ থেকে (কোনো ভুয়া সংখ্যা নয়) */}
+      <section className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1.5 rounded-xl border border-teal-100 bg-gradient-to-r from-teal-50/80 to-emerald-50/60 px-4 py-3 text-center">
+        <span className="text-xs font-semibold text-neutral-700">✅ <b className="text-teal-700">{bnNum(data.counts.products)}</b>টি পণ্য স্টকে</span>
+        <span className="text-xs font-semibold text-neutral-700">🛍️ <b className="text-teal-700">{bnNum(data.counts.customers)}</b> গ্রাহক বিশ্বাস করছেন</span>
+        <span className="text-xs font-semibold text-neutral-700">📦 <b className="text-teal-700">{bnNum(data.counts.orders)}</b> অর্ডার সম্পন্ন/চলমান</span>
+        <span className="text-xs font-semibold text-neutral-700">💯 প্রতিটি অর্ডারে সাশ্রয়ের গ্যারান্টি</span>
+      </section>
+
       {/* ক্যাটাগরি টাইল */}
       {data.categories.length > 0 && (
         <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
@@ -74,6 +82,7 @@ export default async function HomePage() {
               <Link
                 key={c.id}
                 href={`/category/${c.slug}`}
+                prefetch={true}
                 className="group flex flex-col items-center gap-1.5 rounded-xl border border-neutral-100 p-3 text-center transition hover:border-teal-300 hover:shadow-sm"
               >
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-400 text-xl font-extrabold text-white transition group-hover:scale-105">

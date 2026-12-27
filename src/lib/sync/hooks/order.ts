@@ -8,7 +8,7 @@
  *   Order + OrderItems (দামের snapshot) + LedgerMovement(SALE) + stockQty↓
  *   + OrderTimeline(PENDING) + SavingsLog + User.totalSaved↑
  *   + WALLET → balance↓ + WalletTxn(ORDER_PAYMENT)
- *   + DUE → dueBalance↑ + DueLedger(UNPAID)  (credit limit যাচাইসহ)
+ *   (বাকি খাতা / DUE পেমেন্ট সিস্টেম বাদ — শুধু COD ও ওয়ালেট)
  *
  * idempotencyKey unique — অফলাইন রিট্রাই-সেফ (P2002 → duplicate + serverRow)।
  * কুপন: raw.couponCode সার্ভারে যাচাই → discountAmount + usedCount increment।
@@ -68,12 +68,13 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > 50) {
       return { ...base, message: 'অর্ডারে ১-৫০টি আইটেম হতে হবে' }
     }
-    const paymentMethod = raw.paymentMethod === 'COD' || raw.paymentMethod === 'DUE' || raw.paymentMethod === 'WALLET' ? raw.paymentMethod : null
-    if (!paymentMethod) return { ...base, message: 'পেমেন্ট মেথড COD/DUE/WALLET হতে হবে' }
+    // বাকি খাতা (DUE) বাদ — পেমেন্ট শুধু COD/WALLET
+    const paymentMethod = raw.paymentMethod === 'COD' || raw.paymentMethod === 'WALLET' ? raw.paymentMethod : null
+    if (!paymentMethod) return { ...base, message: 'পেমেন্ট মেথড COD/WALLET হতে হবে' }
 
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: ctx.userId },
-      select: { id: true, zoneId: true, creditLimit: true, dueBalance: true, isActive: true, isBlocked: true, isVerified: true, name: true },
+      select: { id: true, zoneId: true, isActive: true, isBlocked: true, isVerified: true, name: true },
     })
     if (!user.isActive || user.isBlocked) return { ...base, message: 'অ্যাকাউন্ট সক্রিয় নয়' }
 
@@ -242,12 +243,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         return { ...base, message: `ওয়ালেট ব্যালেন্স যথেষ্ট নয় (দরকার ৳${total}, আছে ৳${wallet?.balance ?? 0})` }
       }
     }
-    if (paymentMethod === 'DUE') {
-      if (user.creditLimit.lte(0)) return { ...base, message: 'বাকি খাতার লিমিট নেই — COD বা ওয়ালেট ব্যবহার করুন' }
-      if (user.dueBalance.add(total).gt(user.creditLimit)) {
-        return { ...base, message: `বাকির লিমিট ছাড়িয়ে যাচ্ছে (লিমিট ৳${user.creditLimit}, বাকি ৳${user.dueBalance})` }
-      }
-    }
+    // (বাকি খাতা সিস্টেম বাদ — ক্রেডিট-ভিত্তিক DUE পেমেন্ট আর গ্রহণ করা হয় না)
 
     // ─── এক ট্রানজেকশনে সব লেখা ────────────────────────────────────────────
     const deviceTime = clampTimestamp(new Date(mutation.updatedAt), { now: ctx.now, futureSkewMs: ctx.futureSkewMs })
@@ -370,20 +366,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         })
       }
 
-      if (paymentMethod === 'DUE') {
-        await tx.dueLedger.create({
-          data: {
-            id: newId(),
-            customerId: ctx.userId,
-            orderId: order.id,
-            amount: total,
-            status: 'UNPAID',
-            createdAt: now,
-            updatedAt: now,
-          },
-        })
-        await tx.user.update({ where: { id: ctx.userId }, data: { dueBalance: { increment: Number(total) } } })
-      }
+      // (বাকি খাতা সিস্টেম বাদ — DueLedger আর তৈরি হয় না)
 
       if (couponCode && discountAmount.gt(0)) {
         await tx.coupon.update({ where: { code: couponCode }, data: { usedCount: { increment: 1 }, updatedAt: now } })

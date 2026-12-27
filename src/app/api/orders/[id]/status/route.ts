@@ -164,18 +164,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             }, { timeout: 30_000, maxWait: 10_000 })
           }
         }
-        if (order.paymentMethod === 'DUE' && to === 'CANCELLED') {
-          await prisma.$transaction(async (tx) => {
-            const due = await tx.dueLedger.findFirst({ where: { orderId: order.id, status: { in: ['UNPAID', 'PARTIAL'] } } })
-            if (due) {
-              await tx.dueLedger.update({
-                where: { id: due.id },
-                data: { status: 'WRITTEN_OFF', note: 'অর্ডার বাতিল — বাকি বাতিল', updatedAt: now },
-              })
-            }
-            await tx.user.update({ where: { id: order.customerId }, data: { dueBalance: { decrement: Number(order.total) } } })
-          }, { timeout: 30_000, maxWait: 10_000 })
-        }
+        // বাকি খাতা (DUE) সিস্টেম বাদ — পেমেন্ট এখন শুধু COD/WALLET।
+        // পুরনো DUE অর্ডার থাকলেও নতুন কোনো বাকি-হিসাব তৈরি হয় না।
       }
 
       // ─── আপডেট + টাইমলাইন ──────────────────────────────────────────────────

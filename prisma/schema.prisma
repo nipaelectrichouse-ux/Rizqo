@@ -243,6 +243,8 @@ model User {
   priceWatches      PriceWatch[]
   savingsLogs       SavingsLog[]
   reviews           Review[]
+  questions         ProductQuestion[] @relation("QuestionAuthor")
+  answers           ProductAnswer[]   @relation("AnswerAuthor")
   wishlistItems     WishlistItem[] @relation("WishlistUser")
 
   @@index([referredByUserId])
@@ -414,6 +416,7 @@ model Product {
   demandSignals   DemandSignal[]
   ledgerMovements LedgerMovement[]
   reviews         Review[]
+  questions       ProductQuestion[] @relation("ProductQuestions")
   wishlistItems   WishlistItem[]  @relation("WishlistProduct")
 
   @@index([categoryId, isActive])
@@ -485,6 +488,47 @@ model Review {
 
   @@unique([productId, userId])
   @@index([productId, isActive])
+  @@index([userId])
+}
+
+// ----------------------------------------------------------------------------
+// ১০.৭ ProductQuestion — Daraz-স্টাইল প্রশ্ন (কাস্টমার পণ্য সম্পর্কে জিজ্ঞেস করে)
+//   - স্টাফ/অ্যাডমিন উত্তর দেয় (ProductAnswer)
+//   - isActive=false = অ্যাডমিন লুকিয়েছে — শুধু প্রশ্নকর্তা নিজে দেখবে (লুকানো ব্যাজসহ),
+//     অন্য কাস্টমার দেখবে না। রিভিউ-মডারেশনের সেইম নিয়ম।
+// ----------------------------------------------------------------------------
+model ProductQuestion {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation("ProductQuestions", fields: [productId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  userId    String
+  user      User     @relation("QuestionAuthor", fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  question  String   @db.VarChar(1000)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) // manual — LWW
+
+  answers ProductAnswer[]
+
+  @@index([productId, isActive])
+  @@index([userId])
+  @@index([updatedAt])
+}
+
+// ----------------------------------------------------------------------------
+// ১০.৮ ProductAnswer — স্টাফ/অ্যাডমিনের উত্তর (এক প্রশ্নে একাধিক উত্তর সম্ভব —
+//      সর্বশেষটাই প্রধান; প্রশ্ন লুকালে উত্তরও লুকায়)
+// ----------------------------------------------------------------------------
+model ProductAnswer {
+  id         String          @id @default(cuid())
+  questionId String
+  question   ProductQuestion @relation(fields: [questionId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  userId     String
+  user       User            @relation("AnswerAuthor", fields: [userId], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  answer     String          @db.VarChar(2000)
+  createdAt  DateTime        @default(now())
+
+  @@index([questionId, createdAt])
   @@index([userId])
 }
 

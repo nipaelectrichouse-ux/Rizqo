@@ -7,7 +7,7 @@
  */
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson } from '@/lib/api'
-import { withUser } from '@/lib/auth/guard'
+import { withUser, getUserOptional } from '@/lib/auth/guard'
 import { productReviews, hasVerifiedPurchase } from '@/lib/catalog'
 
 export async function GET(req: Request): Promise<Response> {
@@ -16,7 +16,9 @@ export async function GET(req: Request): Promise<Response> {
     const productId = url.searchParams.get('productId')?.trim() ?? ''
     const page = Math.max(1, Number(url.searchParams.get('page') ?? '1') || 1)
     if (!productId) throw new AppError(400, 'VALIDATION', 'productId দরকার')
-    const data = await productReviews(productId, page)
+    // লগইন থাকলে নিজের লুকানো রিভিউও দেখা যাবে (শুধু লেখক নিজে)
+    const viewer = await getUserOptional(req)
+    const data = await productReviews(productId, page, 10, viewer?.id)
     return ok({ ...data, page })
   } catch (e) {
     return fail(e)

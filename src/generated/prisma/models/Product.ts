@@ -357,6 +357,7 @@ export type ProductWhereInput = {
   demandSignals?: Prisma.DemandSignalListRelationFilter
   ledgerMovements?: Prisma.LedgerMovementListRelationFilter
   reviews?: Prisma.ReviewListRelationFilter
+  questions?: Prisma.ProductQuestionListRelationFilter
   wishlistItems?: Prisma.WishlistItemListRelationFilter
 }
 
@@ -391,6 +392,7 @@ export type ProductOrderByWithRelationInput = {
   demandSignals?: Prisma.DemandSignalOrderByRelationAggregateInput
   ledgerMovements?: Prisma.LedgerMovementOrderByRelationAggregateInput
   reviews?: Prisma.ReviewOrderByRelationAggregateInput
+  questions?: Prisma.ProductQuestionOrderByRelationAggregateInput
   wishlistItems?: Prisma.WishlistItemOrderByRelationAggregateInput
   _relevance?: Prisma.ProductOrderByRelevanceInput
 }
@@ -429,6 +431,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   demandSignals?: Prisma.DemandSignalListRelationFilter
   ledgerMovements?: Prisma.LedgerMovementListRelationFilter
   reviews?: Prisma.ReviewListRelationFilter
+  questions?: Prisma.ProductQuestionListRelationFilter
   wishlistItems?: Prisma.WishlistItemListRelationFilter
 }, "id" | "slug">
 
@@ -518,6 +521,7 @@ export type ProductCreateInput = {
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -551,6 +555,7 @@ export type ProductUncheckedCreateInput = {
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -584,6 +589,7 @@ export type ProductUpdateInput = {
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -617,6 +623,7 @@ export type ProductUncheckedUpdateInput = {
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -895,6 +902,20 @@ export type ProductUpdateOneRequiredWithoutReviewsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutReviewsInput, Prisma.ProductUpdateWithoutReviewsInput>, Prisma.ProductUncheckedUpdateWithoutReviewsInput>
 }
 
+export type ProductCreateNestedOneWithoutQuestionsInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutQuestionsInput, Prisma.ProductUncheckedCreateWithoutQuestionsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutQuestionsInput
+  connect?: Prisma.ProductWhereUniqueInput
+}
+
+export type ProductUpdateOneRequiredWithoutQuestionsNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutQuestionsInput, Prisma.ProductUncheckedCreateWithoutQuestionsInput>
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutQuestionsInput
+  upsert?: Prisma.ProductUpsertWithoutQuestionsInput
+  connect?: Prisma.ProductWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutQuestionsInput, Prisma.ProductUpdateWithoutQuestionsInput>, Prisma.ProductUncheckedUpdateWithoutQuestionsInput>
+}
+
 export type ProductCreateNestedOneWithoutWishlistItemsInput = {
   create?: Prisma.XOR<Prisma.ProductCreateWithoutWishlistItemsInput, Prisma.ProductUncheckedCreateWithoutWishlistItemsInput>
   connectOrCreate?: Prisma.ProductCreateOrConnectWithoutWishlistItemsInput
@@ -1012,6 +1033,7 @@ export type ProductCreateWithoutCategoryInput = {
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -1044,6 +1066,7 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -1129,6 +1152,7 @@ export type ProductCreateWithoutVariantsInput = {
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -1161,6 +1185,7 @@ export type ProductUncheckedCreateWithoutVariantsInput = {
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -1209,6 +1234,7 @@ export type ProductUpdateWithoutVariantsInput = {
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -1241,6 +1267,7 @@ export type ProductUncheckedUpdateWithoutVariantsInput = {
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -1273,6 +1300,7 @@ export type ProductCreateWithoutPriceHistoryInput = {
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -1305,6 +1333,7 @@ export type ProductUncheckedCreateWithoutPriceHistoryInput = {
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -1353,6 +1382,7 @@ export type ProductUpdateWithoutPriceHistoryInput = {
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -1385,6 +1415,7 @@ export type ProductUncheckedUpdateWithoutPriceHistoryInput = {
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -1417,6 +1448,7 @@ export type ProductCreateWithoutReviewsInput = {
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutProductInput
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -1449,6 +1481,7 @@ export type ProductUncheckedCreateWithoutReviewsInput = {
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutProductInput
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -1497,6 +1530,7 @@ export type ProductUpdateWithoutReviewsInput = {
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutProductNestedInput
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -1529,6 +1563,155 @@ export type ProductUncheckedUpdateWithoutReviewsInput = {
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutProductNestedInput
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
+  wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
+}
+
+export type ProductCreateWithoutQuestionsInput = {
+  id?: string
+  title: string
+  titleBn?: string | null
+  slug: string
+  stockMode?: $Enums.StockMode
+  basePrice?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  floorPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  ceilingPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  retailPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  priceRuleJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  imagesJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  description?: string | null
+  trustBadges?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  brand?: string | null
+  soldCount?: number
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  category: Prisma.CategoryCreateNestedOneWithoutProductsInput
+  variants?: Prisma.ProductVariantCreateNestedManyWithoutProductInput
+  orderItems?: Prisma.OrderItemCreateNestedManyWithoutProductInput
+  priceHistory?: Prisma.PriceHistoryCreateNestedManyWithoutProductInput
+  rateBookEntries?: Prisma.RateBookEntryCreateNestedManyWithoutProductInput
+  priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutProductInput
+  demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
+  ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
+  reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
+}
+
+export type ProductUncheckedCreateWithoutQuestionsInput = {
+  id?: string
+  title: string
+  titleBn?: string | null
+  slug: string
+  categoryId: string
+  stockMode?: $Enums.StockMode
+  basePrice?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  floorPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  ceilingPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  retailPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  priceRuleJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  imagesJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  description?: string | null
+  trustBadges?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  brand?: string | null
+  soldCount?: number
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  variants?: Prisma.ProductVariantUncheckedCreateNestedManyWithoutProductInput
+  orderItems?: Prisma.OrderItemUncheckedCreateNestedManyWithoutProductInput
+  priceHistory?: Prisma.PriceHistoryUncheckedCreateNestedManyWithoutProductInput
+  rateBookEntries?: Prisma.RateBookEntryUncheckedCreateNestedManyWithoutProductInput
+  priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutProductInput
+  demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
+  ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
+}
+
+export type ProductCreateOrConnectWithoutQuestionsInput = {
+  where: Prisma.ProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductCreateWithoutQuestionsInput, Prisma.ProductUncheckedCreateWithoutQuestionsInput>
+}
+
+export type ProductUpsertWithoutQuestionsInput = {
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutQuestionsInput, Prisma.ProductUncheckedUpdateWithoutQuestionsInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutQuestionsInput, Prisma.ProductUncheckedCreateWithoutQuestionsInput>
+  where?: Prisma.ProductWhereInput
+}
+
+export type ProductUpdateToOneWithWhereWithoutQuestionsInput = {
+  where?: Prisma.ProductWhereInput
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutQuestionsInput, Prisma.ProductUncheckedUpdateWithoutQuestionsInput>
+}
+
+export type ProductUpdateWithoutQuestionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  titleBn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  stockMode?: Prisma.EnumStockModeFieldUpdateOperationsInput | $Enums.StockMode
+  basePrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  floorPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  ceilingPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  retailPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  priceRuleJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  imagesJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  trustBadges?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  category?: Prisma.CategoryUpdateOneRequiredWithoutProductsNestedInput
+  variants?: Prisma.ProductVariantUpdateManyWithoutProductNestedInput
+  orderItems?: Prisma.OrderItemUpdateManyWithoutProductNestedInput
+  priceHistory?: Prisma.PriceHistoryUpdateManyWithoutProductNestedInput
+  rateBookEntries?: Prisma.RateBookEntryUpdateManyWithoutProductNestedInput
+  priceWatches?: Prisma.PriceWatchUpdateManyWithoutProductNestedInput
+  demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
+  ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
+  reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
+}
+
+export type ProductUncheckedUpdateWithoutQuestionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  titleBn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.StringFieldUpdateOperationsInput | string
+  stockMode?: Prisma.EnumStockModeFieldUpdateOperationsInput | $Enums.StockMode
+  basePrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  floorPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  ceilingPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  retailPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currentPrice?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  priceRuleJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  imagesJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  trustBadges?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  variants?: Prisma.ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+  orderItems?: Prisma.OrderItemUncheckedUpdateManyWithoutProductNestedInput
+  priceHistory?: Prisma.PriceHistoryUncheckedUpdateManyWithoutProductNestedInput
+  rateBookEntries?: Prisma.RateBookEntryUncheckedUpdateManyWithoutProductNestedInput
+  priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutProductNestedInput
+  demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
+  ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -1562,6 +1745,7 @@ export type ProductCreateWithoutWishlistItemsInput = {
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
 }
 
 export type ProductUncheckedCreateWithoutWishlistItemsInput = {
@@ -1594,6 +1778,7 @@ export type ProductUncheckedCreateWithoutWishlistItemsInput = {
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
 }
 
 export type ProductCreateOrConnectWithoutWishlistItemsInput = {
@@ -1642,6 +1827,7 @@ export type ProductUpdateWithoutWishlistItemsInput = {
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutWishlistItemsInput = {
@@ -1674,6 +1860,7 @@ export type ProductUncheckedUpdateWithoutWishlistItemsInput = {
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
 }
 
 export type ProductCreateWithoutOrderItemsInput = {
@@ -1705,6 +1892,7 @@ export type ProductCreateWithoutOrderItemsInput = {
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -1737,6 +1925,7 @@ export type ProductUncheckedCreateWithoutOrderItemsInput = {
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -1785,6 +1974,7 @@ export type ProductUpdateWithoutOrderItemsInput = {
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -1817,6 +2007,7 @@ export type ProductUncheckedUpdateWithoutOrderItemsInput = {
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -1849,6 +2040,7 @@ export type ProductCreateWithoutLedgerMovementsInput = {
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutProductInput
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -1881,6 +2073,7 @@ export type ProductUncheckedCreateWithoutLedgerMovementsInput = {
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutProductInput
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -1929,6 +2122,7 @@ export type ProductUpdateWithoutLedgerMovementsInput = {
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutProductNestedInput
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -1961,6 +2155,7 @@ export type ProductUncheckedUpdateWithoutLedgerMovementsInput = {
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutProductNestedInput
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -1993,6 +2188,7 @@ export type ProductCreateWithoutDemandSignalsInput = {
   priceWatches?: Prisma.PriceWatchCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -2025,6 +2221,7 @@ export type ProductUncheckedCreateWithoutDemandSignalsInput = {
   priceWatches?: Prisma.PriceWatchUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -2073,6 +2270,7 @@ export type ProductUpdateWithoutDemandSignalsInput = {
   priceWatches?: Prisma.PriceWatchUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -2105,6 +2303,7 @@ export type ProductUncheckedUpdateWithoutDemandSignalsInput = {
   priceWatches?: Prisma.PriceWatchUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -2137,6 +2336,7 @@ export type ProductCreateWithoutRateBookEntriesInput = {
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -2169,6 +2369,7 @@ export type ProductUncheckedCreateWithoutRateBookEntriesInput = {
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -2217,6 +2418,7 @@ export type ProductUpdateWithoutRateBookEntriesInput = {
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -2249,6 +2451,7 @@ export type ProductUncheckedUpdateWithoutRateBookEntriesInput = {
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -2281,6 +2484,7 @@ export type ProductCreateWithoutPriceWatchesInput = {
   demandSignals?: Prisma.DemandSignalCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemCreateNestedManyWithoutProductInput
 }
 
@@ -2313,6 +2517,7 @@ export type ProductUncheckedCreateWithoutPriceWatchesInput = {
   demandSignals?: Prisma.DemandSignalUncheckedCreateNestedManyWithoutProductInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedCreateNestedManyWithoutProductInput
   reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutProductInput
+  questions?: Prisma.ProductQuestionUncheckedCreateNestedManyWithoutProductInput
   wishlistItems?: Prisma.WishlistItemUncheckedCreateNestedManyWithoutProductInput
 }
 
@@ -2361,6 +2566,7 @@ export type ProductUpdateWithoutPriceWatchesInput = {
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -2393,6 +2599,7 @@ export type ProductUncheckedUpdateWithoutPriceWatchesInput = {
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -2448,6 +2655,7 @@ export type ProductUpdateWithoutCategoryInput = {
   demandSignals?: Prisma.DemandSignalUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUpdateManyWithoutProductNestedInput
 }
 
@@ -2480,6 +2688,7 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   demandSignals?: Prisma.DemandSignalUncheckedUpdateManyWithoutProductNestedInput
   ledgerMovements?: Prisma.LedgerMovementUncheckedUpdateManyWithoutProductNestedInput
   reviews?: Prisma.ReviewUncheckedUpdateManyWithoutProductNestedInput
+  questions?: Prisma.ProductQuestionUncheckedUpdateManyWithoutProductNestedInput
   wishlistItems?: Prisma.WishlistItemUncheckedUpdateManyWithoutProductNestedInput
 }
 
@@ -2520,6 +2729,7 @@ export type ProductCountOutputType = {
   demandSignals: number
   ledgerMovements: number
   reviews: number
+  questions: number
   wishlistItems: number
 }
 
@@ -2532,6 +2742,7 @@ export type ProductCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   demandSignals?: boolean | ProductCountOutputTypeCountDemandSignalsArgs
   ledgerMovements?: boolean | ProductCountOutputTypeCountLedgerMovementsArgs
   reviews?: boolean | ProductCountOutputTypeCountReviewsArgs
+  questions?: boolean | ProductCountOutputTypeCountQuestionsArgs
   wishlistItems?: boolean | ProductCountOutputTypeCountWishlistItemsArgs
 }
 
@@ -2604,6 +2815,13 @@ export type ProductCountOutputTypeCountReviewsArgs<ExtArgs extends runtime.Types
 /**
  * ProductCountOutputType without action
  */
+export type ProductCountOutputTypeCountQuestionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProductQuestionWhereInput
+}
+
+/**
+ * ProductCountOutputType without action
+ */
 export type ProductCountOutputTypeCountWishlistItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.WishlistItemWhereInput
 }
@@ -2640,6 +2858,7 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   demandSignals?: boolean | Prisma.Product$demandSignalsArgs<ExtArgs>
   ledgerMovements?: boolean | Prisma.Product$ledgerMovementsArgs<ExtArgs>
   reviews?: boolean | Prisma.Product$reviewsArgs<ExtArgs>
+  questions?: boolean | Prisma.Product$questionsArgs<ExtArgs>
   wishlistItems?: boolean | Prisma.Product$wishlistItemsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
@@ -2681,6 +2900,7 @@ export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   demandSignals?: boolean | Prisma.Product$demandSignalsArgs<ExtArgs>
   ledgerMovements?: boolean | Prisma.Product$ledgerMovementsArgs<ExtArgs>
   reviews?: boolean | Prisma.Product$reviewsArgs<ExtArgs>
+  questions?: boolean | Prisma.Product$questionsArgs<ExtArgs>
   wishlistItems?: boolean | Prisma.Product$wishlistItemsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -2697,6 +2917,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     demandSignals: Prisma.$DemandSignalPayload<ExtArgs>[]
     ledgerMovements: Prisma.$LedgerMovementPayload<ExtArgs>[]
     reviews: Prisma.$ReviewPayload<ExtArgs>[]
+    questions: Prisma.$ProductQuestionPayload<ExtArgs>[]
     wishlistItems: Prisma.$WishlistItemPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -3070,6 +3291,7 @@ export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.
   demandSignals<T extends Prisma.Product$demandSignalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$demandSignalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DemandSignalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   ledgerMovements<T extends Prisma.Product$ledgerMovementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$ledgerMovementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LedgerMovementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   reviews<T extends Prisma.Product$reviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  questions<T extends Prisma.Product$questionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$questionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductQuestionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   wishlistItems<T extends Prisma.Product$wishlistItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$wishlistItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WishlistItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -3658,6 +3880,30 @@ export type Product$reviewsArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.ReviewScalarFieldEnum | Prisma.ReviewScalarFieldEnum[]
+}
+
+/**
+ * Product.questions
+ */
+export type Product$questionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProductQuestion
+   */
+  select?: Prisma.ProductQuestionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProductQuestion
+   */
+  omit?: Prisma.ProductQuestionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProductQuestionInclude<ExtArgs> | null
+  where?: Prisma.ProductQuestionWhereInput
+  orderBy?: Prisma.ProductQuestionOrderByWithRelationInput | Prisma.ProductQuestionOrderByWithRelationInput[]
+  cursor?: Prisma.ProductQuestionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProductQuestionScalarFieldEnum | Prisma.ProductQuestionScalarFieldEnum[]
 }
 
 /**

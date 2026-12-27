@@ -1,6 +1,7 @@
 /**
- * রিজকো — PATCH /api/admin/products/update — দাম/স্টক/সক্রিয়তা আপডেট
+ * রিজকো — PATCH /api/admin/products/update — দাম/স্টক/সক্রিয়তা/ছবি আপডেট
  * দাম বদলালে: PriceHistory append + "দাম কমলে জানান" PriceWatch-এদের FCM (§৪.১)
+ * imagesJson দিলে ছবির অ্যারে replace হয় — যেকোনো ছবি ফিচার্ড (প্রথম ঘরে) করা যায়
  */
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson } from '@/lib/api'
@@ -14,6 +15,8 @@ interface Body {
   reason?: string
   addStock?: { variantId: string; quantity: number }[]
   isActive?: boolean
+  /** ছবি ম্যানেজমেন্ট — নতুন অ্যারে পুরোপুরি replace করে; প্রথমটা = ফিচার্ড/কভার */
+  imagesJson?: unknown
 }
 
 export const PATCH = withUser(async ({ req, user }) => {
@@ -45,6 +48,14 @@ export const PATCH = withUser(async ({ req, user }) => {
       data: {
         ...(body.currentPrice !== undefined ? { currentPrice: newPrice } : {}),
         ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+        ...(Array.isArray(body.imagesJson)
+          ? {
+              imagesJson: (body.imagesJson as unknown[])
+                .map((u) => String(u).trim())
+                .filter((u) => /^https?:\/\//.test(u))
+                .slice(0, 10) as never,
+            }
+          : {}),
         updatedAt: now,
       },
     })

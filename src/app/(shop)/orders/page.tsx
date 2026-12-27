@@ -155,6 +155,12 @@ export default function OrdersPage() {
                       <span className="rounded bg-teal-50 px-2 py-1 text-xs text-teal-700">OTP: <b className="tracking-widest">{String(o.deliveryOtp)}</b></span>
                     )}
                     <button onClick={() => void reorder(o)} className="rounded-lg border border-orange-400 px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">🔁 রি-অর্ডার</button>
+                    {st === 'DELIVERED' && its[0]?.productId && (() => {
+                      const p0 = products.find((x) => String(x.id) === String(its[0]?.productId))
+                      return p0?.slug ? (
+                        <Link href={`/product/${p0.slug}#review`} className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100">★ রিভিউ দিন</Link>
+                      ) : null
+                    })()}
                     {tl.length > 0 && (
                       <button onClick={() => setExpanded(isOpen ? null : String(o.id))} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50">
                         {isOpen ? 'টাইমলাইন বন্ধ' : 'টাইমলাইন দেখুন'}

@@ -62,6 +62,8 @@ export const ModelName = {
   ProductVariant: 'ProductVariant',
   PriceHistory: 'PriceHistory',
   Review: 'Review',
+  ProductQuestion: 'ProductQuestion',
+  ProductAnswer: 'ProductAnswer',
   WishlistItem: 'WishlistItem',
   CustomerLocation: 'CustomerLocation',
   Order: 'Order',
@@ -293,6 +295,30 @@ export const ReviewScalarFieldEnum = {
 } as const
 
 export type ReviewScalarFieldEnum = (typeof ReviewScalarFieldEnum)[keyof typeof ReviewScalarFieldEnum]
+
+
+export const ProductQuestionScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  userId: 'userId',
+  question: 'question',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductQuestionScalarFieldEnum = (typeof ProductQuestionScalarFieldEnum)[keyof typeof ProductQuestionScalarFieldEnum]
+
+
+export const ProductAnswerScalarFieldEnum = {
+  id: 'id',
+  questionId: 'questionId',
+  userId: 'userId',
+  answer: 'answer',
+  createdAt: 'createdAt'
+} as const
+
+export type ProductAnswerScalarFieldEnum = (typeof ProductAnswerScalarFieldEnum)[keyof typeof ProductAnswerScalarFieldEnum]
 
 
 export const WishlistItemScalarFieldEnum = {
@@ -824,6 +850,26 @@ export const ReviewOrderByRelevanceFieldEnum = {
 } as const
 
 export type ReviewOrderByRelevanceFieldEnum = (typeof ReviewOrderByRelevanceFieldEnum)[keyof typeof ReviewOrderByRelevanceFieldEnum]
+
+
+export const ProductQuestionOrderByRelevanceFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  userId: 'userId',
+  question: 'question'
+} as const
+
+export type ProductQuestionOrderByRelevanceFieldEnum = (typeof ProductQuestionOrderByRelevanceFieldEnum)[keyof typeof ProductQuestionOrderByRelevanceFieldEnum]
+
+
+export const ProductAnswerOrderByRelevanceFieldEnum = {
+  id: 'id',
+  questionId: 'questionId',
+  userId: 'userId',
+  answer: 'answer'
+} as const
+
+export type ProductAnswerOrderByRelevanceFieldEnum = (typeof ProductAnswerOrderByRelevanceFieldEnum)[keyof typeof ProductAnswerOrderByRelevanceFieldEnum]
 
 
 export const WishlistItemOrderByRelevanceFieldEnum = {

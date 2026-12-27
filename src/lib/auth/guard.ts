@@ -80,3 +80,19 @@ export function publicUser(u: User): Record<string, unknown> {
     createdAt: u.createdAt,
   }
 }
+
+/**
+ * ঐচ্ছিক-অথ — পাবলিক GET (রিভিউ/প্রশ্ন-উত্তর) এ লগইন-থাকলে সেই ইউজারের
+ * লুকানো রো-ও দেখানোর জন্য। লগইন না থাকলে null — কখনো ব্যর্থ হয় না।
+ */
+export async function getUserOptional(req: Request): Promise<User | null> {
+  try {
+    const auth = await resolveSession(req.headers.get('authorization'))
+    if (!auth) return null
+    const user = await prisma.user.findUnique({ where: { id: auth.userId } })
+    if (!user || !user.isActive || user.isBlocked) return null
+    return user
+  } catch {
+    return null
+  }
+}

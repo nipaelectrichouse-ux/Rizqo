@@ -102,7 +102,7 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
           <p>পাইকারি গোডাউন থেকে সরাসরি ঘরে — প্রতিটি অর্ডারে সাশ্রয় গোনা হয়</p>
           <div className="flex items-center gap-4">
             <SyncBadge />
-            <Link href="/orders" className="hover:underline">অর্ডার ট্র্যাক করুন</Link>
+            <Link href="/orders" prefetch={true} className="hover:underline">অর্ডার ট্র্যাক করুন</Link>
             <span>সাপোর্ট: ০১৭০০-০০০০০১</span>
           </div>
         </div>
@@ -173,7 +173,7 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
 
         {/* অ্যাকশন */}
         <div className="flex flex-none items-center gap-1.5 md:gap-3">
-          <Link href="/wishlist" className="relative hidden flex-col items-center px-1 text-neutral-600 hover:text-teal-700 sm:flex" aria-label="উইশলিস্ট">
+          <Link href="/wishlist" prefetch={true} className="relative hidden flex-col items-center px-1 text-neutral-600 hover:text-teal-700 sm:flex" aria-label="উইশলিস্ট">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
             <span className="text-[10px]">পছন্দ</span>
             {wish.ids.size > 0 && <span className="absolute -right-0.5 top-0 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{wish.ids.size}</span>}
@@ -193,7 +193,7 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
                 <span className="max-w-14 truncate text-[10px]">{user?.name?.split(' ')[0] ?? 'অ্যাকাউন্ট'}</span>
               </button>
             ) : (
-              <Link href="/login" className="flex items-center gap-1.5 rounded-lg border border-teal-600 px-3 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-50">
+              <Link href="/login" prefetch={true} className="flex items-center gap-1.5 rounded-lg border border-teal-600 px-3 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-50">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
                 লগইন
               </Link>
@@ -208,9 +208,9 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
                     <p className="mt-1 text-xs text-teal-700">ওয়ালেট: <b>{taka(wallet?.balance)}</b> · সাশ্রয়: <b className="text-green-700">{taka(user?.totalSaved)}</b></p>
                   </div>
                   <nav className="flex flex-col py-1 text-sm">
-                    <Link href="/account" onClick={() => setAccountOpen(false)} className="px-4 py-2 hover:bg-neutral-50">আমার প্রোফাইল</Link>
-                    <Link href="/orders" onClick={() => setAccountOpen(false)} className="px-4 py-2 hover:bg-neutral-50">আমার অর্ডার</Link>
-                    <Link href="/wishlist" onClick={() => setAccountOpen(false)} className="px-4 py-2 hover:bg-neutral-50">পছন্দের তালিকা</Link>
+                    <Link href="/account" prefetch={true} onClick={() => setAccountOpen(false)} className="px-4 py-2 hover:bg-neutral-50">আমার প্রোফাইল</Link>
+                    <Link href="/orders" prefetch={true} onClick={() => setAccountOpen(false)} className="px-4 py-2 hover:bg-neutral-50">আমার অর্ডার</Link>
+                    <Link href="/wishlist" prefetch={true} onClick={() => setAccountOpen(false)} className="px-4 py-2 hover:bg-neutral-50">পছন্দের তালিকা</Link>
                     {['super_admin', 'admin', 'manager', 'staff_sales', 'staff_warehouse'].includes(user?.role ?? '') && (
                       <Link href="/admin" onClick={() => setAccountOpen(false)} className="px-4 py-2 hover:bg-neutral-50">অ্যাডমিন প্যানেল</Link>
                     )}
@@ -227,7 +227,7 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
           </div>
 
           {/* কার্ট */}
-          <Link href="/cart" className="relative flex items-center gap-1.5 rounded-lg bg-orange-500 px-3 py-2 text-xs font-bold text-white hover:bg-orange-600" aria-label="কার্ট">
+          <Link href="/cart" prefetch={true} className="rzq-btn-primary relative flex items-center gap-1.5 px-3 py-2 text-xs" aria-label="কার্ট">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="21" r="1.5" /><circle cx="19" cy="21" r="1.5" /><path d="M2.5 3h2l2.6 12.5a1.5 1.5 0 0 0 1.5 1.2h9.4a1.5 1.5 0 0 0 1.5-1.2L21.5 7H6" /></svg>
             <span className="hidden sm:inline">কার্ট</span>
             {count > 0 && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{count.toLocaleString('bn-BD')}</span>}
