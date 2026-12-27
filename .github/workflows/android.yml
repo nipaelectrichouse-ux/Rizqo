@@ -23,9 +23,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Add Android platform
+      - name: Add Android platform (না থাকলে) + sync
         run: |
-          npx cap add android
+          # android/ রিপোতে কমিট করা আছে — না থাকলেই শুধু add, তারপর সবসময় sync
+          [ -d android ] || npx cap add android
           npx cap sync android
 
       - uses: actions/setup-java@v4
