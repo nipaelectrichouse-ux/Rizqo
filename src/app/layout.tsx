@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
+import PushInit from "@/components/PushInit";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -54,6 +55,8 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-neutral-50 text-neutral-900 font-[family-name:var(--font-noto-bengali)]">
         {children}
+        {/* পুশ-ইনিট — UI নেই; প্রোভাইডার না থাকলেও শেষে রাখা হয় */}
+        <PushInit />
       </body>
     </html>
   );

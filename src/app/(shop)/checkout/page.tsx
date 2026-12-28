@@ -20,6 +20,7 @@ import { newId } from '@/lib/id'
 import { taka } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
 import { MapPicker } from '@/components/shop/MapPicker'
+import { useLiveSync } from '@/lib/realtime'
 import type { GrowthConfig } from '@/lib/growth'
 
 const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500'
@@ -45,6 +46,8 @@ export default function CheckoutPage() {
   const [placing, setPlacing] = useState(false)
   const [placedNo, setPlacedNo] = useState<string | null>(null)
   const [earnedPoints, setEarnedPoints] = useState(0)
+  /** সার্ভার অর্ডার বাতিল করলে (স্টক/উত্তর/ব্যালেন্স) — কারণসহ দেখানো হয়, কার্ট ফিরিয়ে দেওয়া হয় */
+  const [placeError, setPlaceError] = useState<string | null>(null)
   // Hormozi গ্রোথ কনফিগ — পাবলিক /api/growth (ক্যাশড) থেকে
   const [referralCfg, setReferralCfg] = useState<GrowthConfig['referral'] | null>(null)
   const [pointsCfg, setPointsCfg] = useState<GrowthConfig['points'] | null>(null)
@@ -81,7 +84,13 @@ export default function CheckoutPage() {
     if (status !== 'authenticated') return
     const t = setTimeout(() => { void refresh() }, 0)
     return () => clearTimeout(t)
-  }, [status])
+  }, [status, refresh])
+
+  // লাইভ — জোন/লোকেশন/ওয়ালেট বদলালে প্রিভিউ অটো-আপডেট (রিফ্রেশ ছাড়াই)
+  useLiveSync((tables) => {
+    void reload()
+    if (tables.includes('wallet_txns') || tables.includes('orders')) void refresh()
+  }, 4000, [reload, refresh])
 
   useEffect(() => {
     if (user && !user.isVerified) {
@@ -150,9 +159,35 @@ export default function CheckoutPage() {
     toast('লোকেশন সেভ হয়েছে — ম্যাপ-পিনসহ')
   }
 
+  /** বাতিল হওয়া অর্ডারের আইটেম কার্টে ফেরত — কাস্টমার কিছু হারায় না */
+  const restoreCartFromOrder = async (row: SyncRow): Promise<void> => {
+    try {
+      const items = Array.isArray(row.items) ? (row.items as { productId?: unknown; variantId?: unknown; quantity?: unknown }[]) : []
+      const db = getDb()
+      const [products, variants] = await Promise.all([db.products.toArray(), db.product_variants.toArray()])
+      for (const it of items) {
+        const pid = String(it.productId ?? '')
+        const vid = it.variantId ? String(it.variantId) : ''
+        const p = products.find((x) => String(x.id) === pid)
+        const v = vid ? variants.find((x) => String(x.id) === vid) : undefined
+        if (!p && !v) continue
+        await cart.add({
+          productId: pid,
+          variantId: vid,
+          productTitle: String(p?.title ?? 'পণ্য'),
+          unitName: String(v?.unitName ?? 'পিস'),
+          unitPrice: Number(v?.price ?? p?.currentPrice ?? 0),
+          retailPrice: Number(p?.retailPrice ?? 0),
+          quantity: Math.max(1, Math.trunc(Number(it.quantity ?? 1))),
+        })
+      }
+    } catch { /* ফিরত দিতে ব্যর্থ হলেও কার্ট না থাকার অবস্থা থাকে না — নীরব */ }
+  }
+
   const placeOrder = async (): Promise<void> => {
     if (!cart.items.length || !locId || !user) return
     setPlacing(true)
+    setPlaceError(null)
     try {
       const needVerify = !user.isVerified
       const idemKey = `order-${user.id}-${newId()}`
@@ -171,19 +206,52 @@ export default function CheckoutPage() {
       })
       for (const i of cart.items) void enqueueIntent('PURCHASE', i.productId, { total: subtotal, quantity: i.quantity })
       await cart.clear()
-      // অনলাইন হলে এখনই সিঙ্ক চালানো — সার্ভার আসল অর্ডার নম্বর (RZQ-…) + হিসাব ফেরত দেয়,
-      // সাকসেস স্ক্রিনে 'local-pending' আর দেখা যায় না। অফলাইন হলে সিঙ্ক-নোট দেখাবে।
-      let finalRow: SyncRow | undefined
+
+      // অনলাইন হলে এখনই নিশ্চিত ফ্লাশ — runSync অন্য চক্রে ব্যস্ত থাকলে ('skipped')
+      // অপেক্ষা করে আবার; সফল হলে সার্ভারের RZQ-নম্বর+হিসাব তাৎক্ষণিক দেখা যায়।
       if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
-        try { await runSync() } catch { /* ফ্লাশ ফেল হলেও অর্ডার আউটবক্সে নিরাপদ */ }
-        try { finalRow = await getDb().orders.get(String(result.id)) }
-        catch { /* ignore */ }
+        for (let i = 0; i < 3; i++) {
+          const r = await runSync().catch(() => 'failed' as const)
+          if (r !== 'skipped') break
+          await new Promise((res) => setTimeout(res, 400))
+        }
       }
-      const shown = (finalRow ?? result) as SyncRow
-      const no = String(shown.orderNo ?? '')
+
+      const db = getDb()
+      let row: SyncRow | undefined
+      try { row = await db.orders.get(String(result.id)) } catch { /* ignore */ }
+      const no = String(row?.orderNo ?? '')
+      const synced = Boolean(no && no !== 'local-pending')
+
+      if (!synced) {
+        // ফ্লাশ হয়নি — সার্ভার-বাতিল (স্টক/উত্তর/ব্যালেন্স) না নেটওয়ার্ক-সমস্যা আলাদা করা
+        const entries = (await db.outbox.where('table').equals('orders').toArray()) as { id: string; rowId: string; lastError?: string; deadAt?: number }[]
+        const entry = entries.find((e) => String(e.rowId) === String(result.id))
+        const online = typeof navigator === 'undefined' || navigator.onLine !== false
+        const netFail = !entry?.lastError
+          ? true
+          : /নেটওয়ার্ক|অফলাইন|দ্রুত|সমস্যা হয়েছে|timeout|Failed to fetch|NetworkError|aborted/i.test(entry.lastError)
+        if (online && entry?.lastError && !netFail) {
+          // সার্ভার সত্যিই বাতিল করেছে — মিথ্যা 'গ্রহণ হয়েছে' দেখানো হবে না:
+          // ভুল অর্ডার-রো + আউটবক্স এন্ট্রি মুছে কার্ট ফেরত দিয়ে কারণ দেখানো।
+          try {
+            if (row) await restoreCartFromOrder(row)
+            await db.orders.delete(String(result.id))
+            await db.outbox.delete(String(entry.id))
+          } catch { /* ignore */ }
+          toast('অর্ডার গ্রহণ হয়নি', 'err')
+          setPlaceError(String(entry.lastError))
+          setPlacing(false)
+          void refresh()
+          return
+        }
+      }
+
+      // সফল সিঙ্ক — আসল নম্বর; অফলাইন/নেট-সমস্যা — নিরাপদে আউটবক্সে আছে, নেট এলেই হবে
+      const shown = (row ?? result) as SyncRow
       setPlaced(true)
-      setPlacedNo(no && no !== 'local-pending' ? no : '');
-      setEarnedPoints(Math.max(0, Math.trunc(Number(shown.pointsEarned ?? 0))));
+      setPlacedNo(no && no !== 'local-pending' ? no : '')
+      setEarnedPoints(Math.max(0, Math.trunc(Number(shown.pointsEarned ?? 0))))
       void refresh()
     } catch (e) {
       toast(e instanceof Error ? e.message : 'অর্ডার ব্যর্থ — আবার চেষ্টা করুন', 'err')
@@ -237,6 +305,15 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <h1 className="text-lg font-extrabold text-neutral-800">চেকআউট</h1>
+
+      {placeError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+          <p className="text-sm font-bold text-red-700">⚠ অর্ডার গ্রহণ করা হয়নি</p>
+          <p className="mt-1 text-sm text-red-600">কারণ: {placeError}</p>
+          <p className="mt-1 text-xs text-neutral-500">আপনার কার্ট ফিরিয়ে দেওয়া হয়েছে — সমস্যা ঠিক করে আবার অর্ডার করুন।</p>
+          <button className="mt-2 rounded-lg bg-red-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-700" onClick={() => setPlaceError(null)}>বুঝেছি</button>
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         {/* ফর্ম */}

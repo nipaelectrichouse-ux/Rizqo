@@ -225,6 +225,7 @@ const orders: TableRule = {
     'subtotal', 'deliveryCharge', 'total', 'savingsAmount', 'paymentMethod',
     'couponCode', 'discountAmount', 'pointsEarned', 'pointsRedeemed',
     'createdOfflineAt', 'riderId', 'notes', 'deliveryOtp', 'otpVerifiedAt', 'deliveredAt',
+    'createdAt', // অর্ডার-তালিকার তারিখ/সর্ট — cursorField updatedAt হওয়ায় এটা বাদ পড়ত
   ],
   hiddenForRoles: { roles: ['rider'], fields: ['deliveryOtp'] }, // OTP রাইডার দেখবে না — যাচাই API-তে
   pullLimit: 300,
@@ -245,7 +246,10 @@ const orderItems: TableRule = {
 const orderTimelines: TableRule = {
   model: 'orderTimeline',
   cursorField: 'createdAt',
-  ownerVia: [{ relation: 'order', field: 'customerId' }],
+  ownerVia: [
+    { relation: 'order', field: 'customerId' },
+    { relation: 'order', field: 'riderId' }, // রাইডারও অর্ডার-ইতিহাস/কারণ দেখবে (বাতিল ইত্যাদি)
+  ],
   staffBypassRank: 80,
   pullFields: ['orderId', 'fromStatus', 'toStatus', 'actorId', 'actorRole', 'note'],
   pullLimit: 500,
@@ -263,7 +267,7 @@ const walletTxns: TableRule = {
   model: 'walletTxn',
   cursorField: 'updatedAt',
   ownerVia: [{ relation: 'account', field: 'userId' }],
-  pullFields: ['accountId', 'type', 'status', 'amount', 'orderId', 'referralId', 'unlockAt', 'unlockedAt', 'note'],
+  pullFields: ['accountId', 'type', 'status', 'amount', 'orderId', 'referralId', 'unlockAt', 'unlockedAt', 'note', 'createdAt'],
   pullLimit: 300,
 }
 
@@ -330,7 +334,7 @@ const notifications: TableRule = {
   cursorField: 'updatedAt',
   ownerVia: [{ relation: 'logs', field: 'userId', many: true }], // ইউজার শুধু নিজের ডেলিভারি-লগের নোটিফিকেশন পুল করবে
   staffBypassRank: 80,
-  pullFields: ['title', 'body', 'imageUrl', 'deepLink', 'targetType', 'priority', 'status', 'sentAt', 'scheduledAt'],
+  pullFields: ['title', 'body', 'imageUrl', 'deepLink', 'targetType', 'priority', 'status', 'sentAt', 'scheduledAt', 'createdAt'],
   pullLimit: 100,
 }
 

@@ -12,6 +12,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useCartStore, cartTotals } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { getDb, getMeta, setMeta, type SyncRow } from '@/lib/db'
+import { startSyncLoop } from '@/lib/sync/client'
+import { useLiveSync } from '@/lib/realtime'
 import { taka, bnTime } from '@/lib/format'
 import { SyncBadge } from '@/components/sync-badge'
 
@@ -24,7 +26,7 @@ interface NotifRow extends SyncRow { title?: string; body?: string; priority?: s
 
 export function Header({ shopName = 'রিজকো' }: { shopName?: string }) {
   const router = useRouter()
-  const { status, user, wallet, init, logout } = useAuthStore()
+  const { status, user, wallet, init, logout, refresh } = useAuthStore()
   const cart = useCartStore()
   const wish = useWishlistStore()
 
@@ -40,18 +42,29 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
 
   const { count } = cartTotals(cart.items)
 
+  // নোটিফিকেশন Dexie রি-রিড — মাউন্টেও, লাইভ সিঙ্কেও একই ফাংশন
+  const readNotifs = useCallback(() => {
+    getDb().notifications.toArray().then((rows) => setNotifs([...(rows as NotifRow[])].sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))))).catch(() => undefined)
+  }, [])
+
   useEffect(() => {
+    startSyncLoop() // প্রতি শপ পেজে পুল-লুপ — প্রোডাক্ট/কার্ট/হোমেও লাইভ সিঙ্ক চলে
     const t = setTimeout(() => {
       void init()
       void cart.load()
       void wish.load().catch(() => undefined)
       void getMeta<number>('notif_last_read').then((v) => setLastRead(v ?? 0))
-      void getDb().notifications.toArray().then((rows) => setNotifs([...(rows as NotifRow[])].sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))))).catch(() => undefined)
+      readNotifs()
     }, 0)
-    const t2 = setTimeout(() => { void getDb().notifications.toArray().then((rows) => setNotifs([...(rows as NotifRow[])].sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))))).catch(() => undefined) }, 2500)
-    return () => { clearTimeout(t); clearTimeout(t2) }
+    return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // লাইভ — নোটিফিকেশন/ওয়ালেট বদলালে অটো আপডেট (২.৫সে ওয়ানশট টাইমারের বদলে)
+  useLiveSync((tables) => {
+    if (tables.includes('notifications')) readNotifs()
+    if (tables.includes('wallet_txns') || tables.includes('orders')) void refresh()
+  }, 4000, [readNotifs, refresh])
 
   // সার্চ সাজেশন — ডিবাউন্স
   const fetchSuggest = useCallback((term: string) => {

@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { apiFetch, ApiError } from '@/lib/api-client'
 import { enqueue, makeRow } from '@/lib/sync/outbox'
+import { STATUS_BN, payBn } from '@/lib/format'
 import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
@@ -20,10 +21,6 @@ interface RiderOrder {
   items?: { productNameSnapshot?: string; quantity?: number; unitName?: string }[]
 }
 
-const STATUS_BN: Record<string, string> = {
-  ASSIGNED: 'অ্যাসাইনড — পিকআপ করুন', PICKED_UP: 'পিকআপ হয়েছে — রওনা দিন',
-  ON_THE_WAY: 'পথে — ডেলিভারি করুন', DELIVERED: 'সম্পন্ন ✔',
-}
 const btn = 'rounded-lg bg-teal-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
 const btn2 = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium hover:bg-neutral-100'
 const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm'
@@ -41,30 +38,40 @@ export default function RiderApp() {
   const [busy, setBusy] = useState(false)
   const watchId = useRef<number | null>(null)
   const lastPush = useRef(0)
+  const ordersRef = useRef<RiderOrder[]>([]) // লোকাল তালিকার মিরর — ডেল্টা মার্জ এখান থেকেই
   const sinceRef = useRef<string>('') // ডেল্টা ওয়াটারমার্ক — শুধু বদলানো অর্ডার আসে
   const activeCountRef = useRef(0)
 
   const load = useCallback(async () => {
     try {
       // প্রথমবার ফুল, পরেরবার ডেল্টা (?since=) — real-time পোলিং সস্তা ও দ্রুত
+      const isDelta = sinceRef.current !== ''
       const q = new URLSearchParams({ mine: '1', take: '50' })
-      if (sinceRef.current) q.set('since', sinceRef.current)
+      if (isDelta) q.set('since', sinceRef.current)
       const res = await apiFetch<{ orders: RiderOrder[]; serverTime?: string }>('/api/admin/orders?' + q.toString())
-      if (sinceRef.current) {
-        // মার্জ — বদলানো অর্ডার ঢোকাও, বাকি রাখো (অর্ডার হার্ড-ডিলিট হয় না)
-        setOrders((prev) => {
-          const map = new Map(prev.map((o) => [o.id, o]))
-          for (const o of res.orders) map.set(o.id, o)
-          return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.createdAt ?? '').localeCompare(String(a.updatedAt ?? a.createdAt ?? '')))
-        })
+      // মার্জ — বদলানো অর্ডার ঢোকাও, বাকি রাখো (অর্ডার হার্ড-ডিলিট হয় না); হিস্ট্রি/বীপও এই merged তালিকা থেকেই
+      let merged: RiderOrder[]
+      if (isDelta) {
+        const map = new Map(ordersRef.current.map((o) => [o.id, o]))
+        for (const o of res.orders) map.set(o.id, o)
+        merged = [...map.values()].sort((a, b) => String(b.updatedAt ?? b.createdAt ?? '').localeCompare(String(a.updatedAt ?? a.createdAt ?? '')))
       } else {
-        setOrders(res.orders)
+        merged = res.orders
       }
-      if (res.serverTime) sinceRef.current = res.serverTime
-      setHistory(res.orders.filter((o) => ['DELIVERED', 'RETURNED', 'CANCELLED'].includes(o.status)).slice(0, 20))
+      ordersRef.current = merged
+      setOrders(merged)
+      // ওয়াটারমার্ক — ৫ সেকেন্ড সেফটি-মার্জিন (ঘড়ি স্কিউ ঢেকে দিতে), নইলে বদল স্কিপ হয়
+      if (res.serverTime) sinceRef.current = new Date(new Date(res.serverTime).getTime() - 5000).toISOString()
 
-      // নতুন অ্যাসাইন হলে বাজাও (ভিব্রেশন+বীপ) — রিফ্রেশ ছাড়াই জানা যায়
-      const active = res.orders.filter((o) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.status)).length
+      // হিস্ট্রি — আগের এন্ট্রি রেখে merged থেকে id-ভিত্তিক মার্জ (ডেল্টায় হিস্ট্রি আর ছোট হয় না)
+      setHistory((prev) => {
+        const map = new Map(prev.map((h) => [h.id, h]))
+        for (const o of merged) if (['DELIVERED', 'RETURNED', 'CANCELLED'].includes(o.status)) map.set(o.id, o)
+        return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.createdAt ?? '').localeCompare(String(a.updatedAt ?? a.createdAt ?? ''))).slice(0, 20)
+      })
+
+      // নতুন অ্যাসাইন হলে বাজাও (ভিব্রেশন+বীপ) — গণনা merged লোকাল তালিকা থেকে (ডেল্টা রো-তে ভুল বীপ নয়)
+      const active = merged.filter((o) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.status)).length
       if (active > activeCountRef.current && activeCountRef.current >= 0) {
         try { navigator.vibrate?.([200, 100, 200]) } catch { /* সাপোর্ট নেই */ }
         try {
@@ -98,6 +105,12 @@ export default function RiderApp() {
 
   // লাইভ — সিঙ্কে বদলানো ডেটা এলেই অটো-রিফ্রেশ (অ্যাডমিন অ্যাসাইন করলে সাথে সাথে দেখা যাবে)
   useLiveSync(() => { void load() }, 5000, [load])
+
+  // ব্যাকআপ পোল — লাইভ ইভেন্ট মিস হলেও (খালি ডেল্টা/লুকানো ট্যাব) প্যানেল বাঁচে
+  useEffect(() => {
+    const iv = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 12_000)
+    return () => clearInterval(iv)
+  }, [load])
 
   // ─── GPS ট্র্যাকার (consent টগল; অ্যাক্টিভ অর্ডার থাকলে অর্ডার আইডি যুক্ত) ────
   const activeOrder = orders.find((o) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.status))
@@ -194,7 +207,7 @@ export default function RiderApp() {
           <article key={h.id} className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-sm">
             <div className="flex items-center justify-between">
               <p className="font-medium">{h.orderNo} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${h.status === 'DELIVERED' ? 'bg-green-100 text-green-700' : 'bg-neutral-200 text-neutral-600'}`}>{h.status === 'DELIVERED' ? 'ডেলিভারি সম্পন্ন ✔' : h.status === 'RETURNED' ? 'রিটার্ন' : 'বাতিল'}</span></p>
-              <span className="text-xs">{Number(h.total).toLocaleString('bn-BD')} ৳ · {h.paymentMethod}</span>
+              <span className="text-xs">{Number(h.total).toLocaleString('bn-BD')} ৳ · {payBn(h.paymentMethod)}</span>
             </div>
             <p className="mt-1 text-xs text-neutral-500">{h.customer?.name} — {h.location?.address ?? ''}</p>
           </article>
@@ -204,7 +217,7 @@ export default function RiderApp() {
           <article key={o.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold">{o.orderNo} <span className="ml-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">{STATUS_BN[o.status] ?? o.status}</span></p>
-              <span className="text-sm font-bold">{Number(o.total).toLocaleString('bn-BD')} ৳ <span className="text-xs font-normal text-neutral-400">({o.paymentMethod})</span></span>
+              <span className="text-sm font-bold">{Number(o.total).toLocaleString('bn-BD')} ৳ <span className="text-xs font-normal text-neutral-400">({payBn(o.paymentMethod)})</span></span>
             </div>
             <p className="mt-1 text-xs text-neutral-600">{o.items?.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(' · ')}</p>
             <p className="mt-2 text-sm">📍 {o.location?.address} {o.location?.landmarkNote ? `(${o.location.landmarkNote})` : ''}</p>

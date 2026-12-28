@@ -33,6 +33,10 @@ export interface OutboxEntry {
   createdAt: number
   attempts: number
   lastError?: string
+  /** মিউটেশন তৈরির সময়কার অ্যাকাউন্ট — লগআউটের পর অন্য অ্যাকাউন্টে ফ্লাশ রোধ (A10) */
+  ownerUserId?: string
+  /** স্থায়ীভাবে ব্যর্থ (attempts ≥ MAX) — dead letter; retryOutbox() দিয়ে পুনরুদ্ধার */
+  deadAt?: number
 }
 
 export interface MetaRow {

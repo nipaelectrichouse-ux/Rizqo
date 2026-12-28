@@ -17,6 +17,7 @@ import type { SyncMutationResult, SyncPullResponse } from '@/lib/sync/types'
 
 const BATCH_SIZE = 25
 const MAX_ATTEMPTS = 8
+
 // Real-time (§লাইভ): স্ট্যাটাস বদল ক্লায়েন্টে অটো দেখাতে হবে — রিফ্রেশ নয়।
 // Vercel serverless-এ WebSocket ভরসাঅযোগ্য নয়, তাই স্মার্ট ফাস্ট-পোলিং:
 //   দৃশ্যমান ট্যাবে ৮ সেকেন্ড, লুকানো ট্যাবে ৬০ সেকেন্ড, ব্যর্থতায় ব্যাকঅফ।
@@ -63,6 +64,8 @@ type SyncNotifier = (patch: {
   lastSyncAt?: string
   error?: string | null
   pendingCount?: number
+  /** dead-letter সংখ্যা — স্থায়ীভাবে ব্যর্থ মিউটেশন (retryOutbox দিয়ে পুনরুদ্ধার) */
+  deadCount?: number
 }) => void
 
 let notify: SyncNotifier | null = null
@@ -82,38 +85,91 @@ async function rowTimestamp(row: SyncRow): Promise<number> {
   return Number.isNaN(t) ? 0 : t
 }
 
+/** ক্লায়েন্ট Dexie-তে এই sync-টেবিলের স্টোর আছে কি না —
+ *  intent_events/tracking_logs পুশ হয় কিন্তু পুল/জমা হয় না;
+ *  db.table() ছুঁলে NotFoundError → আউটবক্স ফ্লাশ চিরকালের জন্য মরে যেত (A1-ফেটাল)। */
+function hasDexieStore(db: { tables: { name: string }[] }, table: string): boolean {
+  return db.tables.some((t) => t.name === table)
+}
+
+/** বর্তমান সেশন ইউজারের আইডি (আউটবক্স owner-mismatch রোধে) */
+async function sessionUserId(): Promise<string | undefined> {
+  try {
+    const u = await getMeta<{ id?: string }>('session_user')
+    return u?.id ? String(u.id) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** আউটবক্সে এখনো অপেক্ষমাণ (ফ্লাশ হয়নি) রো-কী সেট — pull LWW-তে লোকাল-সুরক্ষার জন্য */
+async function pendingRowKeys(): Promise<Set<string>> {
+  const db = getDb()
+  const entries = await db.outbox.toArray()
+  const set = new Set<string>()
+  for (const e of entries) {
+    if (e.op !== 'delete') set.add(`${e.table}:${e.rowId}`)
+  }
+  return set
+}
+
 // ─── Flush ───────────────────────────────────────────────────────────────────
 
 async function flushOutbox(): Promise<number> {
   const db = getDb()
   const deviceId = await getDeviceId()
+  const uid = await sessionUserId()
   let applied = 0
+
+  // অন্য অ্যাকাউন্টের বাকি মিউটেশন এখানে ফ্লাশ হলে সার্ভার নতুন ইউজারের নামে
+  // লিখে ফেলত — ওগুলো স্থায়ীভাবে dead চিহ্নিত (অর্ডার হারায় না, ভুল অ্যাকাউন্টেও যায় না)
+  const all = await db.outbox.toArray()
+  const foreign = all.filter(
+    (e) => e.deadAt == null && typeof e.ownerUserId === 'string' && uid != null && e.ownerUserId !== uid,
+  )
+  if (foreign.length) {
+    await db.outbox.bulkPut(
+      foreign.map((e) => ({ ...e, deadAt: Date.now(), lastError: 'অন্য অ্যাকাউন্টের সারি — ওই অ্যাকাউন্টে ঢুকে আবার চেষ্টা করুন' })),
+    )
+  }
 
   for (;;) {
     const batch = await db.outbox
       .orderBy('createdAt')
-      .filter((e) => e.attempts < MAX_ATTEMPTS)
+      .filter((e) => e.attempts < MAX_ATTEMPTS && e.deadAt == null)
       .limit(BATCH_SIZE)
       .toArray()
     if (batch.length === 0) break
 
-    const res = await apiFetch<{ ok: true; results: SyncMutationResult[]; serverTime: string }>(
-      '/api/sync/push',
-      {
-        method: 'POST',
-        body: {
-          deviceId,
-          mutations: batch.map((e) => ({
-            id: e.id,
-            table: e.table,
-            op: e.op,
-            rowId: e.rowId,
-            row: e.row,
-            updatedAt: e.updatedAt,
-          })),
+    let res: { ok: true; results: SyncMutationResult[]; serverTime: string }
+    try {
+      res = await apiFetch<{ ok: true; results: SyncMutationResult[]; serverTime: string }>(
+        '/api/sync/push',
+        {
+          method: 'POST',
+          body: {
+            deviceId,
+            mutations: batch.map((e) => ({
+              id: e.id,
+              table: e.table,
+              op: e.op,
+              rowId: e.rowId,
+              row: e.row,
+              updatedAt: e.updatedAt,
+            })),
+          },
         },
-      },
-    )
+      )
+    } catch (e) {
+      // নেটওয়ার্ক/সার্ভার-লেভেল ব্যর্থতায়ও ব্যাচের এন্ট্রিতে attempts+lastError বসে —
+      // নইলে UI কারণ দেখাতে পারে না ও পুনরাবৃত্তি অদৃশ্য থাকে (A2)
+      const msg = e instanceof Error ? e.message : 'নেটওয়ার্ক সমস্যা'
+      await db.outbox.bulkPut(
+        batch.map((en) => ({ ...en, attempts: en.attempts + 1, lastError: msg })),
+      )
+      notify?.({ pendingCount: await db.outbox.count(), deadCount: await deadCount() })
+      throw e
+    }
 
     const byId = new Map(res.results.map((r) => [r.id, r]))
     const toRemove: string[] = []
@@ -126,14 +182,22 @@ async function flushOutbox(): Promise<number> {
         continue
       }
       if (r.status === 'rejected') {
-        failed.push({ key: entry.id, changes: { attempts: entry.attempts + 1, lastError: r.message } })
+        const attempts = entry.attempts + 1
+        failed.push({
+          key: entry.id,
+          changes: attempts >= MAX_ATTEMPTS
+            ? { attempts, lastError: r.message, deadAt: Date.now() }
+            : { attempts, lastError: r.message },
+        })
         continue
       }
       // applied / duplicate / no_op / conflict → সার্ভারের সিদ্ধান্তই চূড়ান্ত
       toRemove.push(entry.id)
       if (r.serverRow && typeof r.serverRow === 'object') {
         const rowId = String((r.serverRow as Record<string, unknown>).id ?? entry.rowId)
-        await mergeServerRow(rowId, entry.table, r.serverRow as SyncRow)
+        // সার্ভার এইমাত্র এই রো লিখেছে — এটিই সত্য। LWW-তে ফেললে ডিভাইস-ঘড়ি
+        // এগিয়ে থাকলে 'local-pending' অর্ডার চিরকাল স্থির থাকত (ঘড়ি-স্কিউ বাগ)
+        await applyServerRow(rowId, entry.table, r.serverRow as SyncRow)
       }
       applied += 1
     }
@@ -150,7 +214,7 @@ async function flushOutbox(): Promise<number> {
       )
     }
 
-    notify?.({ pendingCount: await db.outbox.count() })
+    notify?.({ pendingCount: await db.outbox.count(), deadCount: await deadCount() })
 
     // ব্যাচে কিছু ফেল করলে লুপ চালিয়ে গেলে ওগুলো আবার হাজির হবে — থামুন
     if (failed.length) break
@@ -159,17 +223,17 @@ async function flushOutbox(): Promise<number> {
   return applied
 }
 
-/** সার্ভার রো → Dexie (conflict/duplicate/pull — সবখানে এই মার্জ) */
-async function mergeServerRow(rowId: string, table: string, row: SyncRow): Promise<void> {
+async function deadCount(): Promise<number> {
+  const entries = await getDb().outbox.toArray()
+  return entries.filter((e) => e.deadAt != null || e.attempts >= MAX_ATTEMPTS).length
+}
+
+/** সার্ভারের সদ্য-অ্যাপ্লাইড রো — শর্তহীনভাবে লোকালে বসে (সার্ভারই সত্য);
+ *  স্টোর না থাকা টেবিল (intent_events ইত্যাদি) নিরাপদে স্কিপ। */
+async function applyServerRow(rowId: string, table: string, row: SyncRow): Promise<void> {
   const db = getDb()
-  const t = db.table(table)
-  const existing = (await t.get(rowId)) as SyncRow | undefined
-  if (!existing) {
-    await t.put(row)
-    return
-  }
-  const [exT, newT] = await Promise.all([rowTimestamp(existing), rowTimestamp(row)])
-  if (newT >= exT) await t.put(row)
+  if (!hasDexieStore(db, table)) return
+  await db.table(table).put(row)
 }
 
 // ─── Pull ────────────────────────────────────────────────────────────────────
@@ -178,41 +242,58 @@ async function pullChanges(): Promise<void> {
   const db = getDb()
   const since = await getMeta<string>('last_pull_cursor')
   lastPulledTables = []
+  // লোকালে এখনো ফ্লাশ হয়নি রো — এগুলোর ভার্সন ডিভাইস-ঘড়ি ঘড়ি-স্কিউতে
+  // এগিয়ে থাকলেও লোকালই জিতবে (আন-পুশড কাজ); বাকি সব রোতে সার্ভারই সত্য।
+  const pending = await pendingRowKeys()
 
-  const res = await apiFetch<SyncPullResponse>('/api/sync/pull', {
-    method: 'POST',
-    body: since ? { since } : {},
-    // pull-এ অনেক টেবিল + serverless কোল্ড স্টার্ট থাকতে পারে — 20s ডিফল্টে
-    // অবৈধ রেসপন্স ড্রপ হয়ে সিঙ্ক 'ত্রুটি' দেখাত (প্যারালাইজের পরেও সেফটি মার্জিন)
-    timeoutMs: 45_000,
-  })
+  let cursor = since
+  // hasMore হলে একই since-এ আবার পুল — `>=` কার্সরে ডুপ্লিকেট আসে, LWW-মার্জ নিরীক্ষিত।
+  // সীমাবদ্ধ লুপ — বিশাল ডেটায় অসীম চক্র রোধ।
+  for (let round = 0; round < 4; round++) {
+    const res = await apiFetch<SyncPullResponse>('/api/sync/pull', {
+      method: 'POST',
+      body: cursor ? { since: cursor } : {},
+      // pull-এ অনেক টেবিল + serverless কোল্ড স্টার্ট থাকতে পারে — 20s ডিফল্টে
+      // অবৈধ রেসপন্স ড্রপ হয়ে সিঙ্ক 'ত্রুটি' দেখাত (প্যারালাইজের পরেও সেফটি মার্জিন)
+      timeoutMs: 45_000,
+    })
 
-  for (const [table, { rows }] of Object.entries(res.tables)) {
-    if (!rows.length) continue
-    // সার্ভার এমন টেবিলও পাঠাতে পারে যার ক্লায়েন্ট Dexie স্টোর নেই (যেমন
-    // audit_logs/demand_signals — স্টাফ টেবিল)। db.table() এর জন্য NotFoundError
-    // ছুঁড়লে কার্সর সেভ হয় না ও প্রতি পুল ফুল-স্ন্যাপশট+ত্রুটি হয় — তাই স্কিপ।
-    if (!db.tables.some((t) => t.name === table)) continue
-    lastPulledTables.push(table)
-    const t = db.table(table)
-    const keys = rows.map((r) => String((r as SyncRow).id))
-    const existing = (await t.bulkGet(keys)) as (SyncRow | undefined)[]
-    const toPut: SyncRow[] = []
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i] as SyncRow
-      const ex = existing[i]
-      if (!ex) {
-        toPut.push(row)
-        continue
+    let anyMore = false
+    for (const [table, { rows, hasMore }] of Object.entries(res.tables)) {
+      if (hasMore) anyMore = true
+      if (!rows.length) continue
+      // সার্ভার এমন টেবিলও পাঠাতে পারে যার ক্লায়েন্ট Dexie স্টোর নেই (যেমন
+      // audit_logs/demand_signals — স্টাফ টেবিল)। db.table() এর জন্য NotFoundError
+      // ছুঁড়লে কার্সর সেভ হয় না ও প্রতি পুল ফুল-স্ন্যাপশট+ত্রুটি হয় — তাই স্কিপ।
+      if (!hasDexieStore(db, table)) continue
+      lastPulledTables.push(table)
+      const t = db.table(table)
+      const keys = rows.map((r) => String((r as SyncRow).id))
+      const existing = (await t.bulkGet(keys)) as (SyncRow | undefined)[]
+      const toPut: SyncRow[] = []
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i] as SyncRow
+        const ex = existing[i]
+        if (!ex) {
+          toPut.push(row)
+          continue
+        }
+        // এই রোতে আন-পুশড লোকাল মিউটেশন থাকলে ঘড়ি-তুলনা রক্ষাকর্তা — স্থানীয় নতুন হলে রাখো।
+        // নইলে (আগেই সিঙ্কড রো) সার্ভারই জিতবে — ডিভাইস-ঘড়ি এগিয়ে থাকলেও স্ট্যাটাস/OTP/নম্বর আটকে থাকত না।
+        if (pending.has(`${table}:${String(ex.id)}`)) {
+          const [exT, newT] = [await rowTimestamp(ex), await rowTimestamp(row)]
+          if (newT >= exT) toPut.push(row)
+        } else {
+          toPut.push(row)
+        }
       }
-      // LWW: লোকাল রো আন-পুশড নতুন হলে (আউটবক্সে আছে) ওভাররাইট নয়
-      const [exT, newT] = [await rowTimestamp(ex), await rowTimestamp(row)]
-      if (newT >= exT) toPut.push(row)
+      if (toPut.length) await t.bulkPut(toPut)
     }
-    if (toPut.length) await t.bulkPut(toPut)
-  }
 
-  await setMeta('last_pull_cursor', res.cursor)
+    cursor = res.cursor
+    await setMeta('last_pull_cursor', res.cursor)
+    if (!anyMore) break
+  }
 }
 
 // ─── মূল চক্র ────────────────────────────────────────────────────────────────
@@ -235,7 +316,7 @@ export async function runSync(): Promise<'done' | 'skipped' | 'offline' | 'auth'
       await pullChanges()
       const last = new Date().toISOString()
       const db = getDb()
-      notify?.({ status: 'idle', lastSyncAt: last, error: null, pendingCount: await db.outbox.count() })
+      notify?.({ status: 'idle', lastSyncAt: last, error: null, pendingCount: await db.outbox.count(), deadCount: await deadCount() })
       backoffMs = 0
       notifyApplied() // নতুন/বদলানো ডেটা এলে প্যানেলগুলো UI অটো-আপডেট করবে
       return 'done'
@@ -243,15 +324,15 @@ export async function runSync(): Promise<'done' | 'skipped' | 'offline' | 'auth'
       // ব্যাকঅফ — বারবার ব্যর্থ হলে পোলিং ধীর করে সার্ভার বাঁচাও
       backoffMs = Math.min(backoffMs + BACKOFF_STEP_MS, BACKOFF_MAX_MS)
       if (e instanceof OfflineError) {
-        notify?.({ status: 'offline', error: e.message })
+        notify?.({ status: 'offline', error: e.message, deadCount: await deadCount() })
         return 'offline'
       }
       if (e instanceof ApiError && e.status === 401) {
-        // সেশন শেষ — auth স্টোর শুনবে
+        // সেশন শেষ — sync স্টোর শুনে auth স্টোরের sessionExpired() ডাকবে
         notify?.({ status: 'error', error: 'সেশন শেষ — আবার লগইন করুন' })
         return 'auth'
       }
-      notify?.({ status: 'error', error: e instanceof Error ? e.message : 'সিঙ্ক ব্যর্থ' })
+      notify?.({ status: 'error', error: e instanceof Error ? e.message : 'সিঙ্ক ব্যর্থ', deadCount: await deadCount() })
       return 'failed'
     }
   } finally {

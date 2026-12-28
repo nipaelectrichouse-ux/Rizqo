@@ -50,6 +50,44 @@ export const STATUS_CLS: Record<string, string> = {
 export const TXN_BN: Record<string, string> = {
   WELCOME_GIFT: 'স্বাগত উপহার', REFERRAL_BONUS: 'রেফারেল বোনাস', SAVINGS_REWARD: 'সাশ্রয় পুরস্কার',
   ORDER_PAYMENT: 'অর্ডার পেমেন্ট', REFUND: 'রিফান্ড', ADJUSTMENT: 'সমন্বয়',
+  EARN: 'পয়েন্ট অর্জিত', REDEEM: 'পয়েন্ট বদল', ADJUST: 'পয়েন্ট সমন্বয়',
+}
+
+/** পেমেন্ট মেথড বাংলা — ইংরেজি enum ('COD') সরাসরি দেখানো হয় না */
+export const PAYMENT_BN: Record<string, string> = {
+  COD: 'ক্যাশ অন ডেলিভারি', WALLET: 'রিজকো ওয়ালেট',
+}
+export function payBn(v: unknown): string {
+  const s = String(v ?? '')
+  return PAYMENT_BN[s] ?? s
+}
+
+/** রোল বাংলা — ERP/হেডারে 'super_admin' ইত্যাদি ইংরেজি দেখায় না */
+export const ROLE_BN: Record<string, string> = {
+  customer: 'কাস্টমার', rider: 'রাইডার', staff_sales: 'সেলস স্টাফ',
+  staff_warehouse: 'ওয়্যারহাউস স্টাফ', manager: 'ম্যানেজার', admin: 'অ্যাডমিন', super_admin: 'সুপার অ্যাডমিন',
+}
+export function roleBn(v: unknown): string {
+  const s = String(v ?? '')
+  return ROLE_BN[s] ?? s
+}
+
+/** ডেলিভারি গ্রুপ বাংলা */
+export const DELIVERY_GROUP_BN: Record<string, string> = {
+  FOOD: 'ফুড', HEAVY: 'ভারী', FRAGILE: 'ভঙ্গুর', REGULAR: 'সাধারণ',
+}
+export function deliveryGroupBn(v: unknown): string {
+  const s = String(v ?? '')
+  return DELIVERY_GROUP_BN[s] ?? s
+}
+
+/** ব্যানার পজিশন বাংলা */
+export const BANNER_POSITION_BN: Record<string, string> = {
+  HERO: 'হোম স্লাইডার', STRIP: 'স্ট্রিপ', MID: 'হোম মিড', FOOTER: 'ফুটার', SIDEBAR: 'সাইডবার',
+}
+export function bannerPositionBn(v: unknown): string {
+  const s = String(v ?? '')
+  return BANNER_POSITION_BN[s] ?? s
 }
 
 export const CAT_COLORS = [

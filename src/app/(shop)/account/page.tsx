@@ -12,6 +12,8 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { getDb, type SyncRow } from '@/lib/db'
 import { apiFetch } from '@/lib/api-client'
+import { startSyncLoop } from '@/lib/sync/client'
+import { useLiveSync } from '@/lib/realtime'
 import { taka, bnTime, TXN_BN } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
 import { MapPicker } from '@/components/shop/MapPicker'
@@ -67,12 +69,19 @@ export default function AccountPage() {
   }, [])
 
   useEffect(() => {
+    startSyncLoop() // পুল-লুপ চালু — ডেল্টা ৮সে অন্তর আসে, নিচের লাইভ সাবস্ক্রিপশনে UI রিফ্রেশ
     if (status === 'guest') { router.replace('/login?next=/account'); return }
     if (status === 'authenticated') {
       const t = setTimeout(() => { void refresh(); void reload() }, 0)
       return () => clearTimeout(t)
     }
   }, [status, router, refresh, reload])
+
+  // লাইভ — পুলে রো এলেই পেজ অটো-রিফ্রেশ; ওয়ালেট/পয়েন্ট /me থেকে আসে, তাই refresh()
+  useLiveSync((tables) => {
+    void reload()
+    if (tables.includes('wallet_txns') || tables.includes('orders')) void refresh()
+  }, 4000, [reload, refresh])
 
   if (status !== 'authenticated' || !user) {
     return <p className="animate-pulse py-16 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>
@@ -214,7 +223,7 @@ export default function AccountPage() {
             {pointTxns.slice(0, 8).map((t) => (
               <li key={String(t.id)} className="flex items-center justify-between py-1.5 text-sm">
                 <div>
-                  <span className="text-neutral-700">{String(t.type) === 'EARN' ? 'অর্জিত' : String(t.type) === 'REDEEM' ? 'টাকায় বদলানো' : 'সমন্বয়'}</span>
+                  <span className="text-neutral-700">{TXN_BN[String(t.type)] ?? String(t.type)}</span>
                   {t.note && <span className="ml-2 text-xs text-neutral-400">{String(t.note)}</span>}
                   <span className="ml-2 text-xs text-neutral-400">{bnTime(t.createdAt)}</span>
                 </div>

@@ -8,6 +8,12 @@ import { sendFcmToUser } from './fcm'
 import { prisma } from '@/lib/prisma'
 import { newId } from '@/lib/id'
 
+// রাইডার-সাইড অ্যাসাইনমেন্ট — কাস্টমারের STATUS_TEXT.ASSIGNED থেকে আলাদা
+const RIDER_ASSIGNED: { title: string; body: string } = {
+  title: 'নতুন অর্ডার অ্যাসাইন হয়েছে',
+  body: 'আপনাকে নতুন ডেলিভারি দেওয়া হয়েছে — গ্রহণ করে রওনা দিন',
+}
+
 const STATUS_TEXT: Record<string, { title: string; body: string }> = {
   CONFIRMED: { title: 'অর্ডার নিশ্চিত ✔', body: 'আপনার অর্ডার নিশ্চিত হয়েছে — শীঘ্রই প্যাক হবে' },
   PACKING: { title: 'প্যাকিং চলছে', body: 'আপনার পণ্য সাবধানে প্যাক করা হচ্ছে' },
@@ -25,6 +31,8 @@ export async function notifyOrderStatus(input: {
   orderNo: string
   customerId: string
   status: string
+  /** ঐচ্ছিক — না দিলে ASSIGNED-এ আপডেটেড অর্ডার রো থেকে নেওয়া হয় */
+  riderId?: string
 }): Promise<number> {
   const text = STATUS_TEXT[input.status]
   if (!text) return 0
@@ -55,6 +63,45 @@ export async function notifyOrderStatus(input: {
     })
   } catch (e) {
     console.error('[rizqo] in-app notification write failed:', e instanceof Error ? e.message : e)
+  }
+
+  // রাইডার নিয়োজন (ASSIGNED) — রাইডারকেও সাথে সাথে জানান, নইলে নতুন কাজ
+  // টের পায় দেরিতে। riderId কলার পাঠায় না — ট্রানজেকশন কমিটের পরে এই ফাংশন
+  // চলে, তাই অর্ডার রো থেকেই নতুন riderId পাওয়া যায়।
+  if (input.status === 'ASSIGNED') {
+    try {
+      const riderId =
+        input.riderId ??
+        (await prisma.order.findUnique({ where: { id: input.orderId }, select: { riderId: true } }))?.riderId
+      if (riderId) {
+        const riderNotificationId = newId()
+        const now = new Date()
+        await prisma.notification.create({
+          data: {
+            id: riderNotificationId,
+            title: RIDER_ASSIGNED.title,
+            body: `${RIDER_ASSIGNED.body} (${input.orderNo})`,
+            deepLink: '/rider',
+            targetType: 'ORDER',
+            targetFilter: { userIds: [riderId] } as never,
+            status: 'SENT',
+            priority: 'HIGH',
+            sentAt: now,
+            createdAt: now,
+            updatedAt: now,
+          },
+        })
+        await prisma.notificationLog.create({
+          data: { id: newId(), notificationId: riderNotificationId, userId: riderId, status: 'SENT', deliveredAt: now, createdAt: now },
+        })
+        await sendFcmToUser(riderId, RIDER_ASSIGNED.title, `${RIDER_ASSIGNED.body} (${input.orderNo})`, {
+          data: { type: 'ORDER_ASSIGNED', orderId: input.orderId, status: 'ASSIGNED' },
+          deepLink: '/rider',
+        })
+      }
+    } catch (e) {
+      console.error('[rizqo] rider notification write failed:', e instanceof Error ? e.message : e)
+    }
   }
 
   return sendFcmToUser(input.customerId, text.title, `${text.body} (${input.orderNo})`, {

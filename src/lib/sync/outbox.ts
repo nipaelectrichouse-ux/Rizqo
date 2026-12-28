@@ -8,7 +8,7 @@
  *   writeLocal() → লোকাল Dexie রো বসায়
  *   enqueue()    → আউটবক্সে মিউটেশন যোগ + ডিবাউন্সড সিঙ্ক শিডিউল
  */
-import { getDb, getDeviceId } from '@/lib/db'
+import { getDb, getDeviceId, getMeta } from '@/lib/db'
 import { newId } from '@/lib/id'
 
 export interface EnqueueInput {
@@ -20,8 +20,20 @@ export interface EnqueueInput {
   updatedAt?: string
 }
 
+/** এন্ট্রি তৈরির সময়কার অ্যাকাউন্ট — লগআউটের পর অন্য অ্যাকাউন্টে ফ্লাশ হলে
+ *  সার্ভার ownerFields নতুন ইউজারকে বসিয়ে দেয় — অন্যের অর্ডার ওয়ালেট/অ্যাকাউন্টে চলে যায়। */
+async function currentOwnerUserId(): Promise<string | undefined> {
+  try {
+    const u = await getMeta<{ id?: string }>('session_user')
+    return u?.id ? String(u.id) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export async function enqueue(input: EnqueueInput): Promise<void> {
   const db = getDb()
+  const ownerUserId = await currentOwnerUserId()
   const entry = {
     id: newId(),
     table: input.table,
@@ -31,6 +43,7 @@ export async function enqueue(input: EnqueueInput): Promise<void> {
     updatedAt: input.updatedAt ?? new Date().toISOString(),
     createdAt: Date.now(),
     attempts: 0,
+    ...(ownerUserId ? { ownerUserId } : {}),
   }
   await db.outbox.put(entry)
   const { scheduleSync } = await import('./client')
@@ -88,4 +101,21 @@ export async function outboxSnapshot() {
   const db = getDb()
   const [entries, deviceId] = await Promise.all([db.outbox.toArray(), getDeviceId()])
   return { entries, deviceId }
+}
+
+/**
+ * ডেড-লেটার পুনরুদ্ধার — ব্যবহারকারী 'আবার চেষ্টা করুন' চাপলে ব্যর্থ মিউটেশন
+ * (attempts ≥ MAX / deadAt বসানো) নতুন করে চেষ্টা করা হয়।
+ */
+export async function retryOutbox(): Promise<number> {
+  const db = getDb()
+  const all = await db.outbox.toArray()
+  const stuck = all.filter((e) => e.deadAt != null || e.attempts >= 8)
+  if (stuck.length === 0) return 0
+  await db.outbox.bulkPut(
+    stuck.map((e) => ({ ...e, attempts: 0, deadAt: undefined, lastError: undefined })),
+  )
+  const { runSync } = await import('./client')
+  void runSync()
+  return stuck.length
 }

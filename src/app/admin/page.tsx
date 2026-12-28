@@ -15,6 +15,7 @@ import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
 import { MapPicker } from '@/components/shop/MapPicker'
+import { payBn, roleBn, deliveryGroupBn, bannerPositionBn } from '@/lib/format'
 import type { GrowthConfig } from '@/lib/growth'
 
 const STATUS_BN: Record<string, string> = {
@@ -195,11 +196,11 @@ export default function AdminPanel() {
         apiFetch<{ products: AdminProduct[] }>('/api/admin/products'),
       ])
       if (o.serverTime) {
-        // ২ সেকেন্ড সেফটি-মার্জিন — Vercel(US) বনাম TiDB(SG) ঘড়া স্কিউ ঢেকে দিতে
-        ordersSince.current = new Date(Math.max(Date.parse(o.serverTime) - 2000, 0)).toISOString()
+        // ৬ সেকেন্ড সেফটি-মার্জিন — Vercel(US) বনাম TiDB(SG) ঘড়া স্কিউ ঢেকে দিতে, নইলে বদল স্কিপ হয়
+        ordersSince.current = new Date(Math.max(Date.parse(o.serverTime) - 6000, 0)).toISOString()
       }
       setOrders((prev) => {
-        if (!ordersSince.current || prev.length === 0 || prev.length === 0) return o.orders
+        if (!ordersSince.current || prev.length === 0) return o.orders
         // ডেল্টা মার্জ — বদলানো অর্ডার ঢোকাও, বাকি আগের তালিকা রাখো
         if (o.orders.length === 0) return prev
         const map = new Map(prev.map((x) => [x.id, x]))
@@ -411,12 +412,20 @@ export default function AdminPanel() {
   useEffect(() => { tabRef.current = tab }, [tab])
   useEffect(() => { searchRoleRef.current = { search: userSearch, role: userRole } }, [userSearch, userRole])
   useLiveSync(() => {
-    void load() // অর্ডার ডেল্টা — সস্তা
+    void load() // অর্ডার ডেল্টা — সস্তা (প্রোডাক্ট ট্যাবে এই এক কলেই প্রোডাক্টও রিফ্রেশ)
     const t = tabRef.current
     if (t === 'audit') void loadAudit()
     else if (t === 'users') void loadUsers(searchRoleRef.current.search, searchRoleRef.current.role)
     else if (t === 'categories') void loadCats()
+    else if (t === 'products') void load() // প্রোডাক্ট ট্যাব লাইভ — এই লোডারেই প্রোডাক্ট আসে
+    else if (t === 'reviews') { loadReviews(); loadQuestions() } // রিভিউ+প্রশ্ন লাইভ
   }, 6000)
+
+  // ব্যাকআপ পোল — নন-অ্যাডমিন স্টাফের পুল owner-scoped (ফাঁকা এলে লাইভ ইভেন্ট জ্বলে না); বোর্ড বাঁচাতে
+  useEffect(() => {
+    const iv = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 10_000)
+    return () => clearInterval(iv)
+  }, [load])
 
   /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload) */
   const uploadImages = async (files: FileList): Promise<void> => {
@@ -489,7 +498,7 @@ export default function AdminPanel() {
       <header className="mb-3 flex items-center justify-between">
         <div>
           <h1 className="text-lg font-bold text-teal-700">রিজকো ERP</h1>
-          <p className="text-xs text-neutral-500">{user?.name} · {user?.role}</p>
+          <p className="text-xs text-neutral-500">{user?.name} · {roleBn(user?.role)}</p>
         </div>
         <div className="flex items-center gap-2">
           <SyncBadge />
@@ -515,7 +524,7 @@ export default function AdminPanel() {
                 <div>
                   <p className="text-sm font-semibold">{o.orderNo} <span className={`ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-xs`}>{STATUS_BN[o.status] ?? o.status}</span></p>
                   <p className="text-xs text-neutral-500">
-                    {o.customer?.name} ({o.customer?.phone}) · {taka(o.total)} · {o.paymentMethod} · রাইডার: {o.rider?.name ?? '—'}
+                    {o.customer?.name} ({o.customer?.phone}) · {taka(o.total)} · {payBn(o.paymentMethod)} · রাইডার: {o.rider?.name ?? '—'}
                     <button className="ml-2 text-teal-700 underline" onClick={() => void revealPhone(o.id)}>ফোন রিভিল</button>
                     {revealed[o.id] && (
                       <span className="ml-1 font-medium text-neutral-800">→ {revealed[o.id].customerPhone}{revealed[o.id].receiverPhone ? ` / ${revealed[o.id].receiverPhone}` : ''}</span>
@@ -893,7 +902,7 @@ export default function AdminPanel() {
                 {cats.map((c) => (
                   <tr key={c.id} className="border-t border-neutral-100">
                     <td className="p-3 font-medium">{c.name}<br /><span className="text-xs text-neutral-400">{c.slug} · ক্রম {c.sortOrder}</span></td>
-                    <td className="p-3 text-xs">{c.deliveryGroup}</td>
+                    <td className="p-3 text-xs">{deliveryGroupBn(c.deliveryGroup)}</td>
                     <td className="p-3 text-xs">{c.productCount ?? 0}</td>
                     <td className="p-3 text-xs">{c.isActive ? <span className="text-green-700">সচল</span> : <span className="text-neutral-400">বন্ধ</span>}</td>
                     <td className="p-3"><button className={btn2} onClick={async () => {
@@ -923,7 +932,7 @@ export default function AdminPanel() {
                     <input className={input} placeholder="ফোন * (01712345678)" inputMode="numeric" value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} />
                     <input className={input} placeholder="পাসওয়ার্ড * (≥ ৮ অক্ষর)" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
                     <select className={input} value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
-                      {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+                      {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{roleBn(r)}</option>)}
                     </select>
                   </div>
                   <button className={btn} disabled={busy || !newUser.name || !newUser.phone || newUser.password.length < 8} onClick={async () => {
@@ -946,7 +955,7 @@ export default function AdminPanel() {
             <input className={input} placeholder="নাম/ফোন/রেফারেল কোড সার্চ" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void loadUsers(userSearch, userRole) }} />
             <select className={input} value={userRole} onChange={(e) => { setUserRole(e.target.value); void loadUsers(userSearch, e.target.value) }}>
               <option value="">সব রোল</option>
-              {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+              {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{roleBn(r)}</option>)}
             </select>
             <button className={btn2} onClick={() => void loadUsers(userSearch, userRole)}>সার্চ</button>
             <label className="flex items-center gap-1 text-xs text-neutral-500"><input type="checkbox" onChange={(e) => { const url = e.target.checked ? '?includeBlocked=1&take=100' : '?take=100'; apiFetch<{ users: UserRow[] }>('/api/admin/users' + url).then((r) => setUsers(r.users ?? [])).catch(() => {}) }} /> ব্লকড-ও দেখাও</label>
@@ -1007,7 +1016,7 @@ export default function AdminPanel() {
                         try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'changeRole', role: e.target.value } }); setMsg('রোল বদল হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
                         setTimeout(() => setMsg(null), 2500)
                       }}>
-                        {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+                        {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{roleBn(r)}</option>)}
                       </select>
                     </td>
                     <td className="p-3 text-xs">{taka(u.walletAccount?.balance)}</td>
@@ -1234,7 +1243,7 @@ export default function AdminPanel() {
             {banners.map((b) => (
               <article key={b.id} className={`rounded-xl border bg-white p-3 shadow-sm ${b.isActive ? 'border-neutral-200' : 'border-neutral-100 opacity-60'}`}>
                 {b.image && <img src={b.image} alt={b.title} className="mb-2 h-24 w-full rounded-lg object-cover" />}
-                <p className="text-sm font-semibold">{b.title} <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px]">{b.position}</span></p>
+                <p className="text-sm font-semibold">{b.title} <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px]">{bannerPositionBn(b.position)}</span></p>
                 {b.deepLink && <p className="text-xs text-neutral-400">{b.deepLink}</p>}
                 <div className="mt-2 flex gap-1.5">
                   <button className={btn2} onClick={async () => { try { await apiFetch('/api/admin/banners', { method: 'PATCH', body: { id: b.id, isActive: !b.isActive } }); await loadBanners() } catch { /* নগণ্য */ } }}>{b.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button>

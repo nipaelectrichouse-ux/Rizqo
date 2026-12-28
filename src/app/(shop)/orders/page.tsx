@@ -11,8 +11,9 @@ import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { getDb, type SyncRow, type OutboxEntry } from '@/lib/db'
 import { startSyncLoop } from '@/lib/sync/client'
+import { retryOutbox } from '@/lib/sync/outbox'
 import { useLiveSync } from '@/lib/realtime'
-import { taka, bnTime, STATUS_BN, STATUS_CLS } from '@/lib/format'
+import { taka, bnTime, STATUS_BN, STATUS_CLS, payBn } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
 
 interface OrderRow extends SyncRow {
@@ -38,6 +39,8 @@ export default function OrdersPage() {
   const [variants, setVariants] = useState<VariantRow[]>([])
   const [products, setProducts] = useState<ProductRow[]>([])
   const [orderErrors, setOrderErrors] = useState<Record<string, string>>({})
+  /** ডেড-লেটার (৮ চেষ্টা শেষ) — বাটন দিয়ে পুনরুদ্ধার */
+  const [deadIds, setDeadIds] = useState<Set<string>>(new Set())
   const [expanded, setExpanded] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
 
@@ -57,10 +60,15 @@ export default function OrdersPage() {
       try {
         const ob = (await db.outbox.toArray()) as OutboxEntry[]
         const errs: Record<string, string> = {}
+        const dead = new Set<string>()
         for (const e of ob) {
-          if (e.table === 'orders' && e.lastError) errs[String(e.rowId)] = e.lastError
+          if (e.table === 'orders') {
+            if (e.lastError) errs[String(e.rowId)] = e.lastError
+            if (e.deadAt != null || e.attempts >= 8) dead.add(String(e.rowId))
+          }
         }
         setOrderErrors(errs)
+        setDeadIds(dead)
       } catch { /* ignore */ }
     } catch { /* ignore */ }
     setLoaded(true)
@@ -89,6 +97,13 @@ export default function OrdersPage() {
 
   const timelineOf = (oid: unknown): TimelineRow[] =>
     timelines.filter((t) => String(t.orderId) === String(oid)).sort((a, b) => String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? '')))
+
+  /** ব্যর্থ (dead-letter) সিঙ্ক পুনরুদ্ধার — অর্ডার হারায় না, আবার সার্ভারে যায় */
+  const retrySync = async (): Promise<void> => {
+    const n = await retryOutbox()
+    toast(n > 0 ? `${n.toLocaleString('bn-BD')} টি ব্যর্থ সারি আবার চেষ্টা চলছে` : 'আবার চেষ্টা করার কিছু নেই')
+    void reload()
+  }
 
   const reorder = async (order: OrderRow): Promise<void> => {
     const its = items.filter((x) => x.orderId === order.id)
@@ -143,12 +158,15 @@ export default function OrdersPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     {unsynced ? (
-                      <p className="text-sm font-bold text-amber-700">⏳ সিঙ্ক হচ্ছে… <span className="font-normal text-neutral-500">(নেট এলেই অর্ডার নম্বর বসবে)</span></p>
+                      <p className="text-sm font-bold text-amber-700">
+                        {deadIds.has(String(o.id)) ? '⚠ সিঙ্ক ব্যর্থ — নিচের বাটনে চাপুন' : '⏳ সিঙ্ক হচ্ছে…'}
+                        {deadIds.has(String(o.id)) ? '' : <span className="font-normal text-neutral-500"> (নেট এলেই অর্ডার নম্বর বসবে)</span>}
+                      </p>
                     ) : (
                       <p className="font-mono text-sm font-bold">{String(o.orderNo ?? '')}</p>
                     )}
                     <p className="text-xs text-neutral-500">
-                      {bnTime(o.createdAt)} · সাশ্রয় {taka(o.savingsAmount)} · {String(o.paymentMethod ?? '')}
+                      {bnTime(o.createdAt)} · {unsynced ? 'সাশ্রয় সিঙ্কের পরে আসবে' : `সাশ্রয় ${taka(o.savingsAmount)}`} · {payBn(o.paymentMethod)}
                     </p>
                   </div>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLS[st] ?? 'bg-neutral-100 text-neutral-600'}`}>
@@ -166,7 +184,17 @@ export default function OrdersPage() {
                 </ul>
 
                 {syncErr && (
-                  <p className="mt-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-700">⚠ সিঙ্কে সমস্যা: {syncErr} — নেট চালু থাকলে অটো-চেষ্টা চলছে</p>
+                  <div className="mt-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-700">
+                    ⚠ সিঙ্কে সমস্যা: {syncErr}
+                    {deadIds.has(String(o.id)) ? (
+                      <>
+                        <span className="text-neutral-500"> — অটো-চেষ্টা বন্ধ হয়েছে</span>
+                        <button onClick={() => void retrySync()} className="ml-2 rounded bg-red-600 px-2 py-1 font-bold text-white hover:bg-red-700">আবার চেষ্টা করুন</button>
+                      </>
+                    ) : (
+                      <span className="text-neutral-500"> — নেট চালু থাকলে অটো-চেষ্টা চলছে</span>
+                    )}
+                  </div>
                 )}
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">

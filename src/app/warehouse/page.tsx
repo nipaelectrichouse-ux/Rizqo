@@ -3,19 +3,20 @@
 /**
  * রিজকো — ওয়্যারহাউজ প্যানেল (§৭): স্টক ইন + লেজার দেখা (append-only LedgerMovement)
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { apiFetch, ApiError } from '@/lib/api-client'
 import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
+import type { SyncPullResponse } from '@/lib/sync/types'
 
 interface WProduct {
   id: string; title: string; stockMode: string
   variants: { id: string; sku: string; unitName: string; stockQty: number; lowStockThreshold: number }[]
 }
-interface LedgerRow { type: string; quantity: number; unitName?: string; note?: string; productId?: string; createdAt?: string }
+interface LedgerRow { id?: string; type: string; quantity: number; unitName?: string; note?: string; productId?: string; createdAt?: string }
 
 const btn = 'rounded-lg bg-teal-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
 const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm'
@@ -31,13 +32,26 @@ export default function WarehousePanel() {
   const [stockIn, setStockIn] = useState<{ variantId: string; quantity: string }>({ variantId: '', quantity: '10' })
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const ledgerSince = useRef('') // লেজার কার্সর — প্রথম পুল ছাড়া, পরেরগুলো since=cursor (শুধু নতুন সারি)
 
   const load = useCallback(async () => {
     try {
       const p = await apiFetch<{ products: WProduct[] }>('/api/admin/products')
       setProducts(p.products)
-      const pull = await apiFetch<{ tables?: Record<string, { rows?: LedgerRow[] }> }>('/api/sync/pull', { method: 'POST', body: { tables: ['ledger_movements'], limit: 50 } })
-      setLedger(pull.tables?.ledger_movements?.rows ?? [])
+      // কার্সর-ভিত্তিক পুল — একই পুরনো ৫০ বারবার নয়; প্রথমবার since ছাড়া, পরে since=res.cursor
+      const body: Record<string, unknown> = { tables: ['ledger_movements'], limit: 50 }
+      if (ledgerSince.current) body.since = ledgerSince.current
+      const pull = await apiFetch<SyncPullResponse>('/api/sync/pull', { method: 'POST', body })
+      if (pull.cursor) ledgerSince.current = pull.cursor
+      const rows = (pull.tables?.ledger_movements?.rows ?? []) as LedgerRow[]
+      setLedger((prev) => {
+        // id-মার্জ — gte কার্সরে একই সারি দুবার আসতে পারে; তারপর নতুন→পুরনো সাজাই (সার্ভার ASC দেয়)
+        const map = new Map(prev.map((r) => [String(r.id ?? ''), r] as const))
+        for (const r of rows) map.set(String(r.id ?? ''), r)
+        return [...map.values()]
+          .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+          .slice(0, 60) // সাম্প্রতিক ৬০ — তালিকা অসীম না বাড়ে
+      })
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : 'লোড ব্যর্থ')
     }
