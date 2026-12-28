@@ -62,11 +62,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     const raw = (mutation.row ?? {}) as RawOrderRow
 
     // ─── ভ্যালিডেশন ────────────────────────────────────────────────────────
-    const idempotencyKey =
-      typeof raw.idempotencyKey === 'string' && raw.idempotencyKey.length >= 8 && raw.idempotencyKey.length <= 64
+    // নিয়ম: ক্লায়েন্ট যে-কোনো ৮–১২৮ অক্ষরের কী দিলে সেটাই; না দিলে rowId থেকে
+    // ডিটারমিনিস্টিক কী জেনারেট — পুরনো ভার্সনের কিউ-হওয়া অর্ডারও নিরাপদে গ্রহণ হয়
+    // (পুরনো বিল্ডে কী ছিল না / ৭৯-অক্ষরের ছিল — সেগুলো এখানেই আনব্লক হয়)।
+    let idempotencyKey =
+      typeof raw.idempotencyKey === 'string' && raw.idempotencyKey.length >= 8 && raw.idempotencyKey.length <= 128
         ? raw.idempotencyKey
         : null
-    if (!idempotencyKey) return { ...base, message: 'idempotencyKey প্রয়োজন (অফলাইন রিট্রাই-সেফটির জন্য)' }
+    if (!idempotencyKey) idempotencyKey = `ord-${mutation.rowId}`
 
     if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > 50) {
       return { ...base, message: 'অর্ডারে ১-৫০টি আইটেম হতে হবে' }
@@ -330,6 +333,24 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
             savingsAmount: r.savings,
           },
         })
+        // ভ্যারিয়েন্ট-বিহীন পণ্যের বিক্রিও ওয়্যারহাউস লেজারে দৃশ্যমান হোক (variantId null)
+        if (!r.variantId) {
+          await tx.ledgerMovement.create({
+            data: {
+              id: newId(),
+              type: 'SALE',
+              productId: r.productId,
+              variantId: null,
+              quantity: r.quantity,
+              unitName: r.unitName,
+              referenceType: 'ORDER',
+              referenceId: order.id,
+              note: `অর্ডার ${orderNo}`,
+              actorId: ctx.userId,
+              createdAt: now,
+            },
+          })
+        }
         if (r.variantId) {
           await tx.ledgerMovement.create({
             data: {
@@ -347,10 +368,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
             },
           })
           if (r.stockMode === 'TRACKED') {
-            await tx.productVariant.update({
-              where: { id: r.variantId },
+            // অ্যাটমিক ডিক্রিমেন্ট — দুটো কনকারেন্ট অর্ডারে স্টক ঋণাত্মক হতে পারে না
+            const dec = await tx.productVariant.updateMany({
+              where: { id: r.variantId, stockQty: { gte: r.quantity } },
               data: { stockQty: { decrement: r.quantity }, updatedAt: now },
             })
+            if (dec.count === 0) {
+              throw new AppError(400, 'VALIDATION', `${r.productName} — স্টক মাঝপথে শেষ হয়ে গেছে`)
+            }
           }
         }
         // সোশ্যাল প্রুফ — বিক্রি সংখ্যা বাড়ে (Daraz-স্টাইল "X sold")
@@ -413,10 +438,12 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       }
 
       if (paymentMethod === 'WALLET' && wallet) {
-        await tx.walletAccount.update({
-          where: { id: wallet.id },
+        // কনডিশনাল ডিক্রিমেন্ট — রেসে ব্যালেন্স ঋণাত্মক হতে পারে না
+        const wdec = await tx.walletAccount.updateMany({
+          where: { id: wallet.id, balance: { gte: total } },
           data: { balance: { decrement: Number(total) }, updatedAt: now },
         })
+        if (wdec.count === 0) throw new AppError(400, 'VALIDATION', 'ওয়ালেট ব্যালেন্স মাঝপথে বদলে গেছে — আবার চেষ্টা করুন')
         await tx.walletTxn.create({
           data: {
             id: newId(),
@@ -435,7 +462,9 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
 
       // (বাকি খাতা সিস্টেম বাদ — DueLedger আর তৈরি হয় না)
 
-      if (couponCode && discountAmount.gt(0)) {
+      // কুপন ব্যবহার-গণনা — FREE_DELIVERY-তে ছাড় ০ হলেও usedCount বাড়বে
+      // (নইলে usageLimit চিরকাল বাইপাস হয়)
+      if (couponCode) {
         await tx.coupon.update({ where: { code: couponCode }, data: { usedCount: { increment: 1 }, updatedAt: now } })
       }
 

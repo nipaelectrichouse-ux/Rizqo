@@ -13,6 +13,7 @@ import { STATUS_BN, payBn } from '@/lib/format'
 import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
+import { PinMap } from '@/components/shop/PinMap'
 
 interface RiderOrder {
   id: string; orderNo: string; status: string; total: string; paymentMethod: string; customerId: string; updatedAt?: string; createdAt?: string
@@ -221,7 +222,25 @@ export default function RiderApp() {
             </div>
             <p className="mt-1 text-xs text-neutral-600">{o.items?.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(' · ')}</p>
             <p className="mt-2 text-sm">📍 {o.location?.address} {o.location?.landmarkNote ? `(${o.location.landmarkNote})` : ''}</p>
-            <p className="text-xs text-neutral-500">{o.location?.receiverName} — {o.location?.receiverPhone} · জিপিএস: {o.location?.lat}, {o.location?.lng}</p>
+            <p className="text-xs text-neutral-500">{o.location?.receiverName} — {o.location?.receiverPhone}</p>
+            {/* কাস্টমারের পিন ম্যাপে — রাইডার আর অন্ধকারে খোঁজে না */}
+            {o.location?.lat && o.location?.lng && (
+              <div className="mt-2">
+                <PinMap lat={Number(o.location.lat)} lng={Number(o.location.lng)} height={170} label={o.location?.address ?? 'কাস্টমারের ঠিকানা'} />
+                <div className="mt-1.5 flex gap-2">
+                  <a
+                    href={`geo:${o.location.lat},${o.location.lng}?q=${o.location.lat},${o.location.lng}`}
+                    className="flex-1 rounded-lg border border-teal-600 px-3 py-1.5 text-center text-xs font-bold text-teal-700 hover:bg-teal-50"
+                  >🧭 নেভিগেশনে খুলুন</a>
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${o.location.lat},${o.location.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-center text-xs font-bold text-neutral-600 hover:bg-neutral-50"
+                  >Google Maps</a>
+                </div>
+              </div>
+            )}
 
             <div className="mt-3 flex flex-wrap gap-2">
               {o.status === 'ASSIGNED' && <button className={btn} disabled={busy} onClick={() => void transition(o.id, 'PICKED_UP')}>পিকআপ করেছি</button>}

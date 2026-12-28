@@ -43,7 +43,10 @@ export const useCartStore = create<CartState>()((set, get) => ({
 
   add: async (item) => {
     const db = getDb()
-    const existing = get().items.find((i) => i.variantId === item.variantId)
+    // ডিডুপ শর্ত — productId + variantId দুটোই (আগে শুধু variantId ছিল:
+    // ভ্যারিয়েন্ট-বিহীন সব পণ্য variantId='' — অন্য পণ্য যোগ করলে
+    // আগের পণ্যের পরিমাণ বেড়ে যেত, নতুন পণ্য হারিয়ে যেত!)
+    const existing = get().items.find((i) => i.productId === item.productId && i.variantId === item.variantId)
     if (existing) {
       await get().setQty(existing.id, existing.quantity + item.quantity)
       return

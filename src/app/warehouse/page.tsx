@@ -23,6 +23,8 @@ const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm'
 const LEDGER_BN: Record<string, string> = {
   STOCK_IN: 'স্টক ইন', SALE: 'বিক্রি', RETURN: 'ফেরত', DAMAGE: 'ক্ষতি', TRANSFER_IN: 'ট্রান্সফার ইন', TRANSFER_OUT: 'ট্রান্সফার আউট', STOCK_COUNT: 'গণনা', ADJUSTMENT: 'সমন্বয়', PURCHASE: 'ক্রয়',
 }
+/** আউটফ্লো টাইপ — লেজারে ঋণাত্মক (-) দেখাতে হয় (স্টক কমলো যেন চোখে পড়ে) */
+const OUTFLOW = new Set(['SALE', 'DAMAGE', 'TRANSFER_OUT'])
 
 export default function WarehousePanel() {
   const router = useRouter()
@@ -116,7 +118,7 @@ export default function WarehousePanel() {
           <select className={`${input} min-w-64 flex-1`} value={stockIn.variantId} onChange={(e) => setStockIn({ ...stockIn, variantId: e.target.value })}>
             <option value="">ভ্যারিয়েন্ট নির্বাচন…</option>
             {products.flatMap((p) => p.variants.map((v) => (
-              <option key={v.id} value={`${p.id}|${v.id}`}>{p.title} — {v.unitName} ({v.sku}) · বর্তমান {v.stockQty}</option>
+              <option key={v.id} value={`${p.id}|${v.id}`}>{p.title} — {v.unitName} ({v.sku}) · বর্তমান {v.stockQty}{p.stockMode === 'UNLIMITED' ? ' · স্টক-ট্র্যাক হয় না' : ''}</option>
             )))}
           </select>
           <input className={`${input} w-24`} inputMode="numeric" value={stockIn.quantity} onChange={(e) => setStockIn({ ...stockIn, quantity: e.target.value })} />
@@ -127,10 +129,13 @@ export default function WarehousePanel() {
       <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
         <p className="mb-2 text-sm font-semibold">কম স্টক সতর্কতা</p>
         <div className="space-y-1 text-sm">
-          {products.flatMap((p) => p.variants.filter((v) => v.stockQty <= v.lowStockThreshold).map((v) => (
+          {products.flatMap((p) => p.variants.filter((v) => p.stockMode === 'TRACKED' && v.stockQty <= v.lowStockThreshold).map((v) => (
             <p key={v.id} className="rounded bg-amber-50 px-2.5 py-1.5 text-amber-800">⚠ {p.title} — {v.unitName}: মাত্র {v.stockQty} (সীমা {v.lowStockThreshold})</p>
           )))}
-          {products.every((p) => p.variants.every((v) => v.stockQty > v.lowStockThreshold)) && <p className="text-neutral-400">সব ঠিক আছে ✔</p>}
+          {products.filter((p) => p.stockMode === 'UNLIMITED').map((p) => (
+            <p key={p.id} className="rounded bg-neutral-50 px-2.5 py-1.5 text-neutral-500">∞ {p.title} — স্টক-ট্র্যাক মোড বন্ধ (বিক্রিতে কমে না)</p>
+          ))}
+          {products.every((p) => p.stockMode !== 'TRACKED' || p.variants.every((v) => v.stockQty > v.lowStockThreshold)) && <p className="text-neutral-400">সব ঠিক আছে ✔</p>}
         </div>
       </section>
 
@@ -139,7 +144,12 @@ export default function WarehousePanel() {
         <ul className="divide-y divide-neutral-100 text-sm">
           {ledger.map((l, i) => (
             <li key={i} className="flex items-center justify-between py-2">
-              <span className="font-medium">{LEDGER_BN[l.type] ?? l.type} <span className="text-neutral-400">+{l.quantity} {l.unitName ?? ''}</span></span>
+              <span className="font-medium">
+                {LEDGER_BN[l.type] ?? l.type}{' '}
+                <span className={OUTFLOW.has(l.type) ? 'font-bold text-red-600' : 'font-bold text-green-700'}>
+                  {OUTFLOW.has(l.type) ? '-' : '+'}{l.quantity} {l.unitName ?? ''}
+                </span>
+              </span>
               <span className="text-xs text-neutral-500">{l.note ?? ''} {l.createdAt ? new Date(l.createdAt).toLocaleString('bn-BD') : ''}</span>
             </li>
           ))}

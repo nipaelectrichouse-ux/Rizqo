@@ -37,6 +37,8 @@ export interface OutboxEntry {
   ownerUserId?: string
   /** স্থায়ীভাবে ব্যর্থ (attempts ≥ MAX) — dead letter; retryOutbox() দিয়ে পুনরুদ্ধার */
   deadAt?: number
+  /** শেষ ব্যর্থতার ধরন — 'network' = নেট/সার্ভার-লেভেল, 'rejected' = সার্ভার ব্যবসায়িকভাবে বাতিল */
+  errKind?: 'network' | 'rejected'
 }
 
 export interface MetaRow {

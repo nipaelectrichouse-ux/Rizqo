@@ -164,6 +164,37 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             }, { timeout: 30_000, maxWait: 10_000 })
           }
         }
+        // বাতিল/রিটার্নে বাজার-সাশ্রয় ব্যালেন্স ফেরত — মিথ্যা 'সাশ্রয়' জমা থাকবে না
+        const saved = Number(order.savingsAmount ?? 0)
+        if (saved > 0) {
+          await prisma.user.updateMany({
+            where: { id: order.customerId, totalSaved: { gte: saved } },
+            data: { totalSaved: { decrement: saved }, updatedAt: now },
+          })
+          await prisma.savingsLog.deleteMany({ where: { orderId: order.id } })
+        }
+        // বাতিল/রিটার্নে কাটা পয়েন্ট ফেরত — কাস্টমারের পয়েন্ট আর হারাবে না
+        const redeemed = Math.trunc(Number(order.pointsRedeemed ?? 0))
+        if (redeemed > 0) {
+          await prisma.$transaction(async (tx) => {
+            await tx.pointTxn.create({
+              data: {
+                id: newId(),
+                userId: order.customerId,
+                orderId: order.id,
+                type: 'ADJUST',
+                points: redeemed,
+                idempotencyKey: `ptn-refund:${order.id}`,
+                note: to === 'CANCELLED' ? 'বাতিল অর্ডারের পয়েন্ট ফেরত' : 'রিটার্ন অর্ডারের পয়েন্ট ফেরত',
+                createdAt: now,
+              },
+            })
+            await tx.user.update({
+              where: { id: order.customerId },
+              data: { pointsBalance: { increment: redeemed }, updatedAt: now },
+            })
+          }, { timeout: 30_000, maxWait: 10_000 })
+        }
         // বাকি খাতা (DUE) সিস্টেম বাদ — পেমেন্ট এখন শুধু COD/WALLET।
         // পুরনো DUE অর্ডার থাকলেও নতুন কোনো বাকি-হিসাব তৈরি হয় না।
       }
@@ -198,8 +229,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
               where: { id: ref.id },
               data: { status: 'UNLOCKED', unlockOrderId: order.id, updatedAt: now },
             })
-            // রেফারার বোনাস
-            const referrerWallet = await tx.walletAccount.findUnique({ where: { userId: ref.referrerId } })
+            // রেফারার বোনাস — ওয়ালেট না থাকলে তৈরি করে বোনাস দেওয়া হয়
+            // (আগে ওয়ালেট না থাকলে বোনাস চুপচাপ হারিয়ে যেত)
+            let referrerWallet = await tx.walletAccount.findUnique({ where: { userId: ref.referrerId } })
+            if (!referrerWallet) {
+              referrerWallet = await tx.walletAccount.create({
+                data: { id: newId(), userId: ref.referrerId, balance: 0, updatedAt: now },
+              })
+            }
             if (referrerWallet) {
               await tx.walletTxn.create({
                 data: {

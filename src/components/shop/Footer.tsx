@@ -56,7 +56,6 @@ export function Footer({ categories, counts }: { categories: CategoryNode[]; cou
           <div className="flex flex-wrap gap-2">
             <span className="rounded-lg border border-neutral-700 bg-neutral-800 px-3 py-1.5 text-xs font-semibold">ক্যাশ অন ডেলিভারি</span>
             <span className="rounded-lg border border-neutral-700 bg-neutral-800 px-3 py-1.5 text-xs font-semibold">রিজকো ওয়ালেট</span>
-            <span className="rounded-lg border border-neutral-700 bg-neutral-800 px-3 py-1.5 text-xs font-semibold">বাকি খাতা</span>
           </div>
           <ul className="mt-4 space-y-1.5 text-xs text-neutral-400">
             <li>✔ ১০০% অরিজিনাল পণ্যের নিশ্চয়তা</li>

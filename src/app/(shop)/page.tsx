@@ -18,9 +18,9 @@ import { Countdown } from '@/components/shop/Countdown'
 import { bnNum } from '@/lib/format'
 
 export const metadata = {
-  title: 'রিজকো — পাইকারি দামে ঘরে | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি',
+  title: 'রিজকো — রিযকের ভাণ্ডার, সবকিছু কম দামে | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি',
   description:
-    'বাংলাদেশের পাইকারি অনলাইন বাজার — ইলেকট্রিক্যাল, হার্ডওয়্যার ও গৃহস্থালি পণ্য পাইকারি দামে। ক্যাশ অন ডেলিভারি, ৭ দিনে রিটার্ন, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।',
+    'রিজকো ভান্ডারে সবকিছু পাইকারি দামে — ইলেকট্রিক্যাল, হার্ডওয়্যার ও গৃহস্থালি পণ্য। রিযকের ভাণ্ডার, সবকিছু কম দামে। ক্যাশ অন ডেলিভারি, ৭ দিনে রিটার্ন, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।',
 }
 
 export default async function HomePage() {
@@ -30,6 +30,12 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-5">
+      {/* ট্যাগলাইন — ব্র্যান্ডের দুটি প্রধান স্লোগান (মালিক-নির্ধারিত) */}
+      <div className="rounded-xl bg-gradient-to-r from-teal-700 via-emerald-600 to-teal-700 px-4 py-3 text-center text-white shadow-sm">
+        <p className="text-sm font-extrabold sm:text-base">রিযকের ভাণ্ডার, সবকিছু কম দামে</p>
+        <p className="mt-0.5 text-xs text-teal-100 sm:text-sm">রিজকো ভান্ডারে সবকিছু পাইকারি দামে</p>
+      </div>
+
       {/* ব্যানার + সাইড কার্ড (ডেস্কটপ) */}
       <div className="grid gap-3 lg:grid-cols-[1fr_280px]">
         <BannerCarousel banners={data.banners} />

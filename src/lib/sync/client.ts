@@ -133,6 +133,21 @@ async function flushOutbox(): Promise<number> {
     )
   }
 
+  // পুরনো ভার্সনের আটকে-থাকা অর্ডার-সারি অটো-পুনরুদ্ধার: আগের বিল্ডে
+  // (ক) idempotencyKey ছিল না / ৭৯-অক্ষরের ছিল → সার্ভার এখন নেয়
+  // (খ) সিঙ্ক-ইঞ্জিন ফেটা ছিল → সার্ভার এখন ঠিক
+  // dead/exhausted অর্ডার-সারি রিসেট হয়ে নিজে নিজে আবার চেষ্টা হবে —
+  // ইউজারকে 'আবার চেষ্টা করুন' বাটন চাপতে হবে না।
+  const stuckOrders = all.filter(
+    (e) => e.table === 'orders' && e.op === 'insert' && (e.deadAt != null || e.attempts >= MAX_ATTEMPTS),
+  )
+  if (stuckOrders.length) {
+    await db.outbox.bulkPut(
+      stuckOrders.map((e) => ({ ...e, attempts: 0, deadAt: undefined, lastError: undefined, errKind: undefined })),
+    )
+    notify?.({ pendingCount: await db.outbox.count(), deadCount: await deadCount() })
+  }
+
   for (;;) {
     const batch = await db.outbox
       .orderBy('createdAt')
@@ -165,7 +180,7 @@ async function flushOutbox(): Promise<number> {
       // নইলে UI কারণ দেখাতে পারে না ও পুনরাবৃত্তি অদৃশ্য থাকে (A2)
       const msg = e instanceof Error ? e.message : 'নেটওয়ার্ক সমস্যা'
       await db.outbox.bulkPut(
-        batch.map((en) => ({ ...en, attempts: en.attempts + 1, lastError: msg })),
+        batch.map((en) => ({ ...en, attempts: en.attempts + 1, lastError: msg, errKind: 'network' as const })),
       )
       notify?.({ pendingCount: await db.outbox.count(), deadCount: await deadCount() })
       throw e
@@ -186,8 +201,8 @@ async function flushOutbox(): Promise<number> {
         failed.push({
           key: entry.id,
           changes: attempts >= MAX_ATTEMPTS
-            ? { attempts, lastError: r.message, deadAt: Date.now() }
-            : { attempts, lastError: r.message },
+            ? { attempts, lastError: r.message, errKind: 'rejected' as const, deadAt: Date.now() }
+            : { attempts, lastError: r.message, errKind: 'rejected' as const },
         })
         continue
       }

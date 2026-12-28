@@ -146,7 +146,10 @@ export default function OrdersPage() {
         <ul className="space-y-3">
           {orders.map((o) => {
             const st = String(o.status ?? 'PENDING')
-            const its = items.filter((x) => x.orderId === o.id)
+            // চেকআউটে বসানো লোকাল placeholder-আইটেম — সার্ভারের আসল রো এলে ওগুলো লুকানো
+            const rawIts = items.filter((x) => x.orderId === o.id)
+            const realIts = rawIts.filter((x) => x.localPlaceholder !== true)
+            const its = realIts.length > 0 ? realIts : rawIts
             const active = !['DELIVERED', 'CANCELLED', 'RETURNED'].includes(st)
             const tl = timelineOf(o.id)
             const isOpen = expanded === String(o.id)

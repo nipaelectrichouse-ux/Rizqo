@@ -15,8 +15,19 @@ import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
 import { MapPicker } from '@/components/shop/MapPicker'
+import { PinMap } from '@/components/shop/PinMap'
 import { payBn, roleBn, deliveryGroupBn, bannerPositionBn } from '@/lib/format'
 import type { GrowthConfig } from '@/lib/growth'
+
+/** Uint8Array → base64 — চাংক-করে কনভার্ট (spread দিলে বড় ছবিতে কলস্ট্যাক ওভারফ্লো) */
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = ''
+  const CHUNK = 0x8000
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
+  }
+  return btoa(bin)
+}
 
 const STATUS_BN: Record<string, string> = {
   PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
@@ -427,13 +438,15 @@ export default function AdminPanel() {
     return () => clearInterval(iv)
   }, [load])
 
-  /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload) */
+  /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload)
+   *  btoa-তে spread দিয়ে বড় ছবি (≳০.৫MB) কলস্ট্যাক ওভারফ্লো করত —
+   *  চাংক-করে কনভার্ট করা হয় (৬৪KB প্রতি চাংক) */
   const uploadImages = async (files: FileList): Promise<void> => {
     const urls: string[] = []
     for (const file of Array.from(files).slice(0, 8)) {
       try {
         const buf = await file.arrayBuffer()
-        const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
+        const base64 = bytesToBase64(new Uint8Array(buf))
         const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
         urls.push(res.url)
       } catch (e) {
@@ -451,7 +464,7 @@ export default function AdminPanel() {
     for (const file of Array.from(files).slice(0, 8)) {
       try {
         const buf = await file.arrayBuffer()
-        const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
+        const base64 = bytesToBase64(new Uint8Array(buf))
         const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
         urls.push(res.url)
       } catch (e) {
@@ -534,6 +547,16 @@ export default function AdminPanel() {
                     {o.items?.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(' · ')}
                   </p>
                   {o.location && <p className="text-xs text-neutral-500">📍 {o.location.address} {o.location.landmarkNote ? `(${o.location.landmarkNote})` : ''} — {o.location.receiverName} {o.location.receiverPhone}</p>}
+                  {/* ডেলিভারি পিন ম্যাপ + নেভিগেশন — অ্যাডমিন অ্যাসাইন/মনিটরে সুবিধা */}
+                  {o.location?.lat && o.location?.lng && (
+                    <div className="mt-1.5">
+                      <PinMap lat={Number(o.location.lat)} lng={Number(o.location.lng)} height={150} label={o.location.address ?? 'কাস্টমারের ঠিকানা'} />
+                      <div className="mt-1 flex gap-2">
+                        <a href={`geo:${o.location.lat},${o.location.lng}?q=${o.location.lat},${o.location.lng}`} className="rounded border border-teal-600 px-2 py-1 text-[11px] font-bold text-teal-700 hover:bg-teal-50">🧭 নেভিগেশন</a>
+                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${o.location.lat},${o.location.lng}`} target="_blank" rel="noreferrer" className="rounded border border-neutral-300 px-2 py-1 text-[11px] font-bold text-neutral-600 hover:bg-neutral-50">Google Maps</a>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {(NEXT_STEPS[o.status] ?? []).map((s) =>

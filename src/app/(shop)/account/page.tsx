@@ -50,7 +50,7 @@ export default function AccountPage() {
   const [sqSaved, setSqSaved] = useState(false)
   // ঠিকানা (ম্যাপ-পিকার) — যোগ/সেভ, চেকআউটে এই লোকেশনগুলোই দেখা যাবে
   const [locFormOpen, setLocFormOpen] = useState(false)
-  const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794, receiverName: '', receiverPhone: '' })
+  const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794, receiverName: '', receiverPhone: '', accuracy: null as number | null })
 
   const reload = useCallback(async () => {
     try {
@@ -122,9 +122,10 @@ export default function AccountPage() {
         lat: newLoc.lat, lng: newLoc.lng, isDefault: locations.length === 0, isVerified: false,
         ...(newLoc.receiverName ? { receiverName: newLoc.receiverName } : {}),
         ...(newLoc.receiverPhone ? { receiverPhone: newLoc.receiverPhone } : {}),
+        ...(typeof newLoc.accuracy === 'number' && Number.isFinite(newLoc.accuracy) ? { accuracy: newLoc.accuracy } : {}),
       })
       toast('ঠিকানা সেভ হয়েছে — ম্যাপ-পিনসহ')
-      setNewLoc({ label: '', address: '', lat: 23.7808, lng: 90.2794, receiverName: '', receiverPhone: '' })
+      setNewLoc({ label: '', address: '', lat: 23.7808, lng: 90.2794, receiverName: '', receiverPhone: '', accuracy: null })
       setLocFormOpen(false)
       void reload()
     } catch {
@@ -256,6 +257,7 @@ export default function AccountPage() {
                   <p className="text-xs text-neutral-500">{String(l.address ?? '')}</p>
                   {l.landmarkNote && <p className="text-xs text-neutral-400">ল্যান্ডমার্ক: {String(l.landmarkNote)}</p>}
                   <p className="font-mono text-[10px] text-neutral-400">📍 {Number(l.lat).toFixed(5)}, {Number(l.lng).toFixed(5)}</p>
+                  <p className="mt-1 inline-block cursor-pointer text-[10px] font-semibold text-teal-700 hover:underline" onClick={() => { setNewLoc((p) => ({ ...p, lat: Number(l.lat), lng: Number(l.lng) })); setLocFormOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>ম্যাপে দেখুন/পিন ঠিক করুন →</p>
                 </div>
                 {String(l.id) !== '' && (
                   <button
@@ -277,7 +279,7 @@ export default function AccountPage() {
         {locFormOpen && (
           <div className="mt-3 space-y-1.5 rounded-lg bg-neutral-50 p-3">
             <input className={inputCls} placeholder="লেবেল (বাড়ি/দোকান/অফিস)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
-            <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address }))} height={200} />
+            <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address, ...(typeof opts?.accuracy === 'number' ? { accuracy: opts.accuracy } : {}) }))} height={200} />
             <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
             <div className="grid grid-cols-2 gap-2">
               <input className={inputCls} placeholder="প্রাপকের নাম (ঐচ্ছিক)" value={newLoc.receiverName} onChange={(e) => setNewLoc({ ...newLoc, receiverName: e.target.value })} />

@@ -39,7 +39,7 @@ export default function CheckoutPage() {
   const [locId, setLocId] = useState('')
   const [zoneId, setZoneId] = useState('')
   const [locForm, setLocForm] = useState(false)
-  const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
+  const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794, accuracy: null as number | null })
   const [couponInput, setCouponInput] = useState('')
   const [couponInfo, setCouponInfo] = useState<{ code: string; discount: number; freeDelivery: boolean; message: string; valid: boolean } | null>(null)
   const [placed, setPlaced] = useState(false)
@@ -92,14 +92,22 @@ export default function CheckoutPage() {
     if (tables.includes('wallet_txns') || tables.includes('orders')) void refresh()
   }, 4000, [reload, refresh])
 
-  useEffect(() => {
-    if (user && !user.isVerified) {
-      void apiFetch<{ questions: { id: string; question: string }[] }>(`/api/auth/security-questions?phone=${encodeURIComponent(user.phone)}`, { auth: true, timeoutMs: 6000 })
-        .then((res) => setSecQs(res.questions ?? []))
-        .catch(() => setSecQs([]))
-    }
+  // প্রথম-অর্ডার ভেরিফিকেশনের প্রশ্ন — একবার ফেল হলেও অনলাইন এলে/বাটনে আবার চেষ্টা হয়
+  const fetchSecQs = useCallback(async (): Promise<void> => {
+    if (!user || user.isVerified) return
+    try {
+      const res = await apiFetch<{ questions: { id: string; question: string }[] }>(`/api/auth/security-questions?phone=${encodeURIComponent(user.phone)}`, { auth: true, timeoutMs: 8000 })
+      setSecQs(res.questions ?? [])
+    } catch { setSecQs([]) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])
+
+  useEffect(() => {
+    const t = setTimeout(() => { void fetchSecQs() }, 0)
+    const on = () => { void fetchSecQs() }
+    window.addEventListener('online', on)
+    return () => { clearTimeout(t); window.removeEventListener('online', on) }
+  }, [fetchSecQs])
 
   // লগইন ছাড়া চেকআউট — লগইনে পাঠান
   useEffect(() => {
@@ -152,6 +160,7 @@ export default function CheckoutPage() {
     const row = await insertRemote('customer_locations', {
       customerId: user?.id ?? '', label: newLoc.label || 'লোকেশন', address: newLoc.address,
       lat: newLoc.lat, lng: newLoc.lng, isDefault: locations.length === 0, isVerified: false,
+      ...(typeof newLoc.accuracy === 'number' && Number.isFinite(newLoc.accuracy) ? { accuracy: newLoc.accuracy } : {}),
     })
     setLocId(String(row.id))
     setLocForm(false)
@@ -190,7 +199,8 @@ export default function CheckoutPage() {
     setPlaceError(null)
     try {
       const needVerify = !user.isVerified
-      const idemKey = `order-${user.id}-${newId()}`
+      // সার্ভার হুক সর্বোচ্চ ১২৮ অক্ষর নেয় — newId() একাই ৩৬ অক্ষর, নিরাপদ
+      const idemKey = newId()
       const items = cart.items.map((i: CartItem) => ({
         productId: i.productId,
         variantId: i.variantId || null, // '' হলে null — ভ্যারিয়েন্ট-বিহীন পণ্য
@@ -205,6 +215,19 @@ export default function CheckoutPage() {
         ...(needVerify && secAnswer.trim() ? { securityAnswer: secAnswer.trim() } : {}),
       })
       for (const i of cart.items) void enqueueIntent('PURCHASE', i.productId, { total: subtotal, quantity: i.quantity })
+      // সিঙ্কের আগেও অর্ডার-কার্ডে আইটেম দেখাতে লোকাল order_items-এ placeholder বসানো —
+      // সার্ভারের আসল রো এলে (localPlaceholder ফিল্টার) ওগুলো সরে যায়
+      try {
+        const ldb = getDb()
+        const nowIso = new Date().toISOString()
+        await ldb.order_items.bulkPut(cart.items.map((i: CartItem) => ({
+          id: newId(), orderId: result.id, productId: i.productId, variantId: i.variantId || null,
+          productNameSnapshot: i.productTitle, quantity: i.quantity, unitName: i.unitName,
+          unitPrice: String(i.unitPrice), lineTotal: String(i.unitPrice * i.quantity),
+          savingsAmount: String(Math.max(Number(i.retailPrice ?? 0) - i.unitPrice, 0) * i.quantity),
+          localPlaceholder: true, createdAt: nowIso, updatedAt: nowIso,
+        })))
+      } catch { /* placeholder ব্যর্থ হলেও অর্ডার আটকায় না */ }
       await cart.clear()
 
       // অনলাইন হলে এখনই নিশ্চিত ফ্লাশ — runSync অন্য চক্রে ব্যস্ত থাকলে ('skipped')
@@ -225,12 +248,15 @@ export default function CheckoutPage() {
 
       if (!synced) {
         // ফ্লাশ হয়নি — সার্ভার-বাতিল (স্টক/উত্তর/ব্যালেন্স) না নেটওয়ার্ক-সমস্যা আলাদা করা
-        const entries = (await db.outbox.where('table').equals('orders').toArray()) as { id: string; rowId: string; lastError?: string; deadAt?: number }[]
+        const entries = (await db.outbox.where('table').equals('orders').toArray()) as { id: string; rowId: string; lastError?: string; deadAt?: number; errKind?: string }[]
         const entry = entries.find((e) => String(e.rowId) === String(result.id))
         const online = typeof navigator === 'undefined' || navigator.onLine !== false
-        const netFail = !entry?.lastError
-          ? true
-          : /নেটওয়ার্ক|অফলাইন|দ্রুত|সমস্যা হয়েছে|timeout|Failed to fetch|NetworkError|aborted/i.test(entry.lastError)
+        // errKind='rejected' = সার্ভার সত্যিই বাতিল করেছে; পুরনো এন্ট্রিতে রেজেক্স-ফলব্যাক
+        const netFail = entry?.errKind === 'rejected'
+          ? false
+          : !entry?.lastError
+            ? true
+            : /নেটওয়ার্ক|অফলাইন|দ্রুত|সমস্যা হয়েছে|timeout|Failed to fetch|NetworkError|aborted/i.test(entry.lastError)
         if (online && entry?.lastError && !netFail) {
           // সার্ভার সত্যিই বাতিল করেছে — মিথ্যা 'গ্রহণ হয়েছে' দেখানো হবে না:
           // ভুল অর্ডার-রো + আউটবক্স এন্ট্রি মুছে কার্ট ফেরত দিয়ে কারণ দেখানো।
@@ -352,12 +378,20 @@ export default function CheckoutPage() {
               {locations.map((l) => <option key={String(l.id)} value={String(l.id)}>{String(l.label)} — {String(l.address ?? '')}</option>)}
             </select>
             {!locForm ? (
-              <button className="mt-1.5 text-xs font-semibold text-teal-700 hover:underline" onClick={() => setLocForm(true)}>+ নতুন লোকেশন যোগ করুন (ম্যাপে পিন বসিয়ে)</button>
+              <button
+                className="mt-1.5 text-xs font-semibold text-teal-700 hover:underline"
+                onClick={() => {
+                  // নতুন পিন বর্তমান লোকেশনের কাছে খুলুক — ঢাকা-সেন্টার নয়
+                  const cur = locations.find((l) => String(l.id) === locId)
+                  if (cur && Number(cur.lat) && Number(cur.lng)) setNewLoc({ label: '', address: '', lat: Number(cur.lat), lng: Number(cur.lng), accuracy: typeof cur.accuracy === 'number' ? cur.accuracy : null })
+                  setLocForm(true)
+                }}
+              >+ নতুন লোকেশন যোগ করুন (ম্যাপে পিন বসিয়ে)</button>
             ) : (
               <div className="mt-2 space-y-1.5 rounded-lg bg-neutral-50 p-3">
                 <input className={inputCls} placeholder="লেবেল (বাড়ি/দোকান)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
                 {/* ম্যাপ পিকার — GPS/সার্চ/ট্যাপ দিয়ে ঠিক জায়গা বাছুন */}
-                <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address }))} height={220} />
+                <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address, ...(typeof opts?.accuracy === 'number' ? { accuracy: opts.accuracy } : {}) }))} height={220} />
                 <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
                 <button className={`${btnCls} w-full`} onClick={() => void saveLocation()}>লোকেশন সেভ করুন</button>
                 <button className="text-xs font-semibold text-red-500 hover:underline" onClick={() => setLocForm(false)}>বাতিল</button>
@@ -398,7 +432,10 @@ export default function CheckoutPage() {
                   <input className={`${inputCls} mt-1.5`} placeholder="আপনার উত্তর" value={secAnswer} onChange={(e) => setSecAnswer(e.target.value)} />
                 </>
               ) : (
-                <p className="mt-1 text-xs text-amber-700">আগে প্রোফাইলে সিকিউরিটি প্রশ্ন সেট করুন — <Link href="/account" className="font-semibold underline">প্রোফাইলে যান</Link></p>
+                <p className="mt-1 text-xs text-amber-700">
+                  আগে প্রোফাইলে সিকিউরিটি প্রশ্ন সেট করুন — <Link href="/account" className="font-semibold underline">প্রোফাইলে যান</Link>
+                  <button type="button" onClick={() => void fetchSecQs()} className="ml-2 rounded border border-amber-400 px-1.5 py-0.5 font-semibold hover:bg-amber-100">আবার চেষ্টা</button>
+                </p>
               )}
             </section>
           )}

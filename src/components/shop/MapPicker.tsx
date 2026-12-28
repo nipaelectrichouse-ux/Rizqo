@@ -98,9 +98,14 @@ function inBangladesh(lat: number, lng: number): boolean {
   return lat >= 20.5 && lat <= 26.7 && lng >= 88.0 && lng <= 92.7
 }
 
-/** Nominatim রিভার্স-জিওকোড — ছোট ঠিকানা স্ট্রিং */
+/** Nominatim রিভার্স-জিওকোড — ছোট ঠিকানা স্ট্রিং (পাবলিক API — সেকেন্ডে ১+ রিকোয়েস্ট সীমা) */
+let lastGeoAt = 0
 async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
   try {
+    // থ্রটল — Nominatim রেট-লিমিট (403) এলে সব ঠিকানা অটো-আনা বন্ধ হয়ে যায়
+    const gap = Date.now() - lastGeoAt
+    if (gap < 1100) await new Promise((r) => setTimeout(r, 1100 - gap))
+    lastGeoAt = Date.now()
     const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=bn,en`, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(8000),
@@ -364,7 +369,7 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
   }
 
   const mapBox = (
-    <div className="relative h-full w-full" style={!full ? { height } : undefined}>
+    <div className={full ? 'relative w-full flex-1' : 'relative h-full w-full'} style={full ? undefined : { height }}>
       <div ref={divRef} className="h-full w-full bg-neutral-100" />
       {!ready && !err && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-50">
@@ -377,7 +382,7 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
           <p className="text-2xl">🗺️</p>
           <p className="text-xs font-semibold text-neutral-600">ম্যাপ লোড করা যায়নি — ইন্টারনেট চেক করুন</p>
           <p className="text-[11px] text-neutral-400">নেট ছাড়াও নিচে ঠিকানা লিখে সেভ করা যাবে — নেট এলে ম্যাপ চলবে</p>
-          <button type="button" className="rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-teal-700" onClick={() => setLoadTick((t) => t + 1)}>
+          <button type="button" className="rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-teal-700" onClick={() => { setErr(null); setLoadTick((t) => t + 1) }}>
             আবার চেষ্টা করুন
           </button>
         </div>
@@ -404,10 +409,15 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
     </div>
   )
 
-  if (full) {
-    return (
-      <div className="fixed inset-0 z-[10000] flex flex-col bg-white">
-        {/* ফুলস্ক্রিন হেডার */}
+  // একক স্টেবল ট্রি — ফুলস্ক্রিনে শুধু ক্লাস বদল (আগে দুই আলাদা JSX ট্রি ছিল:
+  // React রিকনসাইল ম্যাপ-কন্টেইনারকে ভুল স্লটে বসিয়ে দিত — ম্যাপ ভেঙে যেত)।
+  // ম্যাপ-ডিভ কখনো আনমাউন্ট হয় না, তাই পিন/লেয়ার ফুলস্ক্রিনেও জীবিত থাকে।
+  return (
+    <div className={full
+      ? 'fixed inset-0 z-[10000] flex flex-col bg-white'
+      : 'overflow-hidden rounded-xl border border-neutral-200 bg-white'}>
+      {/* ফুলস্ক্রিন হেডার */}
+      {full && (
         <div className="flex items-center justify-between bg-gradient-to-r from-teal-700 to-emerald-600 px-3 py-2.5 text-white">
           <div>
             <p className="text-sm font-extrabold">📍 ঠিকানা পিন করুন</p>
@@ -415,61 +425,8 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
           </div>
           <button type="button" className="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-bold hover:bg-white/25" onClick={() => setFull(false)}>✕</button>
         </div>
-        {/* সার্চ + GPS */}
-        <div className="bg-teal-50 p-2">
-          <div className="flex gap-1.5">
-            <input
-              value={q}
-              onChange={(e) => { setQ(e.target.value); doSearch(e.target.value) }}
-              placeholder="এলাকা লিখে খুঁজুন (যেমন: মিরপুর ১০, ঢাকা)"
-              className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-500"
-            />
-            {q && (
-              <button type="button" className="rounded-lg border border-neutral-300 bg-white px-3 text-sm font-bold text-neutral-500 hover:bg-neutral-50" onClick={() => { setQ(''); setRows([]) }} aria-label="সার্চ মুছুন">✕</button>
-            )}
-            <button
-              type="button"
-              onClick={() => void gpsLocate()}
-              disabled={gpsBusy}
-              className={`flex-none rounded-lg bg-teal-600 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-teal-700 disabled:opacity-60 ${gpsBusy ? 'animate-pulse' : ''}`}
-            >
-              {gpsBusy ? 'খোঁজা…' : '📍 GPS'}
-            </button>
-          </div>
-        </div>
-        <div className="relative flex-1">
-          {mapBox}
-          {rows.length > 0 && (
-            <ul className="absolute inset-x-2 top-2 z-[1002] max-h-56 overflow-y-auto rounded-lg border border-neutral-200 bg-white shadow-xl">
-              {rows.map((r, i) => (
-                <li key={i}>
-                  <button type="button" onClick={() => pickSuggest(r)} className="block w-full px-3 py-2.5 text-left text-xs text-neutral-700 hover:bg-teal-50">
-                    {r.display_name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {searching && <p className="absolute left-3 top-2 z-[1002] rounded bg-white/90 px-2 py-1 text-[10px] text-neutral-400 shadow">খোঁজা হচ্ছে…</p>}
-        </div>
-        {/* স্ট্যাটাস */}
-        <div className="border-t border-neutral-200 bg-white px-3 py-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-neutral-100 px-2 py-0.5 font-mono text-[11px] text-neutral-600">📌 {lat.toFixed(5)}, {lng.toFixed(5)}</span>
-            {accuracy != null && <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-semibold text-green-700">GPS ±{Math.round(accuracy)} মি</span>}
-            {!inBangladesh(lat, lng) && <span className="rounded bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">বাংলাদেশের বাইরে</span>}
-          </div>
-          {resolvedAddr && (
-            <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-neutral-600">🏠 {resolvedAddr}</p>
-          )}
-          {geoHint && <p className="mt-1 text-[11px] font-medium text-teal-700">{geoHint}</p>}
-        </div>
-      </div>
-    )
-  }
+      )}
 
-  return (
-    <div className={`overflow-hidden rounded-xl border bg-white transition ${full ? 'border-teal-300 shadow-lg' : 'border-neutral-200'}`}>
       {/* সার্চ + GPS + ফুলস্ক্রিন */}
       <div className="relative bg-gradient-to-r from-teal-50 to-emerald-50/60 p-2">
         <div className="flex gap-1.5">
@@ -488,16 +445,18 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
             disabled={gpsBusy}
             className={`flex-none rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-teal-700 disabled:opacity-60 ${gpsBusy ? 'animate-pulse' : ''}`}
           >
-            {gpsBusy ? 'খোঁজা…' : '📍 আমার GPS'}
+            {gpsBusy ? 'খোঁজা…' : '📍 GPS'}
           </button>
-          <button
-            type="button"
-            onClick={() => setFull(true)}
-            title="বড় ম্যাপ (ফুলস্ক্রিন)"
-            className="flex-none rounded-lg border border-teal-600 bg-white px-2.5 py-2 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
-          >
-            ⛶
-          </button>
+          {!full && (
+            <button
+              type="button"
+              onClick={() => setFull(true)}
+              title="বড় ম্যাপ (ফুলস্ক্রিন)"
+              className="flex-none rounded-lg border border-teal-600 bg-white px-2.5 py-2 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
+            >
+              ⛶
+            </button>
+          )}
         </div>
         {rows.length > 0 && (
           <ul className="absolute inset-x-2 top-full z-[1000] mt-1 max-h-44 overflow-y-auto rounded-lg border border-neutral-200 bg-white shadow-lg">
@@ -516,12 +475,12 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
       {/* ম্যাপ — লোড/এরর স্টেটসহ (খালি গ্রে বক্স আর নয়) */}
       {mapBox}
 
-      {/* স্ট্যাটাস লাইন — কুপন-চিপ স্টাইল */}
+      {/* স্ট্যাটাস লাইন */}
       <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
         <span className="rounded bg-neutral-100 px-2 py-0.5 font-mono text-[11px] text-neutral-600">📌 {lat.toFixed(5)}, {lng.toFixed(5)}</span>
         {accuracy != null && <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-semibold text-green-700">GPS ±{Math.round(accuracy)} মি</span>}
         {!inBangladesh(lat, lng) && <span className="rounded bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">বাংলাদেশের বাইরে — পিন ঢাকার ভেতরে আনুন</span>}
-        <span className="text-[10px] text-neutral-400">ম্যাপে ট্যাপ করুন বা পিন টানুন</span>
+        {!full && <span className="text-[10px] text-neutral-400">ম্যাপে ট্যাপ করুন বা পিন টানুন</span>}
       </div>
       {resolvedAddr && (
         <div className="mx-2.5 mb-1.5 flex items-center gap-2 rounded-lg border border-teal-100 bg-teal-50/60 px-2.5 py-1.5">
