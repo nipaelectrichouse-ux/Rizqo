@@ -72,6 +72,16 @@ export function roleBn(v: unknown): string {
   return ROLE_BN[s] ?? s
 }
 
+/** কাস্টমার-ফেসিং অ্যাক্টর লেবেল — অর্ডার-টাইমলাইনে 'super_admin'/'staff_sales'
+ *  কাঁচা রোল দেখায় না; সব স্টাফ-সাইড রোল এক পরিচিত নামে: 'রিজকো স্টাফ' */
+export function actorBn(v: unknown): string {
+  const s = String(v ?? '').trim()
+  if (!s) return ''
+  if (s === 'customer') return 'কাস্টমার'
+  if (s === 'rider') return 'রাইডার'
+  return 'রিজকো স্টাফ'
+}
+
 /** ডেলিভারি গ্রুপ বাংলা */
 export const DELIVERY_GROUP_BN: Record<string, string> = {
   FOOD: 'ফুড', HEAVY: 'ভারী', FRAGILE: 'ভঙ্গুর', REGULAR: 'সাধারণ',

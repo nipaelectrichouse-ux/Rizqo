@@ -66,6 +66,13 @@ export interface SyncPullRequest {
   tables?: string[]
   /** প্রতি টেবিলে সর্বোচ্চ রো (ক্লায়েন্ট ইচ্ছা; সার্ভার cap ধারণ করে) */
   limit?: number
+  /**
+   * কার্সর-বাইপাস রিফ্রেশ — এই id-গুলো কার্সরের পার হয়ে গেলেও সার্ভার বর্তমান
+   * রো ফেরত দেবে। স্টেল লোকাল রো সারানোর জন্য (যেমন পুরনো বিল্ডে লেখা
+   * অর্ডারে deliveryOtp/অর্ডার-নম্বর বাদ পড়া — কার্সর এগিয়ে গেলে আর কখনো
+   * আসত না, OTP চিরকালের জন্য অদৃশ্য হয়ে যেত)।
+   */
+  refreshIds?: Record<string, string[]>
 }
 
 export interface SyncPullTableResult {

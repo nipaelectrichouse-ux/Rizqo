@@ -13,7 +13,7 @@ import { getDb, type SyncRow, type OutboxEntry } from '@/lib/db'
 import { startSyncLoop } from '@/lib/sync/client'
 import { retryOutbox } from '@/lib/sync/outbox'
 import { useLiveSync } from '@/lib/realtime'
-import { taka, bnTime, STATUS_BN, STATUS_CLS, payBn } from '@/lib/format'
+import { taka, bnTime, STATUS_BN, STATUS_CLS, payBn, actorBn } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
 
 interface OrderRow extends SyncRow {
@@ -203,9 +203,6 @@ export default function OrdersPage() {
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
                   <span className="text-sm font-bold">মোট: {unsynced ? <span className="text-amber-700">সিঙ্কের পরে হিসাব আসবে</span> : taka(o.total)}</span>
                   <div className="flex items-center gap-2">
-                    {active && typeof o.deliveryOtp === 'string' && (
-                      <span className="rounded bg-teal-50 px-2 py-1 text-xs text-teal-700">OTP: <b className="tracking-widest">{String(o.deliveryOtp)}</b></span>
-                    )}
                     <button onClick={() => void reorder(o)} className="rounded-lg border border-orange-400 px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">🔁 রি-অর্ডার</button>
                     {st === 'DELIVERED' && its[0]?.productId && (() => {
                       const p0 = products.find((x) => String(x.id) === String(its[0]?.productId))
@@ -221,6 +218,21 @@ export default function OrdersPage() {
                   </div>
                 </div>
 
+                {/* ডেলিভারি OTP — বড় করে দেখানো: ডেলিভারি ম্যান আসলে কাস্টমার এটাই দেখাবে */}
+                {active && !unsynced && (
+                  typeof o.deliveryOtp === 'string' ? (
+                    <div className="mt-3 flex items-center gap-3 rounded-xl border border-teal-300 bg-teal-50 px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-teal-800">ডেলিভারি OTP</p>
+                        <p className="text-[11px] leading-tight text-teal-700/80">ডেলিভারি ম্যানকে এই কোডটি দিন — তারপরই ডেলিভারি সম্পন্ন হবে</p>
+                      </div>
+                      <b className="ml-auto flex-none font-mono text-2xl tracking-[0.3em] text-teal-900">{String(o.deliveryOtp)}</b>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-[11px] text-neutral-400">ডেলিভারি OTP সিঙ্ক হলে এখানে দেখা যাবে…</p>
+                  )
+                )}
+
                 {isOpen && (
                   <ol className="mt-3 space-y-0 border-l-2 border-teal-200 pl-4">
                     {tl.map((t, i) => (
@@ -228,7 +240,7 @@ export default function OrdersPage() {
                         <span className={`absolute -left-[1.42rem] top-1 h-2.5 w-2.5 rounded-full ${i === tl.length - 1 ? 'bg-teal-600' : 'bg-teal-300'}`} />
                         <p className="text-sm font-semibold">{STATUS_BN[String(t.toStatus)] ?? String(t.toStatus)}</p>
                         <p className="text-xs text-neutral-500">
-                          {bnTime(t.createdAt)}{t.note ? ` · ${String(t.note)}` : ''}{t.actorRole ? ` · ${String(t.actorRole)}` : ''}
+                          {bnTime(t.createdAt)}{t.note ? ` · ${String(t.note)}` : ''}{t.actorRole ? ` · ${actorBn(t.actorRole)}` : ''}
                         </p>
                       </li>
                     ))}

@@ -39,11 +39,26 @@ export const POST = withUser(async ({ req, user }) => {
 
     const limit = body.limit !== undefined ? Math.min(Math.max(1, Number(body.limit) || 100), 500) : null
 
+    // refreshIds — প্রতি টেবিলে সর্বোচ্চ ৫০টি ভ্যালিড id; বাকি সব বাদ (ডিফেন্সিভ)
+    let refreshIds: Record<string, string[]> | undefined
+    if (body.refreshIds && typeof body.refreshIds === 'object' && !Array.isArray(body.refreshIds)) {
+      refreshIds = {}
+      for (const [tbl, ids] of Object.entries(body.refreshIds)) {
+        if (!Array.isArray(ids)) continue
+        const clean = ids
+          .filter((x): x is string => typeof x === 'string' && x.length >= 6 && x.length <= 64)
+          .slice(0, 50)
+        if (clean.length) refreshIds[tbl] = clean
+      }
+      if (Object.keys(refreshIds).length === 0) refreshIds = undefined
+    }
+
     const { serverTime, tables } = await buildPull(
       { id: user.id, role: user.role, rank: ROLE_RANK[user.role] },
       since,
       body.tables ?? null,
       limit,
+      refreshIds,
     )
 
     return ok({ cursor: serverTime.toISOString(), serverTime: serverTime.toISOString(), tables })

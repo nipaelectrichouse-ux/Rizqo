@@ -61,6 +61,7 @@ export async function buildPull(
   since: Date | null,
   wantedTables: string[] | null,
   clientLimit: number | null,
+  refreshIds?: Record<string, string[]>,
 ): Promise<PullResult> {
   const serverTime = new Date()
   const hardCap = 500
@@ -89,6 +90,22 @@ export async function buildPull(
       let rows = await delegate.findMany({ ...args, take: args.take + 1 })
       const hasMore = rows.length > args.take
       rows = rows.slice(0, args.take)
+
+      // কার্সর-বাইপাস রিফ্রেশ — ক্লায়েন্টের স্টেল রো সারানো (যেমন পুরনো বিল্ডে
+      // লেখা অর্ডারে deliveryOtp/অর্ডার-নম্বর বাদ পড়া; কার্সর এগিয়ে গেলে আর
+      // কখনো আসত না)। স্কোপ এখানেও কঠোর — নিজের রো ছাড়া কিছু আসে না।
+      const wantIds = refreshIds?.[key]
+      if (wantIds?.length) {
+        const got = new Set(rows.map((r) => String((r as { id: unknown }).id)))
+        const missing = wantIds.filter((x) => !got.has(x))
+        if (missing.length) {
+          const extra = await delegate.findMany({
+            where: { ...scopeWhere(rule, user, access.scoped), id: { in: missing } },
+            ...(selectFor(rule) ? { select: selectFor(rule) } : {}),
+          })
+          rows = rows.concat(extra)
+        }
+      }
 
       // রোল-সংবেদনশীল ফিল্ড বাদ (যেমন rider-এর জন্য deliveryOtp নয়)
       if (rule.hiddenForRoles && rule.hiddenForRoles.roles.includes(user.role as never)) {

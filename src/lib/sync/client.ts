@@ -264,13 +264,30 @@ async function pullChanges(): Promise<void> {
   // এগিয়ে থাকলেও লোকালই জিতবে (আন-পুশড কাজ); বাকি সব রোতে সার্ভারই সত্য।
   const pending = await pendingRowKeys()
 
+  // স্টেল অর্ডার রিফ্রেশ — পুরনো বিল্ডে লেখা রো-তে deliveryOtp/অর্ডার-নম্বর বাদ
+  // পড়লে কার্সর তাদের পার করে গিয়ে থাকলে কখনো ফিরত আসত না। এই id-গুলো
+  // সার্ভার কার্সর-বাইপাস করে ফেরত দেয় — লোকাল রো সম্পূর্ণ হয়ে যায়।
+  // রাইডার বাদ — তার অর্ডারে OTP সার্ভার-সাইডেই লুকানো, কখনো আসবেই না।
+  let refreshIds: Record<string, string[]> | undefined
+  try {
+    const su = await getMeta<{ id?: string; role?: string }>('session_user')
+    if (su?.role !== 'rider') {
+      const acts = (await db.orders.toArray()) as { id?: unknown; status?: unknown; deliveryOtp?: unknown }[]
+      const stale = acts
+        .filter((o) => o.id && !['DELIVERED', 'CANCELLED', 'RETURNED'].includes(String(o.status ?? 'PENDING')) && typeof o.deliveryOtp !== 'string')
+        .map((o) => String(o.id))
+        .slice(0, 50)
+      if (stale.length) refreshIds = { orders: stale }
+    }
+  } catch { /* ignore — রিফ্রেশ না হলেও সিঙ্ক চলবে */ }
+
   let cursor = since
   // hasMore হলে একই since-এ আবার পুল — `>=` কার্সরে ডুপ্লিকেট আসে, LWW-মার্জ নিরীক্ষিত।
   // সীমাবদ্ধ লুপ — বিশাল ডেটায় অসীম চক্র রোধ।
   for (let round = 0; round < 4; round++) {
     const res = await apiFetch<SyncPullResponse>('/api/sync/pull', {
       method: 'POST',
-      body: cursor ? { since: cursor } : {},
+      body: { ...(cursor ? { since: cursor } : {}), ...(refreshIds ? { refreshIds } : {}) },
       // pull-এ অনেক টেবিল + serverless কোল্ড স্টার্ট থাকতে পারে — 20s ডিফল্টে
       // অবৈধ রেসপন্স ড্রপ হয়ে সিঙ্ক 'ত্রুটি' দেখাত (প্যারালাইজের পরেও সেফটি মার্জিন)
       timeoutMs: 45_000,

@@ -45,6 +45,7 @@ export default function CheckoutPage() {
   const [placed, setPlaced] = useState(false)
   const [placing, setPlacing] = useState(false)
   const [placedNo, setPlacedNo] = useState<string | null>(null)
+  const [placedOtp, setPlacedOtp] = useState('')
   const [earnedPoints, setEarnedPoints] = useState(0)
   /** সার্ভার অর্ডার বাতিল করলে (স্টক/উত্তর/ব্যালেন্স) — কারণসহ দেখানো হয়, কার্ট ফিরিয়ে দেওয়া হয় */
   const [placeError, setPlaceError] = useState<string | null>(null)
@@ -277,6 +278,7 @@ export default function CheckoutPage() {
       const shown = (row ?? result) as SyncRow
       setPlaced(true)
       setPlacedNo(no && no !== 'local-pending' ? no : '')
+      setPlacedOtp(typeof row?.deliveryOtp === 'string' ? String(row.deliveryOtp) : '')
       setEarnedPoints(Math.max(0, Math.trunc(Number(shown.pointsEarned ?? 0))))
       void refresh()
     } catch (e) {
@@ -296,7 +298,16 @@ export default function CheckoutPage() {
         ) : (
           <p className="mt-1 text-sm text-neutral-600">অর্ডার সংরক্ষিত — নেট এলেই সার্ভারে সিঙ্ক হয়ে <b className="font-mono">RZQ-…</b> নম্বর বসবে</p>
         )}
-        <p className="mt-2 text-xs text-neutral-500">অফলাইনে থাকলেও নেট এলেই সার্ভারে সিঙ্ক হবে। ডেলিভারির সময় OTP দেখান।</p>
+        {/* ডেলিভারি OTP — সাথে সাথেই বড় করে দেখানো, ডেলিভারি ম্যানকে এটাই দিতে হবে */}
+        {placedOtp ? (
+          <div className="mt-4 rounded-xl border border-teal-300 bg-teal-50 px-4 py-3">
+            <p className="text-xs font-extrabold text-teal-800">ডেলিভারি OTP</p>
+            <p className="mt-0.5 font-mono text-3xl font-extrabold tracking-[0.35em] text-teal-900">{placedOtp}</p>
+            <p className="mt-1 text-xs leading-tight text-teal-700/80">ডেলিভারি ম্যানকে এই কোডটি দেখান বা বলুন — তারপরই ডেলিভারি সম্পন্ন হবে</p>
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-neutral-500">অফলাইনে থাকলেও নেট এলেই সিঙ্ক হবে। ডেলিভারি OTP সিঙ্ক হলে <Link href="/orders" className="font-semibold text-teal-700 underline">অর্ডার-পেজে</Link> দেখা যাবে।</p>
+        )}
         {/* Hormozi-লুপ: সাকসেস মোমেন্ট = রেফারেল শেয়ারের সেরা সময় — ERP থেকে টগল+টেক্সট */}
         {referralCfg?.enabled !== false && user?.referralCode && (
           <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
