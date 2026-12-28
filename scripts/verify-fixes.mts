@@ -44,8 +44,9 @@ async function main() {
   t('রেফারেল ছাড়া রেজিস্টার', a.status === 201)
   const aWallet = walletOf(a.json)
   t('রেফারেল ছাড়া জয়েনে ওয়ালেট = ০ টাকা', aWallet === 0, `(আসলে ${aWallet})`)
-  const aToken = (a.json as { token?: string }).token!
-  const aRefCode = (a.json as { user?: { referralCode?: string } }).user?.referralCode!
+  const aToken = (a.json as { token?: string }).token
+  const aRefCode = (a.json as { user?: { referralCode?: string } }).user?.referralCode ?? ''
+  if (!aToken || !aRefCode) { console.log('  ✖ রেজিস্টার সাড়ে টোকেন/কোড নেই'); process.exit(1) }
 
   // ─── ২. রেফারেল কোড দিয়ে জয়েন = টাকা উপহার ─────────────────────────────────
   const growth = await api('/api/growth')
@@ -55,8 +56,9 @@ async function main() {
   t('রেফারেল কোডসহ রেজিস্টার', b.status === 201)
   const bWallet = walletOf(b.json)
   t('কোড দিয়ে জয়েনে ওয়ালেটে টাকা উপহার', bWallet === welcomeGiftTk, `(আসলে ${bWallet}, কনফিগ ${welcomeGiftTk})`)
-  const bToken = (b.json as { token?: string }).token!
-  const bId = (b.json as { user?: { id?: string } }).user?.id!
+  const bToken = (b.json as { token?: string }).token
+  const bId = (b.json as { user?: { id?: string } }).user?.id ?? ''
+  if (!bToken) { console.log('  ✖ রেফারেল রেজিস্টার সাড়ে টোকেন নেই'); process.exit(1) }
   const refRow = await prisma.referral.findFirst({ where: { referredId: bId } })
   t('রেফারেল রেকর্ড PENDING', refRow?.status === 'PENDING')
 
@@ -72,8 +74,7 @@ async function main() {
   const variant = variants.find((v) => v.sku === 'LED12W-WHITE') ?? variants[0]
   t('ক্যাটালগ পুল (ভ্যারিয়েন্ট+জোন)', !!variant && !!zones[0])
   if (!variant) { console.log('  (কোনো ভ্যারিয়েন্ট নেই — স্মোক এখানেই শেষ)'); process.exit(fail > 0 ? 1 : 0) }
-  const product = products.find((p) => p.id === variant.productId)!
-  const stockBefore = (await prisma.productVariant.findUnique({ where: { id: variant.id } }))!.stockQty
+  const stockBefore = (await prisma.productVariant.findUnique({ where: { id: variant.id } }))?.stockQty ?? 0
 
   // ─── ৪. লোকেশন পুশ → অর্ডার পুশ (সিঙ্ক পাইপলাইন) ───────────────────────────
   const locId = `loc-${Date.now().toString(36)}`
@@ -111,7 +112,7 @@ async function main() {
   t('পয়েন্ট অর্জিত (প্রতি-অর্ডার বোনাস)', Math.trunc(Number(sr?.pointsEarned ?? 0)) > 0, `→ ${sr?.pointsEarned}`)
 
   // ─── ৫. স্টক কমা + লেজার ───────────────────────────────────────────────────
-  const stockAfter = (await prisma.productVariant.findUnique({ where: { id: variant.id } }))!.stockQty
+  const stockAfter = (await prisma.productVariant.findUnique({ where: { id: variant.id } }))?.stockQty ?? 0
   t('বিক্রিতে ওয়্যারহাউজ স্টক কমেছে', stockAfter === stockBefore - qty, `(${stockBefore} → ${stockAfter})`)
   const sale = await prisma.ledgerMovement.findFirst({ where: { referenceId: orderId, type: 'SALE' } })
   t('SALE লেজার এন্ট্রি', !!sale)
