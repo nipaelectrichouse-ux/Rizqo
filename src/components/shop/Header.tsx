@@ -114,7 +114,7 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-teal-600 to-emerald-500 text-lg font-extrabold text-white">র</span>
           <span className="hidden flex-col leading-tight sm:flex">
             <b className="text-lg text-teal-700">{shopName}</b>
-            <span className="text-[10px] text-neutral-400">পাইকারি দামে ঘরে</span>
+            <span className="text-[10px] text-neutral-400">রিজকো ভান্ডারে সবকিছু পাইকারি দামে</span>
           </span>
         </Link>
 

@@ -1326,6 +1326,19 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">হোম কার্ড বর্ণনা<input className={`${input} mt-0.5 w-full`} value={growth.referral.homeDesc} onChange={(e) => setGrow('referral', 'homeDesc', e.target.value)} /></label>
                 </div>
                 <label className="block text-xs font-semibold text-neutral-600">অর্ডার-সাকসেস স্ক্রিনের রেফারেল লাইন<input className={`${input} mt-0.5 w-full`} value={growth.referral.successNote} onChange={(e) => setGrow('referral', 'successNote', e.target.value)} /></label>
+                {/* সাইনআপ উপহার — রেফারেল ছাড়া জয়েন = ০ টাকা, কোড দিয়ে জয়েন = টাকা উপহার */}
+                <div className="mt-1 rounded-lg border border-amber-200 bg-amber-50/50 p-2.5">
+                  <p className="text-xs font-bold text-amber-800">🎁 সাইনআপ উপহার (রেফারেল-নির্ভর)</p>
+                  <p className="mt-0.5 text-[11px] text-neutral-600">রেফারেল কোড <b>ছাড়া</b> অ্যাকাউন্ট খুললে <b>০ টাকা</b> — কোনো উপহার নয়। কোড দিয়ে জয়েন করলে সাথে সাথেই টাকা উপহার পাবে।</p>
+                  <div className="mt-2 grid gap-2 md:grid-cols-2">
+                    <label className="text-xs font-semibold text-neutral-600">কোড দিয়ে জয়েন করলে নতুন গ্রাহকের উপহার (টাকা)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.signup.welcomeGiftTk} onChange={(e) => setGrow('signup', 'welcomeGiftTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+                    <label className="text-xs font-semibold text-neutral-600">রেফার করা ব্যক্তির প্রথম-ডেলিভারি বোনাস (টাকা)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.signup.referrerBonusTk} onChange={(e) => setGrow('signup', 'referrerBonusTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+                  </div>
+                  <label className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-neutral-700">
+                    <input type="checkbox" checked={growth.signup.enabled} onChange={(e) => setGrow('signup', 'enabled', e.target.checked)} className="h-3.5 w-3.5 accent-amber-600" />
+                    রেফারেল-উপহার সিস্টেম চালু (বন্ধ করলে কোড দিলেও উপহার হবে না)
+                  </label>
+                </div>
               </section>
 
               {/* ৩. সোশ্যাল প্রুফ স্ট্রিপ — হোম */}

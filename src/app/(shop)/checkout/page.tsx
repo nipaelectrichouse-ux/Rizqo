@@ -12,7 +12,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useCartStore, cartTotals, type CartItem } from '@/stores/cart'
 import { useSyncStore } from '@/stores/sync'
 import { getDb, type SyncRow } from '@/lib/db'
-import { startSyncLoop } from '@/lib/sync/client'
+import { startSyncLoop, runSync } from '@/lib/sync/client'
 import { insertRemote } from '@/lib/sync/outbox'
 import { enqueueIntent } from '@/lib/sync/intent'
 import { apiFetch, ApiError } from '@/lib/api-client'
@@ -41,6 +41,7 @@ export default function CheckoutPage() {
   const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
   const [couponInput, setCouponInput] = useState('')
   const [couponInfo, setCouponInfo] = useState<{ code: string; discount: number; freeDelivery: boolean; message: string; valid: boolean } | null>(null)
+  const [placed, setPlaced] = useState(false)
   const [placing, setPlacing] = useState(false)
   const [placedNo, setPlacedNo] = useState<string | null>(null)
   const [earnedPoints, setEarnedPoints] = useState(0)
@@ -170,10 +171,20 @@ export default function CheckoutPage() {
       })
       for (const i of cart.items) void enqueueIntent('PURCHASE', i.productId, { total: subtotal, quantity: i.quantity })
       await cart.clear()
-      setPlacedNo(String((result as SyncRow).orderNo ?? ''));
-      setEarnedPoints(Math.max(0, Math.trunc(Number((result as SyncRow).pointsEarned ?? 0))));
-      void refresh();
-      (async () => { try { const { scheduleSync } = await import('@/lib/sync/client'); scheduleSync(0) } catch { /* ignore */ } })()
+      // অনলাইন হলে এখনই সিঙ্ক চালানো — সার্ভার আসল অর্ডার নম্বর (RZQ-…) + হিসাব ফেরত দেয়,
+      // সাকসেস স্ক্রিনে 'local-pending' আর দেখা যায় না। অফলাইন হলে সিঙ্ক-নোট দেখাবে।
+      let finalRow: SyncRow | undefined
+      if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
+        try { await runSync() } catch { /* ফ্লাশ ফেল হলেও অর্ডার আউটবক্সে নিরাপদ */ }
+        try { finalRow = await getDb().orders.get(String(result.id)) }
+        catch { /* ignore */ }
+      }
+      const shown = (finalRow ?? result) as SyncRow
+      const no = String(shown.orderNo ?? '')
+      setPlaced(true)
+      setPlacedNo(no && no !== 'local-pending' ? no : '');
+      setEarnedPoints(Math.max(0, Math.trunc(Number(shown.pointsEarned ?? 0))));
+      void refresh()
     } catch (e) {
       toast(e instanceof Error ? e.message : 'অর্ডার ব্যর্থ — আবার চেষ্টা করুন', 'err')
     }
@@ -181,12 +192,16 @@ export default function CheckoutPage() {
   }
 
   // ─── সাকসেস স্ক্রিন ───
-  if (placedNo) {
+  if (placed) {
     return (
       <div className="mx-auto max-w-md rounded-xl border border-green-200 bg-white p-8 text-center shadow-sm">
         <p className="text-5xl">✅</p>
         <h1 className="mt-3 text-lg font-extrabold text-green-700">অর্ডার গ্রহণ হয়েছে!</h1>
-        <p className="mt-1 text-sm text-neutral-600">অর্ডার নম্বর: <b className="font-mono">{placedNo}</b></p>
+        {placedNo ? (
+          <p className="mt-1 text-sm text-neutral-600">অর্ডার নম্বর: <b className="font-mono">{placedNo}</b></p>
+        ) : (
+          <p className="mt-1 text-sm text-neutral-600">অর্ডার সংরক্ষিত — নেট এলেই সার্ভারে সিঙ্ক হয়ে <b className="font-mono">RZQ-…</b> নম্বর বসবে</p>
+        )}
         <p className="mt-2 text-xs text-neutral-500">অফলাইনে থাকলেও নেট এলেই সার্ভারে সিঙ্ক হবে। ডেলিভারির সময় OTP দেখান।</p>
         {/* Hormozi-লুপ: সাকসেস মোমেন্ট = রেফারেল শেয়ারের সেরা সময় — ERP থেকে টগল+টেক্সট */}
         {referralCfg?.enabled !== false && user?.referralCode && (

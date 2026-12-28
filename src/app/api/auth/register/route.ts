@@ -18,6 +18,7 @@ import { enforceRateLimit } from '@/lib/auth/rate-limit'
 import { publicUser } from '@/lib/auth/guard'
 import { audit } from '@/lib/audit'
 import { newId, newReferralCode } from '@/lib/id'
+import { getGrowth } from '@/lib/growth'
 import type { PushPlatform } from '@/generated/prisma/client'
 
 interface RegisterBody {
@@ -75,8 +76,15 @@ export async function POST(req: Request): Promise<Response> {
       if (!referrer) throw new AppError(400, 'REFERRAL_INVALID', 'রেফারেল কোড পাওয়া যায়নি')
     }
 
-    const welcomeAmount = Number(process.env.WELCOME_GIFT_AMOUNT ?? 50)
-    const referralBonus = Number(process.env.REFERRAL_BONUS_AMOUNT ?? 50)
+    // সাইনআপ উপহার (Hormozi control-center থেকে কনফিগারেবল):
+    //   রেফারেল কোড ছাড়া জয়েন = ০ টাকা — কোনো উপহার নয়
+    //   রেফারেল কোড দিয়ে জয়েন = সাথে সাথে টাকা উপহার (ওয়ালেটে)
+    //   রেফার করা ব্যক্তির বোনাস নতুন গ্রাহকের প্রথম ডেলিভারিতে আনলক হয়
+    const growth = await getGrowth()
+    const signupCfg = growth.signup
+    const referralOnlyGift = signupCfg.enabled && !!referrer
+    const welcomeAmount = referralOnlyGift ? Math.max(0, Math.trunc(signupCfg.welcomeGiftTk)) : 0
+    const referralBonus = Math.max(0, Math.trunc(signupCfg.referrerBonusTk))
     const now = new Date()
 
     // ইউনিক referralCode জেনারেট (কোলিশন হলে আবার)
@@ -117,21 +125,23 @@ export async function POST(req: Request): Promise<Response> {
         },
       })
 
-      // Unified Wallet + স্বাগতম উপহার (§৫.৮)
+      // Unified Wallet — উপহার শুধু রেফারেলসহ জয়েনে (§৫.৮)
       const wallet = await tx.walletAccount.create({
         data: { userId: created.id, balance: welcomeAmount, totalEarned: welcomeAmount, updatedAt: now },
       })
-      await tx.walletTxn.create({
-        data: {
-          accountId: wallet.id,
-          type: 'WELCOME_GIFT',
-          status: 'AVAILABLE',
-          amount: welcomeAmount,
-          idempotencyKey: `welcome:${created.id}`,
-          note: 'স্বাগতম উপহার — রিজকো পরিবারে',
-          updatedAt: now,
-        },
-      })
+      if (welcomeAmount > 0) {
+        await tx.walletTxn.create({
+          data: {
+            accountId: wallet.id,
+            type: 'WELCOME_GIFT',
+            status: 'AVAILABLE',
+            amount: welcomeAmount,
+            idempotencyKey: `welcome:${created.id}`,
+            note: referrer ? 'রেফারেল উপহার — রিজকো পরিবারে স্বাগতম' : 'স্বাগতম উপহার',
+            updatedAt: now,
+          },
+        })
+      }
 
       if (referrer) {
         await tx.referral.create({

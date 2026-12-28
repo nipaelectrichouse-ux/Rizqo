@@ -128,6 +128,17 @@ button:active:not(:disabled) { transform: scale(0.98); }
   70% { transform: scale(1.8); opacity: 0; }
   100% { transform: scale(1.8); opacity: 0; }
 }
+/* পিন বসলে ড্রপ-অ্যানিমেশন — প্রতিবার জায়গা বদলালে চোখে পড়ে */
+.rzq-pin-drop svg {
+  animation: rzq-pin-drop-anim 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  transform-origin: 50% 100%;
+}
+@keyframes rzq-pin-drop-anim {
+  0% { transform: translateY(-18px) scale(0.85); opacity: 0.4; }
+  60% { transform: translateY(0) scale(1.06); opacity: 1; }
+  80% { transform: translateY(-3px) scale(0.98); }
+  100% { transform: translateY(0) scale(1); }
+}
 /* ম্যাপের অ্যাট্রিবিউশন ছোট ও অপ্রীতিকর না হওয়া */
 .leaflet-container .leaflet-control-attribution {
   font-size: 9px;

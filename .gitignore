@@ -41,3 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /secrets/
+
+# লোকাল env — কখনো commit হবে না
+.env

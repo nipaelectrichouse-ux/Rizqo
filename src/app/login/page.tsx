@@ -25,7 +25,17 @@ function LoginInner() {
   const { status, error, busy, init, login, register } = useAuthStore()
   const params = useSearchParams()
   const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [giftTk, setGiftTk] = useState(50)
   const [f, setF] = useState({ name: '', phone: '', password: '', referralCode: '', secQuestion: SEC_QUESTIONS[0], secAnswer: '' })
+
+  // সাইনআপ উপহারের পরিমাণ ERP-র হরমোজি কনফিগ থেকে (রেফারেল ছাড়া = ০ টাকা)
+  useEffect(() => {
+    fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { signup?: { welcomeGiftTk?: number; noReferralNote?: string } } }) => {
+      if (j.ok && j.growth?.signup && typeof j.growth.signup.welcomeGiftTk === 'number') {
+        setGiftTk(Math.max(0, j.growth.signup.welcomeGiftTk))
+      }
+    }).catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     void init()
@@ -55,7 +65,8 @@ function LoginInner() {
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-4">
       <div className="mb-6 text-center">
         <h1 className="text-3xl font-bold text-teal-700">রিজকো</h1>
-        <p className="text-sm text-neutral-500">রিযকের ভাণ্ডার, সবকিছু কম দামে</p>
+        <p className="text-sm font-semibold text-neutral-600">রিযকের ভাণ্ডার, সবকিছু কম দামে</p>
+        <p className="text-xs text-neutral-500">রিজকো ভান্ডারে সবকিছু পাইকারি দামে</p>
       </div>
 
       <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
@@ -86,7 +97,7 @@ function LoginInner() {
           </div>
           {mode === 'register' && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-600">রেফারেল কোড (ঐচ্ছিক — বন্ধুর কোড দিলে দুজনেই ৳৫০ পাবেন)</label>
+              <label className="mb-1 block text-xs font-medium text-neutral-600">রেফারেল কোড (ঐচ্ছিক — কোড দিলে সাথে সাথেই ৳{giftTk.toLocaleString('bn-BD')} উপহার; ছাড়া খুললে ০ টাকা)</label>
               <input className={inputCls} value={f.referralCode} onChange={(e) => setF({ ...f, referralCode: e.target.value.toUpperCase() })} placeholder="RZQ-XXXXXX" />
             </div>
           )}
@@ -116,7 +127,7 @@ function LoginInner() {
                   }
                 })())}
           >
-            {busy ? 'অপেক্ষা করুন…' : mode === 'login' ? 'লগইন করুন' : 'অ্যাকাউন্ট খুলুন — ৳৫০ স্বাগত উপহার'}
+            {busy ? 'অপেক্ষা করুন…' : mode === 'login' ? 'লগইন করুন' : `অ্যাকাউন্ট খুলুন — রেফারেল দিলে ৳${giftTk.toLocaleString('bn-BD')} উপহার`}
           </button>
 
           <p className="text-center text-xs text-neutral-400">

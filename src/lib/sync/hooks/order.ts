@@ -143,14 +143,17 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
 
       const product = await prisma.product.findUnique({
         where: { id: productId },
-        include: { category: { select: { deliveryGroup: true } }, variants: variantId ? { where: { id: variantId } } : undefined },
+        include: { category: { select: { deliveryGroup: true } }, variants: { where: { isActive: true, ...(variantId ? { id: variantId } : {}) } } },
       })
       if (!product || !product.isActive) return { ...base, message: 'কিছু প্রোডাক্ট এখন পাওয়া যাচ্ছে না' }
       if (product.stockMode === 'DEMAND_ONLY') {
         return { ...base, message: `${product.title} — ডিমান্ড কিউতে আছে, এখনো বিক্রি হয় না` }
       }
 
-      const variant = variantId && product.variants ? product.variants[0] : null
+      // ভ্যারিয়েন্ট রেজলভ — সার্ভার-ট্রাস্টেড:
+      //  - variantId দেওয়া থাকলে সেটাই
+      //  - না দিলে প্রোডাক্টে ঠিক ১টি অ্যাক্টিভ ভ্যারিয়েন্ট থাকলে সেটি (স্টক-কমাও ঠিকভাবে হয়)
+      const variant = variantId ? (product.variants[0] ?? null) : (product.variants.length === 1 ? product.variants[0] : null)
       if (variantId && !variant) return { ...base, message: 'ভ্যারিয়েন্ট পাওয়া যায়নি' }
       if (variant && !variant.isActive) return { ...base, message: `${product.title} — এই প্যাক বন্ধ` }
 

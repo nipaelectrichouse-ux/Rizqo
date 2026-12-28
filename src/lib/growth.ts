@@ -77,6 +77,16 @@ export interface GrowthConfig {
     /** সাকসেস/অ্যাকাউন্ট স্ক্রিনের লেবেল — {points} প্লেসহোল্ডার */
     earnedNote: string
   }
+  /** সাইনআপ উপহার — রেফারেল ছাড়া জয়েন = ০ টাকা; কোড দিয়ে জয়েন = টাকা উপহার */
+  signup: {
+    enabled: boolean
+    /** রেফারেল কোড দিয়ে জয়েন করলে নতুন গ্রাহক সাথে সাথে যত টাকা পাবে */
+    welcomeGiftTk: number
+    /** রেফার করা ব্যক্তি প্রথম ডেলিভারিতে যত টাকা বোনাস পাবে */
+    referrerBonusTk: number
+    /** লগইন পেজের নোট — রেফারেল ছাড়া উপহার নেই বোঝাতে */
+    noReferralNote: string
+  }
 }
 
 export const GROWTH_DEFAULTS: GrowthConfig = {
@@ -129,11 +139,17 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     maxRedeemPct: 50,
     earnedNote: '🎁 এই অর্ডারে আপনি {points} রিজকো পয়েন্ট পেয়েছেন — পরের অর্ডারে টাকায় বদলান!',
   },
+  signup: {
+    enabled: true,
+    welcomeGiftTk: 50,
+    referrerBonusTk: 50,
+    noReferralNote: 'রেফারেল কোড ছাড়া অ্যাকাউন্ট খুললে উপহার নেই — বন্ধুর কোড দিলেই টাকা উপহার',
+  },
 }
 
 // ─── ভ্যালিড সেকশন কি ─────────────────────────────────────────────────────────
 
-const SECTIONS = ['offerStack', 'referral', 'socialProofStrip', 'trustBadges', 'headings', 'points'] as const
+const SECTIONS = ['offerStack', 'referral', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup'] as const
 export type GrowthSectionKey = (typeof SECTIONS)[number]
 
 function sanitizeItem(i: unknown): { icon: string; title: string; desc: string } {
@@ -206,6 +222,19 @@ function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unkn
         earnedNote: s('earnedNote', 200, GROWTH_DEFAULTS.points.earnedNote),
       }
     }
+    case 'signup': {
+      const int = (f: string, min: number, max: number, def: number): number => {
+        const n = Math.trunc(Number(o[f] ?? def))
+        if (!Number.isFinite(n)) return def
+        return Math.max(min, Math.min(max, n))
+      }
+      return {
+        enabled: Boolean(o.enabled),
+        welcomeGiftTk: int('welcomeGiftTk', 0, 100000, GROWTH_DEFAULTS.signup.welcomeGiftTk),
+        referrerBonusTk: int('referrerBonusTk', 0, 100000, GROWTH_DEFAULTS.signup.referrerBonusTk),
+        noReferralNote: s('noReferralNote', 200, GROWTH_DEFAULTS.signup.noReferralNote),
+      }
+    }
   }
 }
 
@@ -224,6 +253,7 @@ export async function getGrowth(): Promise<GrowthConfig> {
     trustBadges: { ...GROWTH_DEFAULTS.trustBadges, ...(byKey.get('trustBadges') as Partial<GrowthConfig['trustBadges']> | undefined) },
     headings: { ...GROWTH_DEFAULTS.headings, ...(byKey.get('headings') as Partial<GrowthConfig['headings']> | undefined) },
     points: { ...GROWTH_DEFAULTS.points, ...(byKey.get('points') as Partial<GrowthConfig['points']> | undefined) },
+    signup: { ...GROWTH_DEFAULTS.signup, ...(byKey.get('signup') as Partial<GrowthConfig['signup']> | undefined) },
   } satisfies GrowthConfig
 }
 

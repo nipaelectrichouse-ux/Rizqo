@@ -32,8 +32,8 @@ export function Footer({ categories, counts }: { categories: CategoryNode[]; cou
         <div>
           <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-white">রিজকো সম্পর্কে</h3>
           <p className="text-sm leading-relaxed">
-            রিযকের ভাণ্ডার, সবকিছু কম দামে — পাইকারি গোডাউন থেকে সরাসরি আপনার ঘরে।
-            প্রতিটি অর্ডারে বাজার-দামের তুলনায় কত সাশ্রয় হলো, সেটাই আমরা গুনে দেখাই।
+            <b className="text-teal-300">রিযকের ভাণ্ডার, সবকিছু কম দামে</b> — পাইকারি গোডাউন থেকে সরাসরি আপনার ঘরে।
+            <b className="text-teal-300">রিজকো ভান্ডারে সবকিছু পাইকারি দামে</b>। প্রতিটি অর্ডারে বাজার-দামের তুলনায় কত সাশ্রয় হলো, সেটাই আমরা গুনে দেখাই।
           </p>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-neutral-800 p-2">

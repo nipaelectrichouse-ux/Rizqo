@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
-import { getDb, type SyncRow } from '@/lib/db'
+import { getDb, type SyncRow, type OutboxEntry } from '@/lib/db'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
 import { taka, bnTime, STATUS_BN, STATUS_CLS } from '@/lib/format'
@@ -37,6 +37,7 @@ export default function OrdersPage() {
   const [timelines, setTimelines] = useState<TimelineRow[]>([])
   const [variants, setVariants] = useState<VariantRow[]>([])
   const [products, setProducts] = useState<ProductRow[]>([])
+  const [orderErrors, setOrderErrors] = useState<Record<string, string>>({})
   const [expanded, setExpanded] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
 
@@ -52,6 +53,15 @@ export default function OrdersPage() {
       setTimelines(tl as TimelineRow[])
       setVariants((v as VariantRow[]).filter((x) => x.isActive !== false))
       setProducts(p as ProductRow[])
+      // আউটবক্সে আটকে থাকা অর্ডারের শেষ সিঙ্ক-ত্রুটি — কার্ডে স্পষ্ট দেখানো হয়
+      try {
+        const ob = (await db.outbox.toArray()) as OutboxEntry[]
+        const errs: Record<string, string> = {}
+        for (const e of ob) {
+          if (e.table === 'orders' && e.lastError) errs[String(e.rowId)] = e.lastError
+        }
+        setOrderErrors(errs)
+      } catch { /* ignore */ }
     } catch { /* ignore */ }
     setLoaded(true)
   }, [])
@@ -125,11 +135,18 @@ export default function OrdersPage() {
             const active = !['DELIVERED', 'CANCELLED', 'RETURNED'].includes(st)
             const tl = timelineOf(o.id)
             const isOpen = expanded === String(o.id)
+            // অফলাইন-তৈরি অর্ডার (সিঙ্ক হয়নি) — 'local-pending' দেখানো হয় না
+            const unsynced = !o.orderNo || o.orderNo === 'local-pending'
+            const syncErr = orderErrors[String(o.id)]
             return (
               <li key={String(o.id)} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-mono text-sm font-bold">{String(o.orderNo ?? '')}</p>
+                    {unsynced ? (
+                      <p className="text-sm font-bold text-amber-700">⏳ সিঙ্ক হচ্ছে… <span className="font-normal text-neutral-500">(নেট এলেই অর্ডার নম্বর বসবে)</span></p>
+                    ) : (
+                      <p className="font-mono text-sm font-bold">{String(o.orderNo ?? '')}</p>
+                    )}
                     <p className="text-xs text-neutral-500">
                       {bnTime(o.createdAt)} · সাশ্রয় {taka(o.savingsAmount)} · {String(o.paymentMethod ?? '')}
                     </p>
@@ -148,8 +165,12 @@ export default function OrdersPage() {
                   ))}
                 </ul>
 
+                {syncErr && (
+                  <p className="mt-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-700">⚠ সিঙ্কে সমস্যা: {syncErr} — নেট চালু থাকলে অটো-চেষ্টা চলছে</p>
+                )}
+
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
-                  <span className="text-sm font-bold">মোট: {taka(o.total)}</span>
+                  <span className="text-sm font-bold">মোট: {unsynced ? <span className="text-amber-700">সিঙ্কের পরে হিসাব আসবে</span> : taka(o.total)}</span>
                   <div className="flex items-center gap-2">
                     {active && typeof o.deliveryOtp === 'string' && (
                       <span className="rounded bg-teal-50 px-2 py-1 text-xs text-teal-700">OTP: <b className="tracking-widest">{String(o.deliveryOtp)}</b></span>
