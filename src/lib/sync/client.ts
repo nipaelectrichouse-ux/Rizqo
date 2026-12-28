@@ -139,7 +139,10 @@ async function flushOutbox(): Promise<number> {
   // dead/exhausted অর্ডার-সারি রিসেট হয়ে নিজে নিজে আবার চেষ্টা হবে —
   // ইউজারকে 'আবার চেষ্টা করুন' বাটন চাপতে হবে না।
   const stuckOrders = all.filter(
-    (e) => e.table === 'orders' && e.op === 'insert' && (e.deadAt != null || e.attempts >= MAX_ATTEMPTS),
+    (e) =>
+      e.table === 'orders' && e.op === 'insert' && (e.deadAt != null || e.attempts >= MAX_ATTEMPTS) &&
+      // অন্য-অ্যাকাউন্টের সারি এখানে রিসেট করা হবে না (নিচে foreign ব্লক আবার dead করবে — পিং-পং ব্যয়)
+      !(typeof e.ownerUserId === 'string' && uid != null && e.ownerUserId !== uid),
   )
   if (stuckOrders.length) {
     await db.outbox.bulkPut(
