@@ -410,6 +410,10 @@ model Product {
   brand     String? // ব্র্যান্ড (Walton, BRB, Generic…)
   soldCount Int     @default(0) // বিক্রি সংখ্যা (অর্ডার হুকে increment — সোশ্যাল প্রুফ)
 
+  // ভ্যারিয়েন্ট-বিহীন TRACKED পণ্যের স্টক — বিক্রিতে অটো-কমবে, বাতিলে ফিরবে
+  // (ভ্যারিয়েন্ট থাকলে ভ্যারিয়েন্টের stockQty-ই সত্য)
+  stockQty  Int     @default(0)
+
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) // manual — sync/LWW
@@ -617,8 +621,15 @@ model Order {
   notes   String? @db.Text
 
   deliveryOtp   String?   // ৬ ডিজিট — ডেলিভারি প্রুফ
+  otpAttempts   Int       @default(0) // ভুল OTP চেষ্টা — ৫ বারের পরে ব্রুট-ফোর্স বন্ধ
   otpVerifiedAt DateTime?
   deliveredAt   DateTime?
+
+  // অর্ডারের সময়ের ঠিকানা-স্ন্যাপশট — কাস্টমার পরে সেভ-করা ঠিকানা মুছলেও
+  // পুরনো অর্ডারের ডেলিভারি তথ্য (রাইডার/অ্যাডমিন) হারাবে না
+  shippingAddress String? @db.Text
+  shippingLat     Float?
+  shippingLng     Float?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) // manual — sync/LWW

@@ -53,8 +53,14 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
     // লগইন করা থাকলে নিজের রিভিউ আছে কি না দেখা (আপডেট মোডের জন্য)
     if (status !== 'authenticated') return
     const t = setTimeout(() => void fetchPage(1), 0) // effect-বডিতে সরাসরি setState নয়
-    const myFetch = fetch(`/api/catalog/reviews?productId=${encodeURIComponent(productId)}&page=1`)
-      .then((r) => r.json())
+    // নিজের রিভিউ খুঁজতেও টোকেন দরকার (লুকানো রিভিউ টোকেন ছাড়া আসে না)
+    const myFetch = (async () => {
+      const { getMeta } = await import('@/lib/db')
+      const token = await getMeta<string>('session_token')
+      return fetch(`/api/catalog/reviews?productId=${encodeURIComponent(productId)}&page=1`, {
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+      }).then((r) => r.json())
+    })()
       .then((j: { ok?: boolean } & Summary) => {
         if (j.ok && user && j.items.some((x) => x.authorName === (user.name ?? user.phone))) setMyReviewDone(true)
       })
@@ -67,9 +73,15 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
     if (!comment.trim()) { toast('মন্তব্য লিখুন', 'err'); return }
     setSubmitting(true)
     try {
+      // সেশন টোকেন ছাড়া POST সবসময় ৪০১ দেয় ("সেশন এক্সপায়ার") — অবশ্যই বেয়ার টোকেন যেতে হবে
+      const { getMeta } = await import('@/lib/db')
+      const token = await getMeta<string>('session_token')
       const res = await fetch('/api/catalog/reviews', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ productId, rating, comment: comment.trim() }),
       })
       const json = (await res.json()) as { ok?: boolean; error?: { message: string }; updated?: boolean } & Summary

@@ -25,14 +25,34 @@ export function newReferralCode(): string {
   return `RZQ-${out}`
 }
 
-/** অর্ডার নম্বর — RZQ-YYMMDD-XXXX */
+/** অর্ডার নম্বর — RZQ-YYMMDD-XXXXXX (৬ র‍্যান্ডম অক্ষর — ৪ ডিজিটে দিনে ~১১৮ কলিশন হত,
+ *  orderNo unique থাকায় P2002 ভুল 'ডুপ্লিকেট অর্ডার' রিজেকশন খেত) */
+const ORDER_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export function newOrderNo(): string {
   const d = new Date()
   const y = String(d.getFullYear()).slice(2)
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
-  const rand = Math.floor(Math.random() * 10000).toString().padStart(4, '0')
+  const c = globalThis.crypto
+  let rand = ''
+  const bytes = new Uint8Array(6)
+  if (c?.getRandomValues) c.getRandomValues(bytes)
+  else for (let i = 0; i < 6; i++) bytes[i] = Math.floor(Math.random() * 256)
+  for (const b of bytes) rand += ORDER_ALPHABET[b % ORDER_ALPHABET.length]
   return `RZQ-${y}${m}${day}-${rand}`
+}
+
+/** ডেলিভারি OTP — ৬ ডিজিট, crypto-random (Math.random প্রেডিক্টেবল) */
+export function newOtp(): string {
+  const c = globalThis.crypto
+  if (c?.getRandomValues) {
+    const bytes = new Uint8Array(6)
+    c.getRandomValues(bytes)
+    let out = ''
+    for (const b of bytes) out += (b % 10).toString()
+    return out
+  }
+  return String(Math.floor(100000 + Math.random() * 900000))
 }
 
 /** আইডি ফরম্যাট যাচাই (uuid বা cuid বা id-প্রিফিক্সড) */

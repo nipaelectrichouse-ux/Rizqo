@@ -225,6 +225,8 @@ const orders: TableRule = {
     'subtotal', 'deliveryCharge', 'total', 'savingsAmount', 'paymentMethod',
     'couponCode', 'discountAmount', 'pointsEarned', 'pointsRedeemed',
     'createdOfflineAt', 'riderId', 'notes', 'deliveryOtp', 'otpVerifiedAt', 'deliveredAt',
+    // ঠিকানা-স্ন্যাপশট — সেভ-করা লোকেশন মুছলেও অর্ডারের ঠিকানা দেখা যাবে
+    'shippingAddress', 'shippingLat', 'shippingLng',
     'createdAt', // অর্ডার-তালিকার তারিখ/সর্ট — cursorField updatedAt হওয়ায় এটা বাদ পড়ত
   ],
   hiddenForRoles: { roles: ['rider'], fields: ['deliveryOtp'] }, // OTP রাইডার দেখবে না — যাচাই API-তে

@@ -19,7 +19,20 @@ interface RiderOrder {
   id: string; orderNo: string; status: string; total: string; paymentMethod: string; customerId: string; updatedAt?: string; createdAt?: string
   customer?: { name?: string; phone?: string }
   location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
+  // অর্ডারের সময়ের ঠিকানা-স্ন্যাপশট — সেভ-করা লোকেশন মুছলেও এগুলো থাকে
+  shippingAddress?: string | null
+  shippingLat?: number | null
+  shippingLng?: number | null
   items?: { productNameSnapshot?: string; quantity?: number; unitName?: string }[]
+}
+
+/** ঠিকানা দেখানোর প্রয়োজনীয় তথ্য — লোকেশন মুছে গেলে স্ন্যাপশট ফলব্যাক */
+function orderAddr(o: RiderOrder): { address: string | null; lat: number | null; lng: number | null } {
+  return {
+    address: o.location?.address ?? o.shippingAddress ?? null,
+    lat: (o.location?.lat ?? o.shippingLat ?? null) as number | null,
+    lng: (o.location?.lng ?? o.shippingLng ?? null) as number | null,
+  }
 }
 
 const btn = 'rounded-lg bg-teal-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
@@ -210,7 +223,7 @@ export default function RiderApp() {
               <p className="font-medium">{h.orderNo} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${h.status === 'DELIVERED' ? 'bg-green-100 text-green-700' : 'bg-neutral-200 text-neutral-600'}`}>{h.status === 'DELIVERED' ? 'ডেলিভারি সম্পন্ন ✔' : h.status === 'RETURNED' ? 'রিটার্ন' : 'বাতিল'}</span></p>
               <span className="text-xs">{Number(h.total).toLocaleString('bn-BD')} ৳ · {payBn(h.paymentMethod)}</span>
             </div>
-            <p className="mt-1 text-xs text-neutral-500">{h.customer?.name} — {h.location?.address ?? ''}</p>
+            <p className="mt-1 text-xs text-neutral-500">{h.customer?.name} — {orderAddr(h).address ?? ''}</p>
           </article>
         ))}
         {showHistory && history.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-4 text-center text-sm text-neutral-400">এখনো কোনো ডেলিভারি হয়নি</p>}
@@ -221,19 +234,19 @@ export default function RiderApp() {
               <span className="text-sm font-bold">{Number(o.total).toLocaleString('bn-BD')} ৳ <span className="text-xs font-normal text-neutral-400">({payBn(o.paymentMethod)})</span></span>
             </div>
             <p className="mt-1 text-xs text-neutral-600">{o.items?.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(' · ')}</p>
-            <p className="mt-2 text-sm">📍 {o.location?.address} {o.location?.landmarkNote ? `(${o.location.landmarkNote})` : ''}</p>
+            <p className="mt-2 text-sm">📍 {orderAddr(o).address ?? 'ঠিকানা নেই'} {o.location?.landmarkNote ? `(${o.location.landmarkNote})` : ''}</p>
             <p className="text-xs text-neutral-500">{o.location?.receiverName} — {o.location?.receiverPhone}</p>
             {/* কাস্টমারের পিন ম্যাপে — রাইডার আর অন্ধকারে খোঁজে না */}
-            {o.location?.lat && o.location?.lng && (
+            {orderAddr(o).lat != null && orderAddr(o).lng != null && (
               <div className="mt-2">
-                <PinMap lat={Number(o.location.lat)} lng={Number(o.location.lng)} height={170} label={o.location?.address ?? 'কাস্টমারের ঠিকানা'} />
+                <PinMap lat={Number(orderAddr(o).lat)} lng={Number(orderAddr(o).lng)} height={170} label={orderAddr(o).address ?? 'কাস্টমারের ঠিকানা'} />
                 <div className="mt-1.5 flex gap-2">
                   <a
-                    href={`geo:${o.location.lat},${o.location.lng}?q=${o.location.lat},${o.location.lng}`}
+                    href={`geo:${orderAddr(o).lat},${orderAddr(o).lng}?q=${orderAddr(o).lat},${orderAddr(o).lng}`}
                     className="flex-1 rounded-lg border border-teal-600 px-3 py-1.5 text-center text-xs font-bold text-teal-700 hover:bg-teal-50"
                   >🧭 নেভিগেশনে খুলুন</a>
                   <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${o.location.lat},${o.location.lng}`}
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${orderAddr(o).lat},${orderAddr(o).lng}`}
                     target="_blank"
                     rel="noreferrer"
                     className="flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-center text-xs font-bold text-neutral-600 hover:bg-neutral-50"

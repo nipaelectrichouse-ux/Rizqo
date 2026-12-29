@@ -33,6 +33,7 @@ export type ProductAvgAggregateOutputType = {
   retailPrice: runtime.Decimal | null
   currentPrice: runtime.Decimal | null
   soldCount: number | null
+  stockQty: number | null
 }
 
 export type ProductSumAggregateOutputType = {
@@ -42,6 +43,7 @@ export type ProductSumAggregateOutputType = {
   retailPrice: runtime.Decimal | null
   currentPrice: runtime.Decimal | null
   soldCount: number | null
+  stockQty: number | null
 }
 
 export type ProductMinAggregateOutputType = {
@@ -59,6 +61,7 @@ export type ProductMinAggregateOutputType = {
   description: string | null
   brand: string | null
   soldCount: number | null
+  stockQty: number | null
   isActive: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -79,6 +82,7 @@ export type ProductMaxAggregateOutputType = {
   description: string | null
   brand: string | null
   soldCount: number | null
+  stockQty: number | null
   isActive: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -103,6 +107,7 @@ export type ProductCountAggregateOutputType = {
   pairedProductIds: number
   brand: number
   soldCount: number
+  stockQty: number
   isActive: number
   createdAt: number
   updatedAt: number
@@ -117,6 +122,7 @@ export type ProductAvgAggregateInputType = {
   retailPrice?: true
   currentPrice?: true
   soldCount?: true
+  stockQty?: true
 }
 
 export type ProductSumAggregateInputType = {
@@ -126,6 +132,7 @@ export type ProductSumAggregateInputType = {
   retailPrice?: true
   currentPrice?: true
   soldCount?: true
+  stockQty?: true
 }
 
 export type ProductMinAggregateInputType = {
@@ -143,6 +150,7 @@ export type ProductMinAggregateInputType = {
   description?: true
   brand?: true
   soldCount?: true
+  stockQty?: true
   isActive?: true
   createdAt?: true
   updatedAt?: true
@@ -163,6 +171,7 @@ export type ProductMaxAggregateInputType = {
   description?: true
   brand?: true
   soldCount?: true
+  stockQty?: true
   isActive?: true
   createdAt?: true
   updatedAt?: true
@@ -187,6 +196,7 @@ export type ProductCountAggregateInputType = {
   pairedProductIds?: true
   brand?: true
   soldCount?: true
+  stockQty?: true
   isActive?: true
   createdAt?: true
   updatedAt?: true
@@ -298,6 +308,7 @@ export type ProductGroupByOutputType = {
   pairedProductIds: runtime.JsonValue | null
   brand: string | null
   soldCount: number
+  stockQty: number
   isActive: boolean
   createdAt: Date
   updatedAt: Date
@@ -345,6 +356,7 @@ export type ProductWhereInput = {
   pairedProductIds?: Prisma.JsonNullableFilter<"Product">
   brand?: Prisma.StringNullableFilter<"Product"> | string | null
   soldCount?: Prisma.IntFilter<"Product"> | number
+  stockQty?: Prisma.IntFilter<"Product"> | number
   isActive?: Prisma.BoolFilter<"Product"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
@@ -380,6 +392,7 @@ export type ProductOrderByWithRelationInput = {
   pairedProductIds?: Prisma.SortOrderInput | Prisma.SortOrder
   brand?: Prisma.SortOrderInput | Prisma.SortOrder
   soldCount?: Prisma.SortOrder
+  stockQty?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -419,6 +432,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   pairedProductIds?: Prisma.JsonNullableFilter<"Product">
   brand?: Prisma.StringNullableFilter<"Product"> | string | null
   soldCount?: Prisma.IntFilter<"Product"> | number
+  stockQty?: Prisma.IntFilter<"Product"> | number
   isActive?: Prisma.BoolFilter<"Product"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
@@ -454,6 +468,7 @@ export type ProductOrderByWithAggregationInput = {
   pairedProductIds?: Prisma.SortOrderInput | Prisma.SortOrder
   brand?: Prisma.SortOrderInput | Prisma.SortOrder
   soldCount?: Prisma.SortOrder
+  stockQty?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -486,6 +501,7 @@ export type ProductScalarWhereWithAggregatesInput = {
   pairedProductIds?: Prisma.JsonNullableWithAggregatesFilter<"Product">
   brand?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
   soldCount?: Prisma.IntWithAggregatesFilter<"Product"> | number
+  stockQty?: Prisma.IntWithAggregatesFilter<"Product"> | number
   isActive?: Prisma.BoolWithAggregatesFilter<"Product"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Product"> | Date | string
@@ -509,6 +525,7 @@ export type ProductCreateInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -544,6 +561,7 @@ export type ProductUncheckedCreateInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -577,6 +595,7 @@ export type ProductUpdateInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -612,6 +631,7 @@ export type ProductUncheckedUpdateInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -646,6 +666,7 @@ export type ProductCreateManyInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -669,6 +690,7 @@ export type ProductUpdateManyMutationInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -693,6 +715,7 @@ export type ProductUncheckedUpdateManyInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -733,6 +756,7 @@ export type ProductCountOrderByAggregateInput = {
   pairedProductIds?: Prisma.SortOrder
   brand?: Prisma.SortOrder
   soldCount?: Prisma.SortOrder
+  stockQty?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -745,6 +769,7 @@ export type ProductAvgOrderByAggregateInput = {
   retailPrice?: Prisma.SortOrder
   currentPrice?: Prisma.SortOrder
   soldCount?: Prisma.SortOrder
+  stockQty?: Prisma.SortOrder
 }
 
 export type ProductMaxOrderByAggregateInput = {
@@ -762,6 +787,7 @@ export type ProductMaxOrderByAggregateInput = {
   description?: Prisma.SortOrder
   brand?: Prisma.SortOrder
   soldCount?: Prisma.SortOrder
+  stockQty?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -782,6 +808,7 @@ export type ProductMinOrderByAggregateInput = {
   description?: Prisma.SortOrder
   brand?: Prisma.SortOrder
   soldCount?: Prisma.SortOrder
+  stockQty?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -794,6 +821,7 @@ export type ProductSumOrderByAggregateInput = {
   retailPrice?: Prisma.SortOrder
   currentPrice?: Prisma.SortOrder
   soldCount?: Prisma.SortOrder
+  stockQty?: Prisma.SortOrder
 }
 
 export type ProductScalarRelationFilter = {
@@ -1022,6 +1050,7 @@ export type ProductCreateWithoutCategoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1055,6 +1084,7 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1118,6 +1148,7 @@ export type ProductScalarWhereInput = {
   pairedProductIds?: Prisma.JsonNullableFilter<"Product">
   brand?: Prisma.StringNullableFilter<"Product"> | string | null
   soldCount?: Prisma.IntFilter<"Product"> | number
+  stockQty?: Prisma.IntFilter<"Product"> | number
   isActive?: Prisma.BoolFilter<"Product"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
@@ -1141,6 +1172,7 @@ export type ProductCreateWithoutVariantsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1175,6 +1207,7 @@ export type ProductUncheckedCreateWithoutVariantsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1223,6 +1256,7 @@ export type ProductUpdateWithoutVariantsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1257,6 +1291,7 @@ export type ProductUncheckedUpdateWithoutVariantsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1289,6 +1324,7 @@ export type ProductCreateWithoutPriceHistoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1323,6 +1359,7 @@ export type ProductUncheckedCreateWithoutPriceHistoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1371,6 +1408,7 @@ export type ProductUpdateWithoutPriceHistoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1405,6 +1443,7 @@ export type ProductUncheckedUpdateWithoutPriceHistoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1437,6 +1476,7 @@ export type ProductCreateWithoutReviewsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1471,6 +1511,7 @@ export type ProductUncheckedCreateWithoutReviewsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1519,6 +1560,7 @@ export type ProductUpdateWithoutReviewsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1553,6 +1595,7 @@ export type ProductUncheckedUpdateWithoutReviewsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1585,6 +1628,7 @@ export type ProductCreateWithoutQuestionsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1619,6 +1663,7 @@ export type ProductUncheckedCreateWithoutQuestionsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1667,6 +1712,7 @@ export type ProductUpdateWithoutQuestionsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1701,6 +1747,7 @@ export type ProductUncheckedUpdateWithoutQuestionsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1733,6 +1780,7 @@ export type ProductCreateWithoutWishlistItemsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1767,6 +1815,7 @@ export type ProductUncheckedCreateWithoutWishlistItemsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1815,6 +1864,7 @@ export type ProductUpdateWithoutWishlistItemsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1849,6 +1899,7 @@ export type ProductUncheckedUpdateWithoutWishlistItemsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1881,6 +1932,7 @@ export type ProductCreateWithoutOrderItemsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1915,6 +1967,7 @@ export type ProductUncheckedCreateWithoutOrderItemsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1963,6 +2016,7 @@ export type ProductUpdateWithoutOrderItemsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1997,6 +2051,7 @@ export type ProductUncheckedUpdateWithoutOrderItemsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2029,6 +2084,7 @@ export type ProductCreateWithoutLedgerMovementsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2063,6 +2119,7 @@ export type ProductUncheckedCreateWithoutLedgerMovementsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2111,6 +2168,7 @@ export type ProductUpdateWithoutLedgerMovementsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2145,6 +2203,7 @@ export type ProductUncheckedUpdateWithoutLedgerMovementsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2177,6 +2236,7 @@ export type ProductCreateWithoutDemandSignalsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2211,6 +2271,7 @@ export type ProductUncheckedCreateWithoutDemandSignalsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2259,6 +2320,7 @@ export type ProductUpdateWithoutDemandSignalsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2293,6 +2355,7 @@ export type ProductUncheckedUpdateWithoutDemandSignalsInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2325,6 +2388,7 @@ export type ProductCreateWithoutRateBookEntriesInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2359,6 +2423,7 @@ export type ProductUncheckedCreateWithoutRateBookEntriesInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2407,6 +2472,7 @@ export type ProductUpdateWithoutRateBookEntriesInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2441,6 +2507,7 @@ export type ProductUncheckedUpdateWithoutRateBookEntriesInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2473,6 +2540,7 @@ export type ProductCreateWithoutPriceWatchesInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2507,6 +2575,7 @@ export type ProductUncheckedCreateWithoutPriceWatchesInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2555,6 +2624,7 @@ export type ProductUpdateWithoutPriceWatchesInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2589,6 +2659,7 @@ export type ProductUncheckedUpdateWithoutPriceWatchesInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2621,6 +2692,7 @@ export type ProductCreateManyCategoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: string | null
   soldCount?: number
+  stockQty?: number
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2644,6 +2716,7 @@ export type ProductUpdateWithoutCategoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2677,6 +2750,7 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2710,6 +2784,7 @@ export type ProductUncheckedUpdateManyWithoutCategoryInput = {
   pairedProductIds?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   brand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   soldCount?: Prisma.IntFieldUpdateOperationsInput | number
+  stockQty?: Prisma.IntFieldUpdateOperationsInput | number
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2846,6 +2921,7 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   pairedProductIds?: boolean
   brand?: boolean
   soldCount?: boolean
+  stockQty?: boolean
   isActive?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -2884,12 +2960,13 @@ export type ProductSelectScalar = {
   pairedProductIds?: boolean
   brand?: boolean
   soldCount?: boolean
+  stockQty?: boolean
   isActive?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "titleBn" | "slug" | "categoryId" | "stockMode" | "basePrice" | "floorPrice" | "ceilingPrice" | "retailPrice" | "currentPrice" | "priceRuleJson" | "imagesJson" | "description" | "trustBadges" | "pairedProductIds" | "brand" | "soldCount" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "titleBn" | "slug" | "categoryId" | "stockMode" | "basePrice" | "floorPrice" | "ceilingPrice" | "retailPrice" | "currentPrice" | "priceRuleJson" | "imagesJson" | "description" | "trustBadges" | "pairedProductIds" | "brand" | "soldCount" | "stockQty" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   category?: boolean | Prisma.CategoryDefaultArgs<ExtArgs>
   variants?: boolean | Prisma.Product$variantsArgs<ExtArgs>
@@ -2939,6 +3016,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     pairedProductIds: runtime.JsonValue | null
     brand: string | null
     soldCount: number
+    stockQty: number
     isActive: boolean
     createdAt: Date
     updatedAt: Date
@@ -3340,6 +3418,7 @@ export interface ProductFieldRefs {
   readonly pairedProductIds: Prisma.FieldRef<"Product", 'Json'>
   readonly brand: Prisma.FieldRef<"Product", 'String'>
   readonly soldCount: Prisma.FieldRef<"Product", 'Int'>
+  readonly stockQty: Prisma.FieldRef<"Product", 'Int'>
   readonly isActive: Prisma.FieldRef<"Product", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Product", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Product", 'DateTime'>

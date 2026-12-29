@@ -70,7 +70,9 @@ function loadLeaflet(): Promise<LGlobal> {
       const css = document.createElement('link')
       css.rel = 'stylesheet'
       css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css'
-      css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='
+      // SRI অবশ্যই min.css-এর সাথে মিলতে হবে — ভুল হ্যাশে ব্রাউজার CSS ব্লক করে
+      // এবং ম্যাপ সম্পূর্ণ ভেঙে যায় (টাইল মিসঅ্যালাইন, পিন ভুল জায়গায়)।
+      css.integrity = 'sha256-QZFpF9DkpabUBLoCc7fQJVCmtag/LaVAfAkUJSfuNyY='
       css.crossOrigin = ''
       document.head.appendChild(css)
     }

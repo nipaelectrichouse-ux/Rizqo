@@ -15,9 +15,17 @@ import { withUser, ROLE_RANK, isStaff } from '@/lib/auth/guard'
 import { audit } from '@/lib/audit'
 import { newId } from '@/lib/id'
 import { notifyOrderStatus } from '@/lib/push/notify'
+import { timingSafeEqual } from 'node:crypto'
 import type { OrderStatus, Role } from '@/generated/prisma/client'
 
 const STAFF_RANK = 50
+const MAX_OTP_ATTEMPTS = 5
+
+/** টাইমিং-সেফ স্ট্রিং তুলনা (OTP ব্রুট-ফোর্সে সময়-লিক বন্ধ) */
+function otpMatches(input: string, stored: string | null): boolean {
+  if (!stored || input.length !== stored.length) return false
+  try { return timingSafeEqual(Buffer.from(input), Buffer.from(stored)) } catch { return false }
+}
 
 const VALID: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ['CONFIRMED', 'CANCELLED'],
@@ -73,7 +81,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
           items: {
             include: {
               variant: { select: { id: true, stockQty: true } },
-              product: { select: { id: true, stockMode: true } },
+              product: { select: { id: true, stockMode: true, stockQty: true } },
             },
           },
         },
@@ -104,7 +112,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       // ─── DELIVERED: OTP প্রুফ + রেফারেল আনলক ───────────────────────────────
       if (to === 'DELIVERED') {
         const otp = str(body.otp, { field: 'ডেলিভারি OTP', min: 6, max: 6 })
-        if (!otp || otp !== order.deliveryOtp) {
+        // ব্রুট-ফোর্স বন্ধ — ভুল ৫ বারের পরে অ্যাডমিন ছাড়া আর মেলানো যাবে না
+        if ((order.otpAttempts ?? 0) >= MAX_OTP_ATTEMPTS) {
+          throw new AppError(429, 'OTP_LOCKED', 'ভুল OTP অনেকবার — অ্যাডমিন প্যানেলে যোগাযোগ করুন')
+        }
+        if (!otp || !otpMatches(otp, order.deliveryOtp)) {
+          await prisma.order.update({
+            where: { id },
+            data: { otpAttempts: { increment: 1 } },
+          })
+          audit({ action: 'OTP_VERIFY_FAIL', actorId: user.id, entityType: 'Order', entityId: id, meta: { attempt: (order.otpAttempts ?? 0) + 1 } })
           throw new AppError(400, 'OTP_MISMATCH', 'ভুল OTP — কাস্টমারকে জিজ্ঞেস করুন')
         }
         data.otpVerifiedAt = now
@@ -114,7 +131,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       // ─── CANCELLED/RETURNED: স্টক ফেরত + রিফান্ড ───────────────────────────
       if (to === 'CANCELLED' || to === 'RETURNED') {
         for (const item of order.items) {
-          if (item.variantId && item.product?.stockMode === 'TRACKED') {
+          const tracked = item.product?.stockMode === 'TRACKED'
+          if (item.variantId && tracked) {
             data.stockRestock = true
             await prisma.$transaction(async (tx) => {
               await tx.ledgerMovement.create({
@@ -137,7 +155,43 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
                 data: { stockQty: { increment: item.quantity }, updatedAt: now },
               })
             }, { timeout: 30_000, maxWait: 10_000 })
+          } else if (!item.variantId && tracked && (item.product.stockQty ?? 0) > 0) {
+            // ভ্যারিয়েন্ট-বিহীন TRACKED পণ্য — প্রোডাক্ট-লেভেল স্টক ফেরত
+            // (stockQty>0 = পণ্যটি স্টক-ম্যানেজড — সেল-টাইমে কমানো হয়েছিল)
+            await prisma.$transaction(async (tx) => {
+              await tx.ledgerMovement.create({
+                data: {
+                  id: newId(),
+                  type: 'RETURN',
+                  productId: item.productId,
+                  variantId: null,
+                  quantity: item.quantity,
+                  unitName: item.unitName,
+                  referenceType: 'ORDER',
+                  referenceId: order.id,
+                  note: to === 'CANCELLED' ? 'অর্ডার বাতিল — স্টক ফেরত' : 'অর্ডার রিটার্ন — স্টক ফেরত',
+                  actorId: user.id,
+                  createdAt: now,
+                },
+              })
+              await tx.product.update({
+                where: { id: item.productId },
+                data: { stockQty: { increment: item.quantity }, updatedAt: now },
+              })
+            }, { timeout: 30_000, maxWait: 10_000 })
           }
+          // 'X sold' সোশ্যাল প্রুফ বাতিলে ঠিক থাকবে — মিথ্যা সংখ্যা নয়
+          await prisma.product.updateMany({
+            where: { id: item.productId, soldCount: { gte: item.quantity } },
+            data: { soldCount: { decrement: item.quantity }, updatedAt: now },
+          })
+        }
+        // বাতিল অর্ডারে কুপন আবার চালু হবে (usageLimit নষ্ট হবে না)
+        if (order.couponCode) {
+          await prisma.coupon.updateMany({
+            where: { code: order.couponCode, usedCount: { gte: 1 } },
+            data: { usedCount: { decrement: 1 }, updatedAt: now },
+          })
         }
         if (order.paymentMethod === 'WALLET') {
           const wallet = await prisma.walletAccount.findUnique({ where: { userId: order.customerId } })
@@ -192,6 +246,28 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             await tx.user.update({
               where: { id: order.customerId },
               data: { pointsBalance: { increment: redeemed }, updatedAt: now },
+            })
+          }, { timeout: 30_000, maxWait: 10_000 })
+        }
+        // অর্জিত পয়েন্টও ফেরত — নইলে 'অর্ডার করে পয়েন্ট নিয়ে বাতিল' লুটের ফাঁক থাকত
+        const earned = Math.trunc(Number(order.pointsEarned ?? 0))
+        if (earned > 0) {
+          await prisma.$transaction(async (tx) => {
+            await tx.pointTxn.create({
+              data: {
+                id: newId(),
+                userId: order.customerId,
+                orderId: order.id,
+                type: 'ADJUST',
+                points: -earned,
+                idempotencyKey: `ptn-reverse:${order.id}`,
+                note: to === 'CANCELLED' ? 'বাতিল অর্ডারের পয়েন্ট কাটা' : 'রিটার্ন অর্ডারের পয়েন্ট কাটা',
+                createdAt: now,
+              },
+            })
+            await tx.user.updateMany({
+              where: { id: order.customerId, pointsBalance: { gte: earned } },
+              data: { pointsBalance: { decrement: earned }, updatedAt: now },
             })
           }, { timeout: 30_000, maxWait: 10_000 })
         }

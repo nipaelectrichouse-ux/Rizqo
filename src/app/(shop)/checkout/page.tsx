@@ -39,7 +39,7 @@ export default function CheckoutPage() {
   const [locId, setLocId] = useState('')
   const [zoneId, setZoneId] = useState('')
   const [locForm, setLocForm] = useState(false)
-  const [newLoc, setNewLoc] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794, accuracy: null as number | null })
+  const [newLoc, setNewLoc] = useState({ label: '', address: '', landmarkNote: '', lat: 23.7808, lng: 90.2794, receiverName: '', receiverPhone: '', accuracy: null as number | null })
   const [couponInput, setCouponInput] = useState('')
   const [couponInfo, setCouponInfo] = useState<{ code: string; discount: number; freeDelivery: boolean; message: string; valid: boolean } | null>(null)
   const [placed, setPlaced] = useState(false)
@@ -158,9 +158,19 @@ export default function CheckoutPage() {
   }
 
   const saveLocation = async (): Promise<void> => {
+    if (!newLoc.label.trim()) { toast('ঠিকানার নাম লিখুন (বাড়ি/দোকান)', 'err'); return }
+    if (newLoc.address.trim().length < 5) { toast('ঠিকানা লিখুন — ম্যাপে পিন বসালে অটো-আসে', 'err'); return }
+    if (!(newLoc.lat >= 20.5 && newLoc.lat <= 26.7 && newLoc.lng >= 88.0 && newLoc.lng <= 92.7)) {
+      toast('পিন বাংলাদেশের বাইরে — সঠিক জায়গায় পিন বসান', 'err'); return
+    }
     const row = await insertRemote('customer_locations', {
-      customerId: user?.id ?? '', label: newLoc.label || 'লোকেশন', address: newLoc.address,
+      customerId: user?.id ?? '',
+      label: newLoc.label.trim(),
+      address: newLoc.address.trim(),
       lat: newLoc.lat, lng: newLoc.lng, isDefault: locations.length === 0, isVerified: false,
+      ...(newLoc.landmarkNote.trim() ? { landmarkNote: newLoc.landmarkNote.trim().slice(0, 500) } : { landmarkNote: '' }),
+      ...(newLoc.receiverName.trim() ? { receiverName: newLoc.receiverName.trim() } : { receiverName: '' }),
+      ...(newLoc.receiverPhone.trim() ? { receiverPhone: newLoc.receiverPhone.trim() } : { receiverPhone: '' }),
       ...(typeof newLoc.accuracy === 'number' && Number.isFinite(newLoc.accuracy) ? { accuracy: newLoc.accuracy } : {}),
     })
     setLocId(String(row.id))
@@ -394,16 +404,23 @@ export default function CheckoutPage() {
                 onClick={() => {
                   // নতুন পিন বর্তমান লোকেশনের কাছে খুলুক — ঢাকা-সেন্টার নয়
                   const cur = locations.find((l) => String(l.id) === locId)
-                  if (cur && Number(cur.lat) && Number(cur.lng)) setNewLoc({ label: '', address: '', lat: Number(cur.lat), lng: Number(cur.lng), accuracy: typeof cur.accuracy === 'number' ? cur.accuracy : null })
+                  if (cur && Number(cur.lat) && Number(cur.lng)) setNewLoc({ label: '', address: '', landmarkNote: '', lat: Number(cur.lat), lng: Number(cur.lng), receiverName: '', receiverPhone: '', accuracy: typeof cur.accuracy === 'number' ? cur.accuracy : null })
                   setLocForm(true)
                 }}
               >+ নতুন লোকেশন যোগ করুন (ম্যাপে পিন বসিয়ে)</button>
             ) : (
               <div className="mt-2 space-y-1.5 rounded-lg bg-neutral-50 p-3">
-                <input className={inputCls} placeholder="লেবেল (বাড়ি/দোকান)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
+                <div className="grid grid-cols-2 gap-2">
+                  <input className={inputCls} placeholder="লেবেল (বাড়ি/দোকান)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
+                  <input className={inputCls} placeholder="ল্যান্ডমার্ক (ঐচ্ছিক)" value={newLoc.landmarkNote} onChange={(e) => setNewLoc({ ...newLoc, landmarkNote: e.target.value })} />
+                </div>
                 {/* ম্যাপ পিকার — GPS/সার্চ/ট্যাপ দিয়ে ঠিক জায়গা বাছুন */}
                 <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address, ...(typeof opts?.accuracy === 'number' ? { accuracy: opts.accuracy } : {}) }))} height={220} />
                 <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
+                <div className="grid grid-cols-2 gap-2">
+                  <input className={inputCls} placeholder="প্রাপকের নাম (ঐচ্ছিক)" value={newLoc.receiverName} onChange={(e) => setNewLoc({ ...newLoc, receiverName: e.target.value })} />
+                  <input className={inputCls} placeholder="প্রাপকের ফোন (ঐচ্ছিক)" inputMode="numeric" value={newLoc.receiverPhone} onChange={(e) => setNewLoc({ ...newLoc, receiverPhone: e.target.value })} />
+                </div>
                 <button className={`${btnCls} w-full`} onClick={() => void saveLocation()}>লোকেশন সেভ করুন</button>
                 <button className="text-xs font-semibold text-red-500 hover:underline" onClick={() => setLocForm(false)}>বাতিল</button>
               </div>

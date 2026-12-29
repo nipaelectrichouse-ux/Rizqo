@@ -159,7 +159,10 @@ function searchOr(q: string): Prisma.ProductWhereInput['OR'] {
   if (!term) return undefined
   const lower = term.toLowerCase()
   const upper = term.toUpperCase()
-  const variants = Array.from(new Set([term, lower, upper]))
+  // Title-case ভ্যারিয়েন্টও দরকার — "Walton" সার্চে bin collation-এ "walton" খুঁজলে
+  // আর "walton" সার্চে "Walton" মিস হত (শুধু lower/upper কভারেজ ছিল)
+  const titled = term.charAt(0).toUpperCase() + term.slice(1).toLowerCase()
+  const variants = Array.from(new Set([term, lower, upper, titled]))
   return variants.flatMap((v) => [
     { title: { contains: v } },
     { titleBn: { contains: v } },

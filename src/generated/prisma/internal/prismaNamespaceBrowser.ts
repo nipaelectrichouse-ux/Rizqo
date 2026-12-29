@@ -248,6 +248,7 @@ export const ProductScalarFieldEnum = {
   pairedProductIds: 'pairedProductIds',
   brand: 'brand',
   soldCount: 'soldCount',
+  stockQty: 'stockQty',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -379,8 +380,12 @@ export const OrderScalarFieldEnum = {
   riderId: 'riderId',
   notes: 'notes',
   deliveryOtp: 'deliveryOtp',
+  otpAttempts: 'otpAttempts',
   otpVerifiedAt: 'otpVerifiedAt',
   deliveredAt: 'deliveredAt',
+  shippingAddress: 'shippingAddress',
+  shippingLat: 'shippingLat',
+  shippingLng: 'shippingLng',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -941,7 +946,8 @@ export const OrderOrderByRelevanceFieldEnum = {
   idempotencyKey: 'idempotencyKey',
   riderId: 'riderId',
   notes: 'notes',
-  deliveryOtp: 'deliveryOtp'
+  deliveryOtp: 'deliveryOtp',
+  shippingAddress: 'shippingAddress'
 } as const
 
 export type OrderOrderByRelevanceFieldEnum = (typeof OrderOrderByRelevanceFieldEnum)[keyof typeof OrderOrderByRelevanceFieldEnum]

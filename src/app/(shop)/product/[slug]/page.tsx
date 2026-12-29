@@ -6,6 +6,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { cacheTag } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getProductBySlug, relatedProducts, productReviews, productQuestions } from '@/lib/catalog'
 import { getGrowth, fillTemplate } from '@/lib/growth'
@@ -23,6 +24,9 @@ import { BnTime } from '@/components/shop/BnTime'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   'use cache' // মেটাডেটা ক্যাশ — cacheComponents-এ প্রিরেন্ডার-সেফ
+  // ক্যাটালগ-ট্যাগে ট্যাগ করা — অ্যাডমিন দাম/ছবি বদলালে অ্যাপ-মেটাডেটাও ফ্রেশ হয়
+  // (আগে ট্যাগহীন ছিল — OG মেটাডেটা স্থির হয়ে যেত)
+  cacheTag('catalog-list')
   const { slug } = await params
   const p = await prisma.product.findUnique({
     where: { slug },

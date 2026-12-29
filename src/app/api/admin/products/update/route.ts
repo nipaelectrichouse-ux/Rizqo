@@ -18,6 +18,8 @@ interface Body {
   isActive?: boolean
   /** ছবি ম্যানেজমেন্ট — নতুন অ্যারে পুরোপুরি replace করে; প্রথমটা = ফিচার্ড/কভার */
   imagesJson?: unknown
+  /** ভ্যারিয়েন্ট-বিহীন পণ্যের স্টক সেট — TRACKED পণ্যের বিক্রিতে এটাই কমে */
+  stockQty?: number
 }
 
 export const PATCH = withUser(async ({ req, user }) => {
@@ -49,6 +51,10 @@ export const PATCH = withUser(async ({ req, user }) => {
       data: {
         ...(body.currentPrice !== undefined ? { currentPrice: newPrice } : {}),
         ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+        // ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক (অর্ডার হুক এটা থেকেই কমায়)
+        ...(body.stockQty !== undefined
+          ? { stockQty: Math.max(0, Math.trunc(Number(body.stockQty) || 0)) }
+          : {}),
         ...(Array.isArray(body.imagesJson)
           ? {
               imagesJson: (body.imagesJson as unknown[])

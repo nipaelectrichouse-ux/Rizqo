@@ -29,6 +29,34 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(bin)
 }
 
+/** ক্লায়েন্ট-সাইড কম্প্রেশন — বড় ছবি ক্যানভাসে 1600px-এ ছোট করে JPEG base64.
+ *  Vercel serverless-এ ৪.৫MB বডি-লিমিট — কম্প্রেশন ছাড়া ≳৩.৩MB ফোন-ছবিতে
+ *  আপলোড সাইলেন্টলি ফেল করত (ডেভে চলত, প্রোডাকশনে হত না)। সাথে ImgBB-ও দ্রুত হয়। */
+const MAX_IMG_DIM = 1600
+async function compressImage(file: File): Promise<string> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, MAX_IMG_DIM / Math.max(bitmap.width, bitmap.height))
+    const w = Math.max(1, Math.round(bitmap.width * scale))
+    const h = Math.max(1, Math.round(bitmap.height * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('canvas নেই')
+    ctx.drawImage(bitmap, 0, 0, w, h)
+    bitmap.close()
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.82)
+    const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+    if (b64.length > 100) return b64
+    throw new Error('খালি ক্যানভাস')
+  } catch {
+    // কম্প্রেশন সম্ভব নয় (ওয়েবভিউ/অসমর্থিত ফরম্যাট) — আগের raw-ফাইল আচরণ
+    const buf = await file.arrayBuffer()
+    return bytesToBase64(new Uint8Array(buf))
+  }
+}
+
 const STATUS_BN: Record<string, string> = {
   PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
   ASSIGNED: 'রাইডার নিয়োগ', PICKED_UP: 'নেওয়া হয়েছে', ON_THE_WAY: 'পথে',
@@ -92,10 +120,24 @@ interface AdminOrder {
   customer?: { name?: string; phone?: string }
   rider?: { name?: string; phone?: string } | null
   location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
+  // অর্ডারের সময়ের ঠিকানা-স্ন্যাপশট — সেভ-করা লোকেশন মুছলেও এগুলো থাকে
+  shippingAddress?: string | null
+  shippingLat?: number | null
+  shippingLng?: number | null
   items?: { productNameSnapshot?: string; quantity?: number; unitName?: string; lineTotal?: string }[]
+}
+
+/** অর্ডারের ঠিকানা/পিন — লোকেশন মুছে গেলে স্ন্যাপশট ফলব্যাক */
+function orderAddr(o: AdminOrder): { address: string | null; lat: number | null; lng: number | null } {
+  return {
+    address: o.location?.address ?? o.shippingAddress ?? null,
+    lat: (o.location?.lat ?? o.shippingLat ?? null) as number | null,
+    lng: (o.location?.lng ?? o.shippingLng ?? null) as number | null,
+  }
 }
 interface AdminProduct {
   id: string; title: string; currentPrice: string; retailPrice: string; floorPrice: string | null; ceilingPrice: string | null; isActive: boolean
+  stockQty?: number // ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক
   imagesJson?: unknown
   category?: { name?: string }
   variants: { id: string; sku: string; unitName: string; price: string; stockQty: number }[]
@@ -156,6 +198,7 @@ export default function AdminPanel() {
   const [riderPick, setRiderPick] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
   const [priceEdit, setPriceEdit] = useState<{ id: string; value: string } | null>(null)
+  const [stockEdit, setStockEdit] = useState<{ id: string; value: string } | null>(null)
   const [pushForm, setPushForm] = useState({ title: '', body: '', priority: 'NORMAL', userIds: '' })
   const [busy, setBusy] = useState(false)
   const [revealed, setRevealed] = useState<Record<string, { customerPhone: string; receiverPhone: string | null }>>({})
@@ -264,6 +307,22 @@ export default function AdminPanel() {
       setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
     }
     setPriceEdit(null)
+    setBusy(false)
+    setTimeout(() => setMsg(null), 3000)
+  }
+
+  /** ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক সেট — বিক্রিতে এটা থেকেই অটো-কমে */
+  const saveStock = async () => {
+    if (!stockEdit) return
+    setBusy(true)
+    try {
+      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: stockEdit.id, stockQty: Math.max(0, Math.trunc(Number(stockEdit.value) || 0)) } })
+      setMsg('স্টক আপডেট হয়েছে ✔ — বিক্রিতে অটো-কমবে')
+      await load()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setStockEdit(null)
     setBusy(false)
     setTimeout(() => setMsg(null), 3000)
   }
@@ -438,15 +497,13 @@ export default function AdminPanel() {
     return () => clearInterval(iv)
   }, [load])
 
-  /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload)
-   *  btoa-তে spread দিয়ে বড় ছবি (≳০.৫MB) কলস্ট্যাক ওভারফ্লো করত —
-   *  চাংক-করে কনভার্ট করা হয় (৬৪KB প্রতি চাংক) */
+  /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload) — ক্লায়েন্ট-কম্প্রেশনসহ
+   *  (আগে raw base64 যেত — বড় ছবিতে Vercel ৪.৫MB লিমিটে ফেল করত) */
   const uploadImages = async (files: FileList): Promise<void> => {
     const urls: string[] = []
     for (const file of Array.from(files).slice(0, 8)) {
       try {
-        const buf = await file.arrayBuffer()
-        const base64 = bytesToBase64(new Uint8Array(buf))
+        const base64 = await compressImage(file)
         const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
         urls.push(res.url)
       } catch (e) {
@@ -463,8 +520,7 @@ export default function AdminPanel() {
     const urls: string[] = []
     for (const file of Array.from(files).slice(0, 8)) {
       try {
-        const buf = await file.arrayBuffer()
-        const base64 = bytesToBase64(new Uint8Array(buf))
+        const base64 = await compressImage(file)
         const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
         urls.push(res.url)
       } catch (e) {
@@ -546,14 +602,14 @@ export default function AdminPanel() {
                   <p className="mt-1 text-xs text-neutral-600">
                     {o.items?.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(' · ')}
                   </p>
-                  {o.location && <p className="text-xs text-neutral-500">📍 {o.location.address} {o.location.landmarkNote ? `(${o.location.landmarkNote})` : ''} — {o.location.receiverName} {o.location.receiverPhone}</p>}
+                  {orderAddr(o).address && <p className="text-xs text-neutral-500">📍 {orderAddr(o).address} {o.location?.landmarkNote ? `(${o.location.landmarkNote})` : ''} — {o.location?.receiverName} {o.location?.receiverPhone}</p>}
                   {/* ডেলিভারি পিন ম্যাপ + নেভিগেশন — অ্যাডমিন অ্যাসাইন/মনিটরে সুবিধা */}
-                  {o.location?.lat && o.location?.lng && (
+                  {orderAddr(o).lat != null && orderAddr(o).lng != null && (
                     <div className="mt-1.5">
-                      <PinMap lat={Number(o.location.lat)} lng={Number(o.location.lng)} height={150} label={o.location.address ?? 'কাস্টমারের ঠিকানা'} />
+                      <PinMap lat={Number(orderAddr(o).lat)} lng={Number(orderAddr(o).lng)} height={150} label={orderAddr(o).address ?? 'কাস্টমারের ঠিকানা'} />
                       <div className="mt-1 flex gap-2">
-                        <a href={`geo:${o.location.lat},${o.location.lng}?q=${o.location.lat},${o.location.lng}`} className="rounded border border-teal-600 px-2 py-1 text-[11px] font-bold text-teal-700 hover:bg-teal-50">🧭 নেভিগেশন</a>
-                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${o.location.lat},${o.location.lng}`} target="_blank" rel="noreferrer" className="rounded border border-neutral-300 px-2 py-1 text-[11px] font-bold text-neutral-600 hover:bg-neutral-50">Google Maps</a>
+                        <a href={`geo:${orderAddr(o).lat},${orderAddr(o).lng}?q=${orderAddr(o).lat},${orderAddr(o).lng}`} className="rounded border border-teal-600 px-2 py-1 text-[11px] font-bold text-teal-700 hover:bg-teal-50">🧭 নেভিগেশন</a>
+                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${orderAddr(o).lat},${orderAddr(o).lng}`} target="_blank" rel="noreferrer" className="rounded border border-neutral-300 px-2 py-1 text-[11px] font-bold text-neutral-600 hover:bg-neutral-50">Google Maps</a>
                       </div>
                     </div>
                   )}
@@ -676,7 +732,15 @@ export default function AdminPanel() {
                     )}
                   </td>
                   <td className="p-3 text-xs text-neutral-500">{p.floorPrice ? `৳${p.floorPrice}` : '—'} – {p.ceilingPrice ? `৳${p.ceilingPrice}` : '—'}</td>
-                  <td className="p-3 text-xs">{p.variants.map((v) => `${v.unitName}: ${v.stockQty}`).join(', ')}</td>
+                  <td className="p-3 text-xs">
+                    {p.variants.length > 0
+                      ? p.variants.map((v) => `${v.unitName}: ${v.stockQty}`).join(', ')
+                      : stockEdit?.id === p.id ? (
+                          <div className="flex gap-1"><input className={`${input} w-20`} inputMode="numeric" value={stockEdit.value} onChange={(e) => setStockEdit({ id: p.id, value: e.target.value })} /><button className={btn} onClick={() => void saveStock()} disabled={busy}>সেভ</button></div>
+                        ) : (
+                          <button className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-50" onClick={() => setStockEdit({ id: p.id, value: String(p.stockQty ?? 0) })} title="ভ্যারিয়েন্ট নেই — প্রোডাক্ট-লেভেল স্টক">স্টক: {p.stockQty ?? 0} ▾</button>
+                        )}
+                  </td>
                   <td className="p-3">
                     <div className="flex gap-1.5">
                       <button className={btn2} onClick={() => setPriceEdit({ id: p.id, value: String(p.currentPrice) })}>দাম বদল</button>
@@ -834,7 +898,7 @@ export default function AdminPanel() {
                 {auditLogs.map((l) => (
                   <tr key={l.id} className="border-t border-neutral-100">
                     <td className="p-3 text-xs text-neutral-500">{bnTime(l.createdAt)}</td>
-                    <td className="p-3 text-xs">{l.actor?.name ?? '—'} <span className="text-neutral-400">({l.actor?.role ?? ''})</span></td>
+                    <td className="p-3 text-xs">{l.actor?.name ?? '—'} <span className="text-neutral-400">({roleBn(l.actor?.role)})</span></td>
                     <td className="p-3"><span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs">{l.action}</span></td>
                     <td className="p-3 text-xs text-neutral-500">{l.entityType ? `${l.entityType} ${(l.entityId ?? '').slice(0, 10)}` : '—'}</td>
                   </tr>
@@ -962,7 +1026,7 @@ export default function AdminPanel() {
                     setBusy(true)
                     try {
                       await apiFetch('/api/admin/users', { body: { name: newUser.name, phone: newUser.phone, password: newUser.password, role: newUser.role } })
-                      setMsg(`ইউজার তৈরি হয়েছে ✔ (${newUser.role}) — ফোন: ${newUser.phone}`)
+                      setMsg(`ইউজার তৈরি হয়েছে ✔ (${roleBn(newUser.role)}) — ফোন: ${newUser.phone}`)
                       setNewUser({ name: '', phone: '', password: '', role: 'rider' })
                       setShowNewUser(false)
                       await loadUsers(userSearch, userRole)

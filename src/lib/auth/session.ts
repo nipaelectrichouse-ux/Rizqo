@@ -69,10 +69,12 @@ export async function resolveSession(bearerHeader: string | null): Promise<Resol
   })
   if (!session || session.isRevoked || session.expiresAt.getTime() < Date.now()) return null
 
-  // থ্রটলড হার্টবিট
+  // থ্রটলড হার্টবিট + স্লাইডিং মেয়াদ — সক্রিয় ইউজারের সেশন মেয়াদ এগিয়ে যায়
+  // (আগে লেখা হতো কিন্তু expiresAt বাড়ত না — ৩০ দিন পর সক্রিয় ইউজারও ৪০১ খেত)
   if (Date.now() - session.lastActiveAt.getTime() > ACTIVE_WRITE_THROTTLE_MS) {
+    const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000)
     prisma.deviceSession
-      .update({ where: { id: session.id }, data: { lastActiveAt: new Date() } })
+      .update({ where: { id: session.id }, data: { lastActiveAt: new Date(), expiresAt } })
       .catch(() => {})
   }
   return { sessionId: session.id, userId: session.userId, deviceId: session.deviceId }

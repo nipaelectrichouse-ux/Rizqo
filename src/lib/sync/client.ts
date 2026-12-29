@@ -136,13 +136,16 @@ async function flushOutbox(): Promise<number> {
   // পুরনো ভার্সনের আটকে-থাকা অর্ডার-সারি অটো-পুনরুদ্ধার: আগের বিল্ডে
   // (ক) idempotencyKey ছিল না / ৭৯-অক্ষরের ছিল → সার্ভার এখন নেয়
   // (খ) সিঙ্ক-ইঞ্জিন ফেটা ছিল → সার্ভার এখন ঠিক
-  // dead/exhausted অর্ডার-সারি রিসেট হয়ে নিজে নিজে আবার চেষ্টা হবে —
-  // ইউজারকে 'আবার চেষ্টা করুন' বাটন চাপতে হবে না।
+  // শুধু সেই লিগ্যাসি-বাগের শিকার সারি রিসেট হবে — বিজনেস-রিজেকশন (স্টক শেষ,
+  // ওয়ালেট কম, সিকিউরিটি উত্তর ভুল) চিরকাল রিসেট→রিজেক্ট লুপে আটকাত, সেগুলো
+  // 'আবার চেষ্টা করুন' বাটন দিয়ে ইউজার নিজে চালাবে।
   const stuckOrders = all.filter(
     (e) =>
       e.table === 'orders' && e.op === 'insert' && (e.deadAt != null || e.attempts >= MAX_ATTEMPTS) &&
       // অন্য-অ্যাকাউন্টের সারি এখানে রিসেট করা হবে না (নিচে foreign ব্লক আবার dead করবে — পিং-পং ব্যয়)
-      !(typeof e.ownerUserId === 'string' && uid != null && e.ownerUserId !== uid),
+      !(typeof e.ownerUserId === 'string' && uid != null && e.ownerUserId !== uid) &&
+      // পার্মানেন্ট বিজনেস-রিজেকশন অটো-রিসেট নয় — শুধু লিগ্যাসি idempotencyKey-বাগ
+      (e.errKind !== 'rejected' || (typeof e.lastError === 'string' && e.lastError.includes('idempotencyKey'))),
   )
   if (stuckOrders.length) {
     await db.outbox.bulkPut(

@@ -15,7 +15,7 @@
  */
 import { prisma } from '@/lib/prisma'
 import { AppError } from '@/lib/api'
-import { newId, newOrderNo, isValidId } from '@/lib/id'
+import { newId, newOrderNo, newOtp, isValidId } from '@/lib/id'
 import { clampTimestamp } from '@/lib/sync/sanitizer'
 import { verifyAnswer } from '@/lib/auth/password'
 import { audit } from '@/lib/audit'
@@ -108,12 +108,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       }
     }
 
-    // লোকেশন (ঐচ্ছিক কিন্তু থাকলে নিজের হতে হবে)
+    // লোকেশন (ঐচ্ছিক কিন্তু থাকলে নিজের হতে হবে) — স্ন্যাপশটের জন্য ঠিকানাও আনি
     let locationId: string | null = null
+    let locationSnapshot: { address: string | null; lat: number | null; lng: number | null } | null = null
     if (typeof raw.locationId === 'string' && isValidId(raw.locationId)) {
-      const loc = await prisma.customerLocation.findUnique({ where: { id: raw.locationId }, select: { id: true, customerId: true } })
+      const loc = await prisma.customerLocation.findUnique({ where: { id: raw.locationId }, select: { id: true, customerId: true, address: true, lat: true, lng: true } })
       if (!loc || loc.customerId !== ctx.userId) return { ...base, message: 'লোকেশন পাওয়া যায়নি বা আপনার নয়' }
       locationId = loc.id
+      locationSnapshot = { address: loc.address, lat: loc.lat, lng: loc.lng }
     }
 
     // ─── আইটেম রেজলভ (সার্ভার-ট্রাস্টেড দাম) ────────────────────────────────
@@ -135,6 +137,11 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     let subtotal = new Prisma.Decimal(0)
     let savingsTotal = new Prisma.Decimal(0)
 
+    // প্রথমে সব আইটেম ভ্যালিডেট + productId সংগ্রহ — তারপর এক কুয়েরিতে সব প্রোডাক্ট
+    // (আগে প্রতি আইটেমে ১টি করে sequential কুয়েরি ছিল — ৫০ আইটেমে ৫০ রাউন্ড-ট্রিপ,
+    // TiDB-তে ২-৫ সেকেন্ড লাগত — অর্ডার-সিঙ্ক ধীর হওয়ার আসল কারণগুলোর একটা)
+    interface PendingItem { productId: string; variantId: string | null; qty: number }
+    const pending: PendingItem[] = []
     for (const it of raw.items as RawItem[]) {
       const qty = Math.trunc(Number(it.quantity))
       if (!Number.isFinite(qty) || qty < 1 || qty > 999) return { ...base, message: 'পরিমাণ ১-৯৯৯ হতে হবে' }
@@ -143,11 +150,17 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       const key = `${productId}:${variantId ?? '-'}`
       if (seen.has(key)) return { ...base, message: 'একই আইটেম দুইবার — পরিমাণ বাড়ান' }
       seen.add(key)
+      pending.push({ productId, variantId, qty })
+    }
+    const productIds = [...new Set(pending.map((p) => p.productId))]
+    const products = await prisma.product.findMany({
+      where: { id: { in: productIds } },
+      include: { category: { select: { deliveryGroup: true } }, variants: { where: { isActive: true } } },
+    })
+    const productMap = new Map(products.map((p) => [p.id, p]))
 
-      const product = await prisma.product.findUnique({
-        where: { id: productId },
-        include: { category: { select: { deliveryGroup: true } }, variants: { where: { isActive: true, ...(variantId ? { id: variantId } : {}) } } },
-      })
+    for (const { productId, variantId, qty } of pending) {
+      const product = productMap.get(productId)
       if (!product || !product.isActive) return { ...base, message: 'কিছু প্রোডাক্ট এখন পাওয়া যাচ্ছে না' }
       if (product.stockMode === 'DEMAND_ONLY') {
         return { ...base, message: `${product.title} — ডিমান্ড কিউতে আছে, এখনো বিক্রি হয় না` }
@@ -156,7 +169,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       // ভ্যারিয়েন্ট রেজলভ — সার্ভার-ট্রাস্টেড:
       //  - variantId দেওয়া থাকলে সেটাই
       //  - না দিলে প্রোডাক্টে ঠিক ১টি অ্যাক্টিভ ভ্যারিয়েন্ট থাকলে সেটি (স্টক-কমাও ঠিকভাবে হয়)
-      const variant = variantId ? (product.variants[0] ?? null) : (product.variants.length === 1 ? product.variants[0] : null)
+      const variants = variantId ? product.variants.filter((v) => v.id === variantId) : product.variants
+      const variant = variantId ? (variants[0] ?? null) : (product.variants.length === 1 ? product.variants[0] : null)
       if (variantId && !variant) return { ...base, message: 'ভ্যারিয়েন্ট পাওয়া যায়নি' }
       if (variant && !variant.isActive) return { ...base, message: `${product.title} — এই প্যাক বন্ধ` }
 
@@ -176,7 +190,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         retail,
         savings,
         stockMode: product.stockMode,
-        variantStock: variant?.stockQty ?? null,
+        variantStock: variant ? variant.stockQty : (product.stockMode === 'TRACKED' ? product.stockQty : null),
         deliveryGroup: product.category.deliveryGroup,
       })
     }
@@ -264,9 +278,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       'REGULAR',
     )
 
-    // ─── স্টক যাচাই (TRACKED) ──────────────────────────────────────────────
+    // ─── স্টক যাচাই (TRACKED) — ভ্যারিয়েন্ট-লেভেল সবসময়; প্রোডাক্ট-লেভেল শুধু
+    // stockQty>0 হলে (নতুন কলামের ডিফল্ট ০ — পুরনো পণ্যের অর্ডার ব্লক হওয়া আটকায়) ──
     for (const r of resolved) {
-      if (r.stockMode === 'TRACKED' && r.variantId && (r.variantStock ?? 0) < r.quantity) {
+      if (r.stockMode !== 'TRACKED') continue
+      if (r.variantId && (r.variantStock ?? 0) < r.quantity) {
+        return { ...base, message: `${r.productName} — স্টক সীমিত (বাকি ${r.variantStock ?? 0})` }
+      }
+      if (!r.variantId && (r.variantStock ?? 0) > 0 && (r.variantStock ?? 0) < r.quantity) {
         return { ...base, message: `${r.productName} — স্টক সীমিত (বাকি ${r.variantStock ?? 0})` }
       }
     }
@@ -286,7 +305,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     const now = ctx.now
     const orderId = mutation.rowId
     const orderNo = newOrderNo()
-    const deliveryOtp = String(Math.floor(100000 + Math.random() * 900000))
+    const deliveryOtp = newOtp()
     const wasOffline = now.getTime() - deviceTime.getTime() > 5000
 
     await prisma.$transaction(async (tx) => {
@@ -312,6 +331,10 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           createdOfflineAt: wasOffline ? deviceTime : null,
           notes: typeof raw.notes === 'string' ? raw.notes.slice(0, 500) : null,
           deliveryOtp,
+          // ঠিকানা-স্ন্যাপশট — সেভ-করা ঠিকানা মুছলেও পুরনো অর্ডারের ডেলিভারি তথ্য থাকবে
+          shippingAddress: locationSnapshot?.address ?? null,
+          shippingLat: locationSnapshot?.lat ?? null,
+          shippingLng: locationSnapshot?.lng ?? null,
           createdAt: now,
           updatedAt: now,
         },
@@ -377,6 +400,16 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
               throw new AppError(400, 'VALIDATION', `${r.productName} — স্টক মাঝপথে শেষ হয়ে গেছে`)
             }
           }
+        } else if (r.stockMode === 'TRACKED' && (r.variantStock ?? 0) > 0) {
+          // ভ্যারিয়েন্ট-বিহীন TRACKED পণ্য — অ্যাডমিন স্টক সেট করলেই (stockQty>0)
+          // বিক্রিতে প্রোডাক্ট-লেভেল স্টক অটো-কমবে (আগে শুধু লেজার-এন্ট্রি হতো)
+          const dec = await tx.product.updateMany({
+            where: { id: r.productId, stockQty: { gte: r.quantity } },
+            data: { stockQty: { decrement: r.quantity }, updatedAt: now },
+          })
+          if (dec.count === 0) {
+            throw new AppError(400, 'VALIDATION', `${r.productName} — স্টক মাঝপথে শেষ হয়ে গেছে`)
+          }
         }
         // সোশ্যাল প্রুফ — বিক্রি সংখ্যা বাড়ে (Daraz-স্টাইল "X sold")
         await tx.product.update({
@@ -398,11 +431,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         },
       })
 
-      if (savingsTotal.gt(0)) {
+      // সাশ্রয় = বাজার-দামের সাশ্রয় + কুপন ছাড় — order.savingsAmount-এর সাথে হুবহু মিলতে
+      // হবে, নইলে বাতিলে বিয়োগ ভুল হয় (আগে totalSaved-এ কুপন-ছাড় বাদ পড়ত)
+      const totalSavedAmount = savingsTotal.add(discountAmount)
+      if (totalSavedAmount.gt(0)) {
         await tx.savingsLog.create({
-          data: { id: newId(), userId: ctx.userId, orderId: order.id, amount: savingsTotal, createdAt: now },
+          data: { id: newId(), userId: ctx.userId, orderId: order.id, amount: totalSavedAmount, createdAt: now },
         })
-        await tx.user.update({ where: { id: ctx.userId }, data: { totalSaved: { increment: Number(savingsTotal) } } })
+        await tx.user.update({ where: { id: ctx.userId }, data: { totalSaved: { increment: Number(totalSavedAmount) } } })
       }
 
       // ─── রিজকো পয়েন্ট (Hormozi loyalty): রিডেম্পশন + অর্জন — এক ট্রানজেকশনে ───
@@ -479,15 +515,25 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
   } catch (e) {
     const code = (e as { code?: string }).code
     if (code === 'P2002') {
-      // idempotencyKey দ্বন্দ্ব — আগের অর্ডারই ফেরত (অফলাইন রিট্রাই-সেফ)
-      const key = (mutation.row as RawOrderRow | undefined)?.idempotencyKey
-      if (typeof key === 'string') {
+      // idempotencyKey দ্বন্দ্ব — আগের অর্ডারই ফেরত (অফলাইন রিট্রাই-সেফ)।
+      // ৩ ভাবে খোঁজা হয়: ক্লায়েন্ট-কী → ডিটারমিনিস্টিক-কী (ord-rowId) → অর্ডার-id,
+      // নইলে পুরনো বিল্ডের সারি দ্বিতীয়বার পুশে 'ডুপ্লিকেট অর্ডার' রিজেক্ট খেয়ে লুপে আটকাত।
+      const rawKey = (mutation.row as RawOrderRow | undefined)?.idempotencyKey
+      const candidates: string[] = []
+      if (typeof rawKey === 'string' && rawKey) candidates.push(rawKey)
+      candidates.push(`ord-${mutation.rowId}`)
+      for (const key of candidates) {
         const dup = await prisma.order.findUnique({
           where: { idempotencyKey: key },
           include: { items: { select: ITEMS_SELECT } },
         })
         if (dup) return { id: mutation.id, status: 'duplicate', serverRow: dup, message: 'অর্ডার আগেই গ্রহণ হয়েছে' }
       }
+      const dupById = await prisma.order.findUnique({
+        where: { id: mutation.rowId },
+        include: { items: { select: ITEMS_SELECT } },
+      })
+      if (dupById) return { id: mutation.id, status: 'duplicate', serverRow: dupById, message: 'অর্ডার আগেই গ্রহণ হয়েছে' }
       return { id: mutation.id, status: 'rejected', message: 'ডুপ্লিকেট অর্ডার' }
     }
     if (e instanceof AppError) return { ...base, message: e.message }

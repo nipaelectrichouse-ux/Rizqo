@@ -4,7 +4,7 @@
  * POST — নতুন প্রোডাক্ট + ভ্যারিয়েন্ট (+ PriceHistory initial)
  */
 import { prisma } from '@/lib/prisma'
-import { AppError, fail, ok, readJson, str, oneOf, isoDate } from '@/lib/api'
+import { AppError, fail, ok, readJson, str, oneOf } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
 import { newId } from '@/lib/id'
 import { revalidateCatalog } from '@/lib/revalidate-catalog'
@@ -140,5 +140,3 @@ function auditAdmin(actorId: string, action: string, entityId: string): void {
     .catch(() => {})
 }
 
-// isoDate অব্যবহৃত — import রাখা হয়েছে ভবিষ্যৎ ক্ষেত্রের জন্য
-void isoDate

@@ -14,6 +14,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { apiFetch, ApiError } from '@/lib/api-client'
+import { roleBn } from '@/lib/format'
 
 interface CronJobDef {
   id: string
@@ -128,7 +129,7 @@ export default function CronPanel() {
       <header className="mb-3 flex items-center justify-between">
         <div>
           <h1 className="text-lg font-bold text-teal-700">রিজকো ক্রন প্যানেল</h1>
-          <p className="text-xs text-neutral-500">{user?.name} · {user?.role} · সার্ভার টাইম {status ? bnTime(status.serverTime) : '…'}</p>
+          <p className="text-xs text-neutral-500">{user?.name} · {roleBn(user?.role)} · সার্ভার টাইম {status ? bnTime(status.serverTime) : '…'}</p>
         </div>
         <div className="flex items-center gap-2">
           <button className={btn2} onClick={() => void load()}>রিফ্রেশ</button>
