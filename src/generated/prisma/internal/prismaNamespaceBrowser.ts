@@ -200,6 +200,7 @@ export const ZoneScalarFieldEnum = {
   district: 'district',
   lat: 'lat',
   lng: 'lng',
+  radiusKm: 'radiusKm',
   deliveryCharge: 'deliveryCharge',
   minOrder: 'minOrder',
   freeDeliveryThreshold: 'freeDeliveryThreshold',

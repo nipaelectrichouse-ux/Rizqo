@@ -20,6 +20,7 @@ import { clampTimestamp } from '@/lib/sync/sanitizer'
 import { verifyAnswer } from '@/lib/auth/password'
 import { audit } from '@/lib/audit'
 import { getGrowth } from '@/lib/growth'
+import { matchZone } from '@/lib/geo'
 import type { SyncMutation, SyncMutationResult, PushContext } from '@/lib/sync/types'
 import { Prisma } from '@/generated/prisma/client'
 
@@ -74,9 +75,9 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > 50) {
       return { ...base, message: 'অর্ডারে ১-৫০টি আইটেম হতে হবে' }
     }
-    // বাকি খাতা (DUE) বাদ — পেমেন্ট শুধু COD/WALLET
-    const paymentMethod = raw.paymentMethod === 'COD' || raw.paymentMethod === 'WALLET' ? raw.paymentMethod : null
-    if (!paymentMethod) return { ...base, message: 'পেমেন্ট মেথড COD/WALLET হতে হবে' }
+    // বাকি খাতা (DUE) ও ওয়ালেট-পেমেন্ট বাদ — পেমেন্ট শুধু COD
+    const paymentMethod = raw.paymentMethod === 'COD' ? 'COD' : null
+    if (!paymentMethod) return { ...base, message: 'পেমেন্ট মেথড COD (ক্যাশ অন ডেলিভারি) হতে হবে' }
 
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: ctx.userId },
@@ -195,20 +196,40 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       })
     }
 
-    // ─── জোন + ডেলিভারি চার্জ ──────────────────────────────────────────────
-    const zoneId = typeof raw.zoneId === 'string' && isValidId(raw.zoneId) ? raw.zoneId : user.zoneId
-    let zone: { id: string; deliveryCharge: Prisma.Decimal; minOrder: Prisma.Decimal; freeDeliveryThreshold: Prisma.Decimal } | null = null
-    if (zoneId) zone = await prisma.zone.findFirst({ where: { id: zoneId, isActive: true } })
-    // জোন ছাড়া অর্ডার = ফ্রি ডেলিভারি + minOrder-বাইপাসের ফাঁক ছিল (ডেলিভারি ৳০ হয়ে যেত);
-    // এখন স্পষ্ট রিজেকশন — ক্যাটালগ সিঙ্ক হলে জোন-লিস্ট এসে যাবে, তারপর অর্ডার হবে
-    if (!zone) return { ...base, message: 'ডেলিভারি এলাকা নির্ধারণ হয়নি — ঠিকানার জোন নির্বাচন করুন (নেট এলে জোন-লিস্ট সিঙ্ক হবে)' }
-    if (subtotal.lt(zone.minOrder)) {
-      return { ...base, message: `এই জোনে সর্বনিম্ন অর্ডার ৳${zone.minOrder}` }
+    // ─── জোন + ডেলিভারি চার্জ (অটো-ম্যাচিং সহ) ────────────────────────────────────
+    // গ্রোথ-কনফিগ এখানেই আনি — জোনের-বাইরের কাস্টম চার্জ + পয়েন্ট-কনফিগ দুটোতেই লাগে
+    const growthCfg = await getGrowth()
+    const activeZones = await prisma.zone.findMany({ where: { isActive: true } })
+    // প্রায়োরিটি: (১) চেকআউট থেকে বাছা জোন → (২) ঠিকানা-পিনের অটো-ম্যাচ → (৩) ইউজারের অ্যাসাইন জোন
+    const rawZoneId = typeof raw.zoneId === 'string' && isValidId(raw.zoneId) ? raw.zoneId : null
+    let zone: (typeof activeZones)[number] | null = rawZoneId ? (activeZones.find((z) => z.id === rawZoneId) ?? null) : null
+    if (!zone && locationSnapshot?.lat != null && locationSnapshot?.lng != null) {
+      // ঠিকানার পিন কোনো জোনের ব্যাসার্ধে পড়লে সেই জোনের চার্জ অটো লাগবে —
+      // কাস্টমার জোন না বুঝলেও ভুল চার্জ হবে না (একই নিয়ম চেকআউট প্রিভিউতেও)
+      const m = matchZone(locationSnapshot.lat, locationSnapshot.lng, activeZones)
+      if (m) zone = m.zone
     }
-    const deliveryChargeBase =
-      zone && zone.freeDeliveryThreshold.gt(0) && subtotal.gte(zone.freeDeliveryThreshold)
-        ? new Prisma.Decimal(0)
-        : (zone?.deliveryCharge ?? new Prisma.Decimal(0))
+    if (!zone && !rawZoneId && user.zoneId) {
+      zone = activeZones.find((z) => z.id === user.zoneId) ?? null
+    }
+    let deliveryChargeBase: Prisma.Decimal
+    if (zone) {
+      if (subtotal.lt(zone.minOrder)) {
+        return { ...base, message: `এই জোনে সর্বনিম্ন অর্ডার ৳${zone.minOrder}` }
+      }
+      deliveryChargeBase =
+        zone.freeDeliveryThreshold.gt(0) && subtotal.gte(zone.freeDeliveryThreshold)
+          ? new Prisma.Decimal(0)
+          : zone.deliveryCharge
+    } else {
+      // সব জোনের বাইরে — অর্ডার আর রিজেক্ট হয় না; অ্যাডমিন-সেট কাস্টম চার্জ লাগে
+      // (ERP হরমোজি-ট্যাব → ডেলিভারি সেকশনে বদলানো যায়)
+      const oc = growthCfg.delivery
+      if (oc.outsideMinOrder > 0 && subtotal.lt(oc.outsideMinOrder)) {
+        return { ...base, message: `জোনের বাইরের ডেলিভারিতে সর্বনিম্ন অর্ডার ৳${oc.outsideMinOrder}` }
+      }
+      deliveryChargeBase = new Prisma.Decimal(oc.outsideCharge)
+    }
 
     // ─── কুপন যাচাই + ছাড় হিসাব (সার্ভার-ট্রাস্টেড) ────────────────────────────────
     let couponCode: string | null = null
@@ -250,27 +271,26 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       couponUsageLimit = coupon.usageLimit
     }
 
-    // ─── রিজকো পয়েন্ট রিডেম্পশন (Hormozi loyalty — সার্ভার-ট্রাস্টেড) ────────────
-    // ক্লায়েন্ট শুধু ইচ্ছামতো পয়েন্ট পাঠায়; ব্যালেন্স/মিনিমাম/ক্যাপ/কনভার্সন সব
-    // সার্ভার মিলিয়ে নেয় — ক্যাপ ছাড়ালে ক্যাপে রেখে বাকি পয়েন্ট ব্যালেন্সে থাকে।
-    const growthCfg = await getGrowth()
+    // ─── রিজকো টোকেন রিডেম্পশন (Hormozi loyalty — সার্ভার-ট্রাস্টেড) ────────────
+    // ক্লায়েন্ট শুধু ইচ্ছামতো টোকেন পাঠায়; ব্যালেন্স/মিনিমাম/ক্যাপ/কনভার্সন সব
+    // সার্ভার মিলিয়ে নেয় — ক্যাপ ছাড়ালে ক্যাপে রেখে বাকি টোকেন ব্যালেন্সে থাকে।
     let pointsRedeemed = 0
     let pointsDiscount = new Prisma.Decimal(0)
     if (growthCfg.points.enabled) {
       const rp = Math.trunc(Number(raw.redeemPoints ?? 0))
       if (Number.isFinite(rp) && rp > 0) {
         if (rp > user.pointsBalance) {
-          return { ...base, message: `পয়েন্ট ব্যালেন্স যথেষ্ট নয় — আছে ${user.pointsBalance} পয়েন্ট` }
+          return { ...base, message: `টোকেন ব্যালেন্স যথেষ্ট নয় — আছে ${user.pointsBalance} টোকেন` }
         }
         if (rp < growthCfg.points.minRedeemPoints) {
-          return { ...base, message: `ন্যূনতম ${growthCfg.points.minRedeemPoints} পয়েন্ট থেকে বদলানো যায়` }
+          return { ...base, message: `ন্যূনতম ${growthCfg.points.minRedeemPoints} টোকেন থেকে বদলানো যায়` }
         }
         const rate = Math.max(1, growthCfg.points.pointsPerTaka)
         let takaVal = Math.floor(rp / rate) // X পয়েন্ট = ১ টাকা
         const cap = Math.floor((Number(subtotal) * growthCfg.points.maxRedeemPct) / 100)
         if (takaVal > cap) takaVal = Math.max(0, cap)
         if (takaVal <= 0) {
-          return { ...base, message: `পয়েন্ট-ছাড় সাবটোটালের সর্বোচ্চ ${growthCfg.points.maxRedeemPct}% — এই অর্ডারে আর বদলানো যাবে না` }
+          return { ...base, message: `টোকেন-ছাড় সাবটোটালের সর্বোচ্চ ${growthCfg.points.maxRedeemPct}% — এই অর্ডারে আর বদলানো যাবে না` }
         }
         pointsRedeemed = takaVal * rate // ক্যাপ/রাউন্ডিং সমন্বয় — বাকি পয়েন্ট থাকে
         pointsDiscount = new Prisma.Decimal(takaVal)
@@ -297,15 +317,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       }
     }
 
-    // ─── পেমেন্ট যাচাই ─────────────────────────────────────────────────────
-    let wallet: { id: string; balance: Prisma.Decimal } | null = null
-    if (paymentMethod === 'WALLET') {
-      wallet = await prisma.walletAccount.findUnique({ where: { userId: ctx.userId } })
-      if (!wallet || wallet.balance.lt(total)) {
-        return { ...base, message: `ওয়ালেট ব্যালেন্স যথেষ্ট নয় (দরকার ৳${total}, আছে ৳${wallet?.balance ?? 0})` }
-      }
-    }
-    // (বাকি খাতা সিস্টেম বাদ — ক্রেডিট-ভিত্তিক DUE পেমেন্ট আর গ্রহণ করা হয় না)
+    // ─── পেমেন্ট যাচাই — শুধু COD (ওয়ালেট-পেমেন্ট সিস্টেম বাদ) ───────────────────
+    // (পুরনো WALLET-অর্ডারের রিফান্ড লজিক status-route-এ রয়ে গেছে — লেগাসি সাপোর্ট)
 
     // ─── এক ট্রানজেকশনে সব লেখা ────────────────────────────────────────────
     const deviceTime = clampTimestamp(new Date(mutation.updatedAt), { now: ctx.now, futureSkewMs: ctx.futureSkewMs })
@@ -458,7 +471,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           data: {
             id: newId(), userId: ctx.userId, orderId: order.id, type: 'REDEEM',
             points: -pointsRedeemed, idempotencyKey: `ptn-redeem:${order.id}`,
-            note: `অর্ডার ${orderNo} — পয়েন্ট টাকায় বদলানো`, createdAt: now,
+            note: `অর্ডার ${orderNo} — টোকেন টাকায় বদলানো`, createdAt: now,
           },
         })
         // কনডিশনাল ডিক্রিমেন্ট — ব্যালেন্স নেমে গেলে ট্রানজেকশন রোলব্যাক
@@ -466,7 +479,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           where: { id: ctx.userId, pointsBalance: { gte: pointsRedeemed } },
           data: { pointsBalance: { decrement: pointsRedeemed }, updatedAt: now },
         })
-        if (dec.count === 0) throw new AppError(400, 'VALIDATION', 'পয়েন্ট ব্যালেন্স ইতিমধ্যে বদলে গেছে — আবার চেষ্টা করুন')
+        if (dec.count === 0) throw new AppError(400, 'VALIDATION', 'টোকেন ব্যালেন্স ইতিমধ্যে বদলে গেছে — আবার চেষ্টা করুন')
       }
       let pointsEarned = 0
       if (growthCfg.points.enabled) {
@@ -477,36 +490,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           data: {
             id: newId(), userId: ctx.userId, orderId: order.id, type: 'EARN',
             points: pointsEarned, idempotencyKey: `ptn-earn:${order.id}`,
-            note: `অর্ডার ${orderNo} — পয়েন্ট অর্জিত`, createdAt: now,
+            note: `অর্ডার ${orderNo} — টোকেন অর্জিত`, createdAt: now,
           },
         })
         await tx.user.update({ where: { id: ctx.userId }, data: { pointsBalance: { increment: pointsEarned }, updatedAt: now } })
         await tx.order.update({ where: { id: order.id }, data: { pointsEarned } })
       }
 
-      if (paymentMethod === 'WALLET' && wallet) {
-        // কনডিশনাল ডিক্রিমেন্ট — রেসে ব্যালেন্স ঋণাত্মক হতে পারে না
-        const wdec = await tx.walletAccount.updateMany({
-          where: { id: wallet.id, balance: { gte: total } },
-          data: { balance: { decrement: Number(total) }, updatedAt: now },
-        })
-        if (wdec.count === 0) throw new AppError(400, 'VALIDATION', 'ওয়ালেট ব্যালেন্স মাঝপথে বদলে গেছে — আবার চেষ্টা করুন')
-        await tx.walletTxn.create({
-          data: {
-            id: newId(),
-            accountId: wallet.id,
-            type: 'ORDER_PAYMENT',
-            status: 'AVAILABLE',
-            amount: total,
-            orderId: order.id,
-            idempotencyKey: `orderpay:${order.id}`,
-            note: `অর্ডার ${orderNo} পেমেন্ট`,
-            createdAt: now,
-            updatedAt: now,
-          },
-        })
-      }
-
+      // (ওয়ালেট-পেমেন্ট ডেবিট বাদ — নতুন অর্ডার সব COD; পুরনো WALLET-অর্ডারের রিফান্ড status-route-এ)
       // (বাকি খাতা সিস্টেম বাদ — DueLedger আর তৈরি হয় না)
 
       // কুপন ব্যবহার-গণনা — FREE_DELIVERY-তে ছাড় ০ হলেও usedCount বাড়বে

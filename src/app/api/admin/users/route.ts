@@ -174,7 +174,7 @@ export const POST = withUser(async (ctx) => {
           updatedAt: now,
         },
       })
-      await tx.walletAccount.create({ data: { userId: created.id, balance: 0, totalEarned: 0, updatedAt: now } })
+      // (ওয়ালেট আর তৈরি হয় না — সিস্টেম টোকেন-ভিত্তিক)
       return created
     })
 
@@ -213,7 +213,7 @@ export const PATCH = withUser(async (ctx) => {
       return ok({ user })
     }
 
-    // রিজকো পয়েন্ট ম্যানুয়াল সমন্বয় (+/-) — গিফট/কম্পেনসেশন; লেজারে ADJUST লেখা হয়
+    // রিজকো টোকেন ম্যানুয়াল সমন্বয় (+/-) — গিফট/কম্পেনসেশন; লেজারে ADJUST লেখা হয়
     if (action === 'adjustPoints') {
       const points = Math.trunc(Number(body.points))
       if (!Number.isFinite(points) || points === 0) throw new AppError(400, 'VALIDATION', 'points সঠিক পূর্ণসংখ্যা দিন (+ জমাতে / − কাটতে)')
@@ -221,7 +221,7 @@ export const PATCH = withUser(async (ctx) => {
       const cur = await prisma.user.findUnique({ where: { id }, select: { pointsBalance: true } })
       if (!cur) throw new AppError(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি')
       const next = cur.pointsBalance + points
-      if (next < 0) throw new AppError(400, 'VALIDATION', `ব্যালেন্স ঋণাত্মক হবে — আছে ${cur.pointsBalance} পয়েন্ট`)
+      if (next < 0) throw new AppError(400, 'VALIDATION', `ব্যালেন্স ঋণাত্মক হবে — আছে ${cur.pointsBalance} টোকেন`)
       const [user] = await prisma.$transaction([
         prisma.user.update({ where: { id }, data: { pointsBalance: next, updatedAt: new Date() } }),
         prisma.pointTxn.create({
@@ -331,8 +331,8 @@ export const PATCH = withUser(async (ctx) => {
         throw new AppError(
           409,
           'HAS_RECORDS',
-          `এই ইউজারের হিসাব আছে (অর্ডার ${orderCount + riderOrderCount}, বাকি ${dueCount}, ওয়ালেট ${txnCount}, রেফারেল ${referralCount}) — ডিলিট নয়, ব্লক করুন`,
-          { counts: { orderCount, riderOrderCount, dueCount, txnCount, referralCount } },
+          `এই ইউজারের হিসাব আছে (অর্ডার ${orderCount + riderOrderCount}, টোকেন-লেনদেন ${txnCount}, রেফারেল ${referralCount}) — ডিলিট নয়, ব্লক করুন`,
+          { counts: { orderCount, riderOrderCount, txnCount, referralCount } },
         )
       }
 

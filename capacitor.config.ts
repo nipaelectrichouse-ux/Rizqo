@@ -9,7 +9,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
  *
  * RIZQO_SERVER_URL env দিয়ে সার্ভার বদলান (ডিফল্ট: প্রোডাকশন URL)।
  */
-const serverUrl = process.env.RIZQO_SERVER_URL ?? 'https://rizqo.vercel.app'
+const serverUrl = process.env.RIZQO_SERVER_URL ?? 'https://rizqo-five.vercel.app'
 
 const config: CapacitorConfig = {
   appId: 'com.rizqo.bd',

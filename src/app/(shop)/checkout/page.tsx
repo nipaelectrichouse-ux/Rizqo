@@ -5,7 +5,7 @@
  * লোকেশন/জোন/পেমেন্ট/কুপন/প্রথম-অর্ডার ভেরিফিকেশন — সব সার্ভার-ট্রাস্টেড।
  * অর্ডার আউটবক্সে যায় (অফলাইনে দেওয়া হলেও নেট এলেই সিঙ্ক হয়)।
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
@@ -18,6 +18,7 @@ import { enqueueIntent } from '@/lib/sync/intent'
 import { apiFetch, ApiError } from '@/lib/api-client'
 import { newId } from '@/lib/id'
 import { taka } from '@/lib/format'
+import { matchZone } from '@/lib/geo'
 import { toast } from '@/components/shop/Toast'
 import { MapPicker } from '@/components/shop/MapPicker'
 import { useLiveSync } from '@/lib/realtime'
@@ -28,14 +29,14 @@ const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-whit
 
 export default function CheckoutPage() {
   const router = useRouter()
-  const { status, user, wallet, refresh } = useAuthStore()
+  const { status, user, refresh } = useAuthStore()
   const sync = useSyncStore()
   const cart = useCartStore()
 
   const [products, setProducts] = useState<SyncRow[]>([])
   const [zones, setZones] = useState<SyncRow[]>([])
   const [locations, setLocations] = useState<SyncRow[]>([])
-  const [payMethod, setPayMethod] = useState<'COD' | 'WALLET'>('COD')
+  const [payMethod, setPayMethod] = useState<'COD'>('COD')
   const [locId, setLocId] = useState('')
   const [zoneId, setZoneId] = useState('')
   const [locForm, setLocForm] = useState(false)
@@ -52,6 +53,7 @@ export default function CheckoutPage() {
   // Hormozi গ্রোথ কনফিগ — পাবলিক /api/growth (ক্যাশড) থেকে
   const [referralCfg, setReferralCfg] = useState<GrowthConfig['referral'] | null>(null)
   const [pointsCfg, setPointsCfg] = useState<GrowthConfig['points'] | null>(null)
+  const [deliveryCfg, setDeliveryCfg] = useState<GrowthConfig['delivery'] | null>(null)
   // পয়েন্ট বদলানো (Hormozi loyalty) — X পয়েন্ট = ১ টাকা
   const [redeemInput, setRedeemInput] = useState('')
 
@@ -63,11 +65,13 @@ export default function CheckoutPage() {
     try {
       const db = getDb()
       const [z, l, p] = await Promise.all([db.zones.toArray(), db.customer_locations.toArray(), db.products.toArray()])
-      setZones(z)
+      // নিষ্ক্রিয় জোন বাদ — বন্ধ জোনের চার্জ প্রিভিউ/অটো-ম্যাচে ঢুকলে সার্ভারের হিসাবের সাথে অমিল হয়
+      const activeZ = z.filter((x) => x.isActive !== false)
+      setZones(activeZ)
       setLocations(l)
       setProducts(p)
       const lrows = l as SyncRow[]
-      const zrows = z as SyncRow[]
+      const zrows = activeZ as SyncRow[]
       // ডিফল্ট — isDefault লোকেশন, না থাকলে প্রথম
       const def = lrows.find((x) => x.isDefault === true) ?? lrows[0]
       setLocId((prev) => prev || String(def?.id ?? ''))
@@ -81,10 +85,36 @@ export default function CheckoutPage() {
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop(); void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: GrowthConfig }) => { if (j.ok && j.growth) { setReferralCfg(j.growth.referral); setPointsCfg(j.growth.points) } }).catch(() => undefined) }, 0)
+    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop(); void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: GrowthConfig }) => { if (j.ok && j.growth) { setReferralCfg(j.growth.referral); setPointsCfg(j.growth.points); setDeliveryCfg(j.growth.delivery) } }).catch(() => undefined) }, 0)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // ম্যানুয়াল জোন-ওভাররাইড মনে রাখা — ইউজার নিজে জোন বাছলে অটো-ম্যাচ আর তার ওপর লিখবে না
+  const zoneTouchedRef = useRef(false)
+
+  // জোন অটো-ম্যাচ — নির্বাচিত ঠিকানার পিন কোনো জোনের ব্যাসার্ধে পড়লে সেই জোনের
+  // চার্জ অটো বসে (অ্যাডমিন জোন+ব্যাসার্ধ সেট করলেই); কোনো জোনে না পড়লে
+  // 'জোনের বাইরে' — অ্যাডমিন-সেট কাস্টম চার্জ (deliveryCfg.outsideCharge) লাগবে
+  useEffect(() => {
+    if (zoneTouchedRef.current) return
+    const t = setTimeout(() => {
+      const loc = locations.find((l) => String(l.id) === locId)
+      const lat = Number(loc?.lat)
+      const lng = Number(loc?.lng)
+      if (!loc || !Number.isFinite(lat) || !Number.isFinite(lng) || zones.length === 0) return
+      const m = matchZone(lat, lng, zones as unknown as { lat?: number | null; lng?: number | null; radiusKm?: number | null }[])
+      if (!m) {
+        // পিন কোনো জোনে না পড়লে সেশন-ইউজারের অ্যাসাইন জোন থাকলে সেটাই রাখি —
+        // সার্ভারও একই প্রায়োরিটি মানে (auto-match → user.zoneId), তাই প্রিভিউ=চার্জ মিলবে
+        setZoneId((prev) => (prev && zones.some((z) => String(z.id) === prev) ? prev : ''))
+        return
+      }
+      const mz = String((m.zone as { id: unknown }).id)
+      setZoneId((prev) => (prev === mz ? prev : mz))
+    }, 0)
+    return () => clearTimeout(t)
+  }, [locId, locations, zones])
 
   useEffect(() => {
     if (status !== 'authenticated') return
@@ -92,10 +122,10 @@ export default function CheckoutPage() {
     return () => clearTimeout(t)
   }, [status, refresh])
 
-  // লাইভ — জোন/লোকেশন/ওয়ালেট বদলালে প্রিভিউ অটো-আপডেট (রিফ্রেশ ছাড়াই)
+  // লাইভ — জোন/লোকেশন বদলালে প্রিভিউ অটো-আপডেট (রিফ্রেশ ছাড়াই)
   useLiveSync((tables) => {
     void reload()
-    if (tables.includes('wallet_txns') || tables.includes('orders')) void refresh()
+    if (tables.includes('orders')) void refresh()
   }, 4000, [reload, refresh])
 
   // প্রথম-অর্ডার ভেরিফিকেশনের প্রশ্ন — একবার ফেল হলেও অনলাইন এলে/বাটনে আবার চেষ্টা হয়
@@ -122,11 +152,13 @@ export default function CheckoutPage() {
 
   const { subtotal, savings, count } = cartTotals(cart.items)
 
-  // জোন চার্জ প্রিভিউ — চূড়ান্ত হিসাব সার্ভার করবে
+  // জোন চার্জ প্রিভিউ — চূড়ান্ত হিসাব সার্ভার করবে (একই নিয়ম: জোনে পড়লে জোনের চার্জ,
+  // সব জোনের বাইরে হলে অ্যাডমিন-সেট কাস্টম চার্জ)
   const selZone = zones.find((z) => String(z.id) === zoneId)
+  const outsideZone = !selZone
   const deliveryPreview = selZone
     ? (Number(selZone.freeDeliveryThreshold) > 0 && subtotal >= Number(selZone.freeDeliveryThreshold) ? 0 : Number(selZone.deliveryCharge))
-    : 0
+    : (deliveryCfg?.outsideCharge ?? 0)
   const couponDiscount = couponInfo?.valid ? (couponInfo.freeDelivery ? 0 : Math.min(couponInfo.discount, subtotal)) : 0
 
   // পয়েন্ট → টাকা প্রিভিউ (চূড়ান্ত হিসাব সার্ভার করবে — একই নিয়ম ক্লায়েন্টেও)
@@ -140,15 +172,16 @@ export default function CheckoutPage() {
   if (pointsCfg?.enabled && redeemPoints > 0) {
     redeemTakaPreview = Math.floor(redeemPoints / redeemRate)
     const cap = Math.floor((subtotal * redeemCapPct) / 100)
-    if (redeemPoints > pointsBalance) { redeemHint = `আছে ${pointsBalance.toLocaleString('bn-BD')} পয়েন্ট — তার বেশি দেওয়া যাবে না`; redeemTakaPreview = 0 }
-    else if (redeemPoints < minRedeem) { redeemHint = `ন্যূনতম ${minRedeem.toLocaleString('bn-BD')} পয়েন্ট বদলানো যায়`; redeemTakaPreview = 0 }
+    if (redeemPoints > pointsBalance) { redeemHint = `আছে ${pointsBalance.toLocaleString('bn-BD')} টোকেন — তার বেশি দেওয়া যাবে না`; redeemTakaPreview = 0 }
+    else if (redeemPoints < minRedeem) { redeemHint = `ন্যূনতম ${minRedeem.toLocaleString('bn-BD')} টোকেন বদলানো যায়`; redeemTakaPreview = 0 }
     else if (redeemTakaPreview > cap) { redeemTakaPreview = Math.max(0, cap); redeemHint = `সর্বোচ্চ ${redeemCapPct}% ছাড় — ${redeemTakaPreview.toLocaleString('bn-BD')} টাকায় সীমিত হবে` }
-    else redeemHint = `${redeemPoints.toLocaleString('bn-BD')} পয়েন্ট = ${redeemTakaPreview.toLocaleString('bn-BD')} টাকা ছাড়`
+    else redeemHint = `${redeemPoints.toLocaleString('bn-BD')} টোকেন = ${redeemTakaPreview.toLocaleString('bn-BD')} টাকা ছাড়`
   }
   const pointsDiscount = redeemTakaPreview
 
   const deliveryFinal = couponInfo?.valid && couponInfo.freeDelivery ? 0 : deliveryPreview
   const grandTotal = Math.max(subtotal + deliveryFinal - couponDiscount - pointsDiscount, 0)
+  const outsideLabel = deliveryCfg?.outsideLabel ?? 'জোনের বাইরে'
 
   const applyCoupon = async (): Promise<void> => {
     if (!couponInput.trim()) return
@@ -328,7 +361,7 @@ export default function CheckoutPage() {
         {/* Hormozi-লুপ: সাকসেস মোমেন্ট = রেফারেল শেয়ারের সেরা সময় — ERP থেকে টগল+টেক্সট */}
         {referralCfg?.enabled !== false && user?.referralCode && (
           <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
-            <p className="text-xs font-bold text-amber-800">{referralCfg?.successNote ?? '🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ওয়ালেটেই ৳৫০ করে ঢুকবে'}</p>
+            <p className="text-xs font-bold text-amber-800">{referralCfg?.successNote ?? '🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ব্যালেন্সেই টোকেন বোনাস ঢুকবে'}</p>
             <button
               className="mt-2 w-full rounded-lg bg-amber-500 py-2 text-xs font-bold text-white hover:bg-amber-600"
               onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/login?ref=${user.referralCode}`); toast('রেফারেল লিংক কপি হয়েছে!') }}
@@ -340,8 +373,8 @@ export default function CheckoutPage() {
         {/* Hormozi loyalty — অর্ডারে পয়েন্ট অর্জিত (ERP থেকে লেবেল+রেট কাস্টমাইজেবল) */}
         {earnedPoints > 0 && (
           <div className="mt-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-left">
-            <p className="text-xs font-bold text-teal-800">{(pointsCfg?.earnedNote ?? '🎁 এই অর্ডারে আপনি {points} রিজকো পয়েন্ট পেয়েছেন — পরের অর্ডারে টাকায় বদলান!').split('{points}').join(earnedPoints.toLocaleString('bn-BD'))}</p>
-            <Link href="/account" className="mt-1 inline-block text-[11px] font-semibold text-teal-700 underline">পয়েন্ট ব্যালেন্স দেখুন →</Link>
+            <p className="text-xs font-bold text-teal-800">{(pointsCfg?.earnedNote ?? '🎁 এই অর্ডারে আপনি {points} রিজকো টোকেন পেয়েছেন — পরের অর্ডারে টাকায় বদলান!').split('{points}').join(earnedPoints.toLocaleString('bn-BD'))}</p>
+            <Link href="/account" className="mt-1 inline-block text-[11px] font-semibold text-teal-700 underline">টোকেন ব্যালেন্স দেখুন →</Link>
           </div>
         )}
         <div className="mt-4 flex gap-2">
@@ -433,27 +466,33 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            <label className="mb-1 mt-3 block text-xs font-semibold text-neutral-600">জোন (ডেলিভারি চার্জ)</label>
-            <select className={inputCls} value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
+            <label className="mb-1 mt-3 block text-xs font-semibold text-neutral-600">জোন (ডেলিভারি চার্জ) — ঠিকানা অনুযায়ী অটো-বাছাই</label>
+            <select
+              className={inputCls}
+              value={zoneId}
+              onChange={(e) => { zoneTouchedRef.current = true; setZoneId(e.target.value) }}
+            >
               {zones.map((z) => <option key={String(z.id)} value={String(z.id)}>{String(z.name)} — চার্জ {taka(z.deliveryCharge)}{Number(z.freeDeliveryThreshold) > 0 ? ` · ${taka(z.freeDeliveryThreshold)}+ এ ফ্রি` : ''}</option>)}
+              {!outsideZone ? null : <option value="">{outsideLabel} — চার্জ {taka(deliveryCfg?.outsideCharge ?? 0)}</option>}
             </select>
+            <p className="mt-1 text-[11px] text-neutral-400">
+              {outsideZone
+                ? `📍 আপনার ঠিকানা কোনো ডেলিভারি-জোনে পড়েনি — ${outsideLabel} চার্জ ${taka(deliveryCfg?.outsideCharge ?? 0)} লাগবে।`
+                : `✅ ঠিকানা অনুযায়ী জোন স্বয়ংক্রিয়ভাবে নির্বাচিত: ${String(selZone?.name ?? '')} — চার্জ অটো যোগ হবে।`}
+            </p>
           </section>
 
-          {/* পেমেন্ট — বাকি খাতা সিস্টেম বাদ */}
+          {/* পেমেন্ট — বাকি খাতা ও ওয়ালেট-পেমেন্ট বাদ; শুধু ক্যাশ অন ডেলিভারি */}
           <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <h2 className="mb-2 text-sm font-bold">পেমেন্ট মেথড</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {([['COD', 'ক্যাশ ডেলিভারি', 'পণ্য হাতে পেয়ে টাকা'], ['WALLET', `ওয়ালেট (${taka(wallet?.balance)})`, 'রিজকো ওয়ালেট ব্যালেন্স']] as const).map(([m, lbl, sub]) => (
-                <button
-                  key={m}
-                  onClick={() => setPayMethod(m)}
-                  className={`rounded-lg border-2 p-2.5 text-left transition ${payMethod === m ? 'border-teal-600 bg-teal-50' : 'border-neutral-200 hover:border-teal-300'}`}
-                >
-                  <p className={`text-xs font-bold ${payMethod === m ? 'text-teal-700' : 'text-neutral-700'}`}>{lbl}</p>
-                  <p className="mt-0.5 text-[10px] text-neutral-400">{sub}</p>
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setPayMethod('COD')}
+              className="w-full rounded-lg border-2 border-teal-600 bg-teal-50 p-3 text-left transition"
+            >
+              <p className="text-sm font-bold text-teal-700">💵 ক্যাশ অন ডেলিভারি</p>
+              <p className="mt-0.5 text-xs text-neutral-500">পণ্য হাতে পেয়ে OTP যাচাই করে টাকা দিন</p>
+            </button>
             <p className="mt-2 text-xs text-neutral-400">✔ ১০০% নিরাপদ — পণ্য হাতে পেয়ে OTP যাচাই করে টাকা দিন।</p>
           </section>
 
@@ -481,9 +520,9 @@ export default function CheckoutPage() {
           <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
-            <div className="flex justify-between"><span className="text-neutral-500">ডেলিভারি চার্জ{selZone ? ` (${String(selZone.name)})` : ''}</span><b>{deliveryFinal === 0 && selZone ? 'ফ্রি 🎉' : taka(deliveryFinal)}</b></div>
+            <div className="flex justify-between"><span className="text-neutral-500">ডেলিভারি চার্জ{selZone ? ` (${String(selZone.name)})` : ` (${outsideLabel})`}</span><b>{deliveryFinal === 0 && selZone ? 'ফ্রি 🎉' : taka(deliveryFinal)}</b></div>
             {couponDiscount > 0 && <div className="flex justify-between text-green-700"><span>কুপন ({couponInfo?.code})</span><b>-{taka(couponDiscount)}</b></div>}
-            {pointsDiscount > 0 && <div className="flex justify-between text-teal-700"><span>পয়েন্ট ছাড় ({redeemPoints.toLocaleString('bn-BD')} পয়েন্ট)</span><b>-{taka(pointsDiscount)}</b></div>}
+            {pointsDiscount > 0 && <div className="flex justify-between text-teal-700"><span>টোকেন ছাড় ({redeemPoints.toLocaleString('bn-BD')} টোকেন)</span><b>-{taka(pointsDiscount)}</b></div>}
             <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
             <div className="flex justify-between border-t border-neutral-200 pt-2 text-base"><span className="font-bold">সর্বমোট</span><b className="text-teal-700">{taka(grandTotal)}</b></div>
           </div>
@@ -503,19 +542,19 @@ export default function CheckoutPage() {
             {couponInfo && <p className={`mt-1 text-xs ${couponInfo.valid ? 'text-green-700' : 'text-red-600'}`}>{couponInfo.message}</p>}
           </div>
 
-          {/* পয়েন্ট বদলানো — Hormozi loyalty (X পয়েন্ট = ১ টাকা) */}
+          {/* টোকেন বদলানো — Hormozi loyalty (X টোকেন = ১ টাকা) */}
           {pointsCfg?.enabled && (
             <div className="rounded-lg border border-teal-200 bg-teal-50/60 p-2.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-bold text-teal-800">🎁 রিজকো পয়েন্ট</p>
-                <p className="text-xs font-semibold text-teal-700">ব্যালেন্স: {pointsBalance.toLocaleString('bn-BD')} পয়েন্ট</p>
+                <p className="text-xs font-bold text-teal-800">🎁 রিজকো টোকেন</p>
+                <p className="text-xs font-semibold text-teal-700">ব্যালেন্স: {pointsBalance.toLocaleString('bn-BD')} টোকেন</p>
               </div>
-              <p className="mt-0.5 text-[10px] text-neutral-500">{redeemRate.toLocaleString('bn-BD')} পয়েন্ট = ১ টাকা · ন্যূনতম {minRedeem.toLocaleString('bn-BD')} পয়েন্ট · সর্বোচ্চ {redeemCapPct}% ছাড়</p>
+              <p className="mt-0.5 text-[10px] text-neutral-500">{redeemRate.toLocaleString('bn-BD')} টোকেন = ১ টাকা · ন্যূনতম {minRedeem.toLocaleString('bn-BD')} টোকেন · সর্বোচ্চ {redeemCapPct}% ছাড়</p>
               {pointsBalance >= minRedeem && (
                 <div className="mt-1.5 flex gap-1.5">
                   <input
                     className={`${inputCls} min-w-0 flex-1 py-1.5 text-xs`}
-                    placeholder={`যত পয়েন্ট বদলাতে চান (যেমন ${minRedeem.toLocaleString('bn-BD')})`}
+                    placeholder={`যত টোকেন বদলাতে চান (যেমন ${minRedeem.toLocaleString('bn-BD')})`}
                     inputMode="numeric"
                     value={redeemInput}
                     onChange={(e) => setRedeemInput(e.target.value.replace(/[^\d]/g, ''))}

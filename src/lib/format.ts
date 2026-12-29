@@ -48,9 +48,9 @@ export const STATUS_CLS: Record<string, string> = {
   PENDING: 'bg-amber-100 text-amber-700', CONFIRMED: 'bg-teal-100 text-teal-700',
 }
 export const TXN_BN: Record<string, string> = {
-  WELCOME_GIFT: 'স্বাগত উপহার', REFERRAL_BONUS: 'রেফারেল বোনাস', SAVINGS_REWARD: 'সাশ্রয় পুরস্কার',
+  WELCOME_GIFT: 'স্বাগত উপহার (টোকেন)', REFERRAL_BONUS: 'রেফারেল বোনাস (টোকেন)', SAVINGS_REWARD: 'সাশ্রয় পুরস্কার',
   ORDER_PAYMENT: 'অর্ডার পেমেন্ট', REFUND: 'রিফান্ড', ADJUSTMENT: 'সমন্বয়',
-  EARN: 'পয়েন্ট অর্জিত', REDEEM: 'পয়েন্ট বদল', ADJUST: 'পয়েন্ট সমন্বয়',
+  EARN: 'টোকেন অর্জিত', REDEEM: 'টোকেন বদল', ADJUST: 'টোকেন সমন্বয়',
 }
 
 /** পেমেন্ট মেথড বাংলা — ইংরেজি enum ('COD') সরাসরি দেখানো হয় না */

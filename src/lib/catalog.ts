@@ -507,7 +507,8 @@ async function homeDataCached(): Promise<HomeData> {
       orderBy: { createdAt: 'desc' },
       take: 12,
     }),
-    prisma.product.count({ where: { isActive: true } }),
+    // স্টক-সচেতন গোনা — TRACKED কিন্তু stockQty ০ এমন পণ্য 'স্টকে আছে' গোনা হয় না
+    prisma.product.count({ where: { isActive: true, OR: [{ stockMode: { not: 'TRACKED' } }, { stockQty: { gt: 0 } }] } }),
     prisma.user.count({ where: { role: 'customer', isActive: true } }),
     prisma.order.count({ where: { status: { notIn: ['CANCELLED'] } } }),
   ])
@@ -557,7 +558,7 @@ export async function storeCounts(): Promise<{ products: number; customers: numb
   cacheTag('store-counts')
   cacheLife({ stale: 30, revalidate: 60, expire: 300 })
   const [products, customers, orders] = await Promise.all([
-    prisma.product.count({ where: { isActive: true } }),
+    prisma.product.count({ where: { isActive: true, OR: [{ stockMode: { not: 'TRACKED' } }, { stockQty: { gt: 0 } }] } }),
     prisma.user.count({ where: { role: 'customer', isActive: true } }),
     prisma.order.count({ where: { status: { notIn: ['CANCELLED'] } } }),
   ])

@@ -2,8 +2,8 @@
  * রিজকো — /api/admin/zones — ডেলিভারি জোন CRUD (ERP)
  *
  * GET    — লিস্ট (কাস্টমার গোনা সহ), ?includeInactive=1
- * POST   — নতুন জোন (name, district?, upazila?, deliveryCharge, minOrder?, freeDeliveryThreshold?)
- * PATCH  — এডিট { id, name?, deliveryCharge?, minOrder?, freeDeliveryThreshold?, isActive? }
+ * POST   — নতুন জোন (name, district?, upazila?, radiusKm?, deliveryCharge, minOrder?, freeDeliveryThreshold?)
+ * PATCH  — এডিট { id, name?, deliveryCharge?, minOrder?, freeDeliveryThreshold?, radiusKm?, isActive? }
  * DELETE — সফট-ডিলিট (?id=) — isActive=false
  *
  * র‍্যাঙ্ক ≥ 50
@@ -63,6 +63,8 @@ export const POST = withUser(async (ctx) => {
     const deliveryCharge = num(body.deliveryCharge, 'ডেলিভারি চার্জ') ?? 0
     const minOrder = num(body.minOrder, 'মিনিমাম অর্ডার') ?? 0
     const freeDeliveryThreshold = num(body.freeDeliveryThreshold, 'ফ্রি ডেলিভারি সীমা') ?? 0
+    // জোন-ব্যাসার্ধ (কিমি) — ঠিকানা-অটো-ম্যাচিংয়ের এলাকা; ০ দিলে অটো-ম্যাচ বন্ধ
+    const radiusKm = Math.max(0, Math.min(300, num(body.radiusKm, 'জোন ব্যাসার্ধ') ?? 5))
     const zone = await prisma.zone.create({
       data: {
         id: newId(),
@@ -70,6 +72,7 @@ export const POST = withUser(async (ctx) => {
         ...(district ? { district } : {}),
         ...(upazila ? { upazila } : {}),
         ...(coord(body.lat, body.lng) ?? {}),
+        radiusKm,
         deliveryCharge,
         minOrder,
         freeDeliveryThreshold,
@@ -97,6 +100,8 @@ export const PATCH = withUser(async (ctx) => {
     if (mo !== undefined) data.minOrder = mo
     const ft = num(body.freeDeliveryThreshold, 'ফ্রি ডেলিভারি সীমা')
     if (ft !== undefined) data.freeDeliveryThreshold = ft
+    const rk = num(body.radiusKm, 'জোন ব্যাসার্ধ')
+    if (rk !== undefined) data.radiusKm = Math.max(0, Math.min(300, rk))
     const coords = coord(body.lat, body.lng)
     if (coords) Object.assign(data, coords)
     if (typeof body.isActive === 'boolean') data.isActive = body.isActive

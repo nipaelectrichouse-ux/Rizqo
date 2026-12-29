@@ -26,7 +26,7 @@ interface NotifRow extends SyncRow { title?: string; body?: string; priority?: s
 
 export function Header({ shopName = 'রিজকো' }: { shopName?: string }) {
   const router = useRouter()
-  const { status, user, wallet, init, logout, refresh } = useAuthStore()
+  const { status, user, init, logout, refresh } = useAuthStore()
   const cart = useCartStore()
   const wish = useWishlistStore()
 
@@ -60,10 +60,10 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // লাইভ — নোটিফিকেশন/ওয়ালেট বদলালে অটো আপডেট (২.৫সে ওয়ানশট টাইমারের বদলে)
+  // লাইভ — নোটিফিকেশন বদলালে অটো আপডেট (২.৫সে ওয়ানশট টাইমারের বদলে)
   useLiveSync((tables) => {
     if (tables.includes('notifications')) readNotifs()
-    if (tables.includes('wallet_txns') || tables.includes('orders')) void refresh()
+    if (tables.includes('orders')) void refresh()
   }, 4000, [readNotifs, refresh])
 
   // সার্চ সাজেশন — ডিবাউন্স
@@ -192,9 +192,9 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
             {wish.ids.size > 0 && <span className="absolute -right-0.5 top-0 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{wish.ids.size}</span>}
           </Link>
 
-          <button onClick={() => { setNotifOpen(true); void markNotifsRead() }} className="relative hidden flex-col items-center px-1 text-neutral-600 hover:text-teal-700 sm:flex" aria-label="নোটিফিকেশন">
+          <button onClick={() => { setNotifOpen(true); void markNotifsRead() }} className="relative flex flex-col items-center px-1 text-neutral-600 hover:text-teal-700" aria-label="নোটিফিকেশন">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
-            <span className="text-[10px]">নোটিফিকেশন</span>
+            <span className="hidden text-[10px] sm:inline">নোটিফিকেশন</span>
             {unreadCount > 0 && <span className="absolute -right-0.5 top-0 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{unreadCount}</span>}
           </button>
 
@@ -218,7 +218,7 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
                   <div className="border-b border-neutral-100 bg-teal-50/70 px-4 py-3">
                     <p className="text-sm font-bold">{user?.name}</p>
                     <p className="text-xs text-neutral-500">{user?.phone}</p>
-                    <p className="mt-1 text-xs text-teal-700">ওয়ালেট: <b>{taka(wallet?.balance)}</b> · সাশ্রয়: <b className="text-green-700">{taka(user?.totalSaved)}</b></p>
+                    <p className="mt-1 text-xs text-teal-700">টোকেন: <b>🎁 {(user?.pointsBalance ?? 0).toLocaleString('bn-BD')}</b> · সাশ্রয়: <b className="text-green-700">{taka(user?.totalSaved)}</b></p>
                   </div>
                   <nav className="flex flex-col py-1 text-sm">
                     <Link href="/account" prefetch={true} onClick={() => setAccountOpen(false)} className="px-4 py-2 hover:bg-neutral-50">আমার প্রোফাইল</Link>

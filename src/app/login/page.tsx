@@ -26,13 +26,15 @@ function LoginInner() {
   const params = useSearchParams()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [giftTk, setGiftTk] = useState(50)
+  const [noRefNote, setNoRefNote] = useState('')
   const [f, setF] = useState({ name: '', phone: '', password: '', referralCode: '', secQuestion: SEC_QUESTIONS[0], secAnswer: '' })
 
-  // সাইনআপ উপহারের পরিমাণ ERP-র হরমোজি কনফিগ থেকে (রেফারেল ছাড়া = ০ টাকা)
+  // সাইনআপ উপহারের পরিমাণ ERP-র হরমোজি কনফিগ থেকে (রেফারেল ছাড়া = ০; উপহার টোকেনে)
   useEffect(() => {
-    fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { signup?: { welcomeGiftTk?: number; noReferralNote?: string } } }) => {
-      if (j.ok && j.growth?.signup && typeof j.growth.signup.welcomeGiftTk === 'number') {
-        setGiftTk(Math.max(0, j.growth.signup.welcomeGiftTk))
+    fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { signup?: { welcomeGiftPoints?: number; noReferralNote?: string } } }) => {
+      if (j.ok && j.growth?.signup) {
+        if (typeof j.growth.signup.welcomeGiftPoints === 'number') setGiftTk(Math.max(0, j.growth.signup.welcomeGiftPoints))
+        if (j.growth.signup.noReferralNote) setNoRefNote(j.growth.signup.noReferralNote)
       }
     }).catch(() => undefined)
   }, [])
@@ -97,8 +99,9 @@ function LoginInner() {
           </div>
           {mode === 'register' && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-600">{giftTk > 0 ? `রেফারেল কোড (ঐচ্ছিক — কোড দিলে সাথে সাথেই ৳${giftTk.toLocaleString('bn-BD')} উপহার; ছাড়া খুললে ০ টাকা)` : 'রেফারেল কোড (ঐচ্ছিক)'}</label>
+              <label className="mb-1 block text-xs font-medium text-neutral-600">{giftTk > 0 ? `রেফারেল কোড (ঐচ্ছিক — কোড দিলে সাথে সাথেই 🎁 ${giftTk.toLocaleString('bn-BD')} টোকেন উপহার; ছাড়া খুললে ০)` : 'রেফারেল কোড (ঐচ্ছিক)'}</label>
               <input className={inputCls} value={f.referralCode} onChange={(e) => setF({ ...f, referralCode: e.target.value.toUpperCase() })} placeholder="RZQ-XXXXXX" />
+              {giftTk > 0 && noRefNote ? <p className="mt-1 text-[11px] text-neutral-400">{noRefNote}</p> : null}
             </div>
           )}
           {mode === 'register' && (
@@ -127,7 +130,7 @@ function LoginInner() {
                   }
                 })())}
           >
-            {busy ? 'অপেক্ষা করুন…' : mode === 'login' ? 'লগইন করুন' : giftTk > 0 ? `অ্যাকাউন্ট খুলুন — রেফারেল দিলে ৳${giftTk.toLocaleString('bn-BD')} উপহার` : 'অ্যাকাউন্ট খুলুন'}
+            {busy ? 'অপেক্ষা করুন…' : mode === 'login' ? 'লগইন করুন' : giftTk > 0 ? `অ্যাকাউন্ট খুলুন — রেফারেল দিলে 🎁 ${giftTk.toLocaleString('bn-BD')} টোকেন উপহার` : 'অ্যাকাউন্ট খুলুন'}
           </button>
 
           <p className="text-center text-xs text-neutral-400">

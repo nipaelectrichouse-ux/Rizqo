@@ -44,7 +44,7 @@ export default async function HomePage() {
           <div className="flex-1 rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4">
             <p className="text-sm font-extrabold text-orange-600">🔥 ফ্ল্যাশ ডিল চলছে</p>
             <p className="mt-1 text-xs text-neutral-500">সীমিত সময়ের সেরা ছাড়</p>
-            <div className="mt-2"><Countdown endsAt={flashEnd} /></div>
+            <div className="mt-3"><Countdown endsAt={flashEnd} size="md" /></div>
             <Link href="/flash-sale" className="mt-3 inline-block rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-600">
               এখনই কিনুন →
             </Link>
@@ -69,7 +69,7 @@ export default async function HomePage() {
             <div key={o.id} className="flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800">
               <span>🎉 {o.titleBn ?? o.title}</span>
               {o.value != null && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-white">{o.type === 'PERCENT' ? `${bnNum(o.value)}%` : `৳${bnNum(o.value)}`}</span>}
-              {o.endsAt && <Countdown endsAt={o.endsAt} className="text-amber-700" />}
+              {o.endsAt && <Countdown endsAt={o.endsAt} size="sm" className="text-amber-700" />}
             </div>
           ))}
         </div>
@@ -117,7 +117,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex items-center gap-3">
               <h2 className="text-lg font-extrabold text-white">{growth.headings.flashTitle}</h2>
-              <Countdown endsAt={flashEnd} className="text-orange-100" />
+              <Countdown endsAt={flashEnd} size="xl" />
             </div>
             <Link href="/flash-sale" className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">সব দেখুন →</Link>
           </div>

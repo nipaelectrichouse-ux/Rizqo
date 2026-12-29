@@ -177,7 +177,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                   <span className="text-green-600">✔</span>
                   <span>
                     {os.walletLine}
-                    <Link href="/account" className="ml-1 font-semibold text-teal-700 underline">ওয়ালেট দেখুন</Link>
+                    <Link href="/account" className="ml-1 font-semibold text-teal-700 underline">টোকেন দেখুন</Link>
                   </span>
                 </li>
               </ul>

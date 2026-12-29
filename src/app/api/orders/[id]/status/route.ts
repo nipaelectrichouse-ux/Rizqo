@@ -239,7 +239,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
                 type: 'ADJUST',
                 points: redeemed,
                 idempotencyKey: `ptn-refund:${order.id}`,
-                note: to === 'CANCELLED' ? 'বাতিল অর্ডারের পয়েন্ট ফেরত' : 'রিটার্ন অর্ডারের পয়েন্ট ফেরত',
+                note: to === 'CANCELLED' ? 'বাতিল অর্ডারের টোকেন ফেরত' : 'রিটার্ন অর্ডারের টোকেন ফেরত',
                 createdAt: now,
               },
             })
@@ -261,7 +261,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
                 type: 'ADJUST',
                 points: -earned,
                 idempotencyKey: `ptn-reverse:${order.id}`,
-                note: to === 'CANCELLED' ? 'বাতিল অর্ডারের পয়েন্ট কাটা' : 'রিটার্ন অর্ডারের পয়েন্ট কাটা',
+                note: to === 'CANCELLED' ? 'বাতিল অর্ডারের টোকেন কাটা' : 'রিটার্ন অর্ডারের টোকেন কাটা',
                 createdAt: now,
               },
             })
@@ -294,67 +294,52 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         return o
       }, { timeout: 30_000, maxWait: 10_000 })
 
-      // DELIVERED → রেফারেল আনলক (দ্বিতীয়ার্থ বোনাস — §৫.৯)
+      // DELIVERED → রেফারেল আনলক (দ্বিতীয়ার্থ বোনাস — §৫.৯) — টোকেন-ভিত্তিক (ওয়ালেট বাদ)
       if (to === 'DELIVERED') {
         const pendings = await prisma.referral.findMany({
           where: { referredId: order.customerId, status: 'PENDING', fraudFlag: 'NONE' },
         })
         for (const ref of pendings) {
+          const bonus = Math.max(0, Math.trunc(Number(ref.bonusAmount ?? 0)))
           await prisma.$transaction(async (tx) => {
             await tx.referral.update({
               where: { id: ref.id },
               data: { status: 'UNLOCKED', unlockOrderId: order.id, updatedAt: now },
             })
-            // রেফারার বোনাস — ওয়ালেট না থাকলে তৈরি করে বোনাস দেওয়া হয়
-            // (আগে ওয়ালেট না থাকলে বোনাস চুপচাপ হারিয়ে যেত)
-            let referrerWallet = await tx.walletAccount.findUnique({ where: { userId: ref.referrerId } })
-            if (!referrerWallet) {
-              referrerWallet = await tx.walletAccount.create({
-                data: { id: newId(), userId: ref.referrerId, balance: 0, updatedAt: now },
-              })
-            }
-            if (referrerWallet) {
-              await tx.walletTxn.create({
+            if (bonus > 0) {
+              // রেফারার বোনাস — সরাসরি টোকেনে (PointTxn EARN; idempotencyKey unique — দ্বিতীয়বার লেখা হয় না)
+              await tx.pointTxn.create({
                 data: {
                   id: newId(),
-                  accountId: referrerWallet.id,
-                  type: 'REFERRAL_BONUS',
-                  status: 'AVAILABLE',
-                  amount: ref.bonusAmount,
+                  userId: ref.referrerId,
                   orderId: order.id,
-                  referralId: ref.id,
+                  type: 'EARN',
+                  points: bonus,
                   idempotencyKey: `refbonus:${ref.id}:referrer`,
-                  note: 'রেফারেল বোনাস আনলক',
+                  note: 'রেফারেল বোনাস আনলক — রিজকো টোকেন',
                   createdAt: now,
-                  updatedAt: now,
                 },
               })
-              await tx.walletAccount.update({
-                where: { id: referrerWallet.id },
-                data: { balance: { increment: Number(ref.bonusAmount) }, totalEarned: { increment: Number(ref.bonusAmount) }, updatedAt: now },
+              await tx.user.update({
+                where: { id: ref.referrerId },
+                data: { pointsBalance: { increment: bonus }, updatedAt: now },
               })
-            }
-            // রেফারড (নতুন ইউজার) বোনাস — দ্বিতীয়ার্থ
-            const referredWallet = await tx.walletAccount.findUnique({ where: { userId: ref.referredId } })
-            if (referredWallet) {
-              await tx.walletTxn.create({
+              // রেফারড (নতুন ইউজার) বোনাস — দ্বিতীয়ার্থ
+              await tx.pointTxn.create({
                 data: {
                   id: newId(),
-                  accountId: referredWallet.id,
-                  type: 'REFERRAL_BONUS',
-                  status: 'AVAILABLE',
-                  amount: ref.bonusAmount,
+                  userId: ref.referredId,
                   orderId: order.id,
-                  referralId: ref.id,
+                  type: 'EARN',
+                  points: bonus,
                   idempotencyKey: `refbonus:${ref.id}:referred`,
-                  note: 'প্রথম ডেলিভারির বোনাস',
+                  note: 'প্রথম ডেলিভারির বোনাস — রিজকো টোকেন',
                   createdAt: now,
-                  updatedAt: now,
                 },
               })
-              await tx.walletAccount.update({
-                where: { id: referredWallet.id },
-                data: { balance: { increment: Number(ref.bonusAmount) }, totalEarned: { increment: Number(ref.bonusAmount) }, updatedAt: now },
+              await tx.user.update({
+                where: { id: ref.referredId },
+                data: { pointsBalance: { increment: bonus }, updatedAt: now },
               })
             }
           }, { timeout: 30_000, maxWait: 10_000 })

@@ -2,7 +2,7 @@
  * রিজকো — POST /api/auth/register
  *
  * ফোন + পাসওয়ার্ড রেজিস্ট্রেশন (OTP নেই — §৩.১)। এক ইন্টার‍্যাক্টিভ ট্রানজেকশনে:
- *   User + AuthIdentity(bcrypt) + WalletAccount + WELCOME_GIFT WalletTxn
+ *   User (+রেফারেল-উপহার টোকেন) + AuthIdentity(bcrypt) + WELCOME PointTxn
  *   + (ঐচ্ছিক) Referral PENDING + Zone যাচাই
  *
  * সাড়ে চার ফিল্ড: name, phone, password, deviceId (deviceId না থাকলে সার্ভার
@@ -76,15 +76,15 @@ export async function POST(req: Request): Promise<Response> {
       if (!referrer) throw new AppError(400, 'REFERRAL_INVALID', 'রেফারেল কোড পাওয়া যায়নি')
     }
 
-    // সাইনআপ উপহার (Hormozi control-center থেকে কনফিগারেবল):
-    //   রেফারেল কোড ছাড়া জয়েন = ০ টাকা — কোনো উপহার নয়
-    //   রেফারেল কোড দিয়ে জয়েন = সাথে সাথে টাকা উপহার (ওয়ালেটে)
+    // সাইনআপ উপহার (Hormozi control-center থেকে কনফিগারেবল) — টোকেন-ভিত্তিক (ওয়ালেট বাদ):
+    //   রেফারেল কোড ছাড়া জয়েন = ০ — কোনো উপহার নয়
+    //   রেফারেল কোড দিয়ে জয়েন = সাথে সাথেই টোকেন উপহার (চেকআউটে টাকায় বদলানো যায়)
     //   রেফার করা ব্যক্তির বোনাস নতুন গ্রাহকের প্রথম ডেলিভারিতে আনলক হয়
     const growth = await getGrowth()
     const signupCfg = growth.signup
     const referralOnlyGift = signupCfg.enabled && !!referrer
-    const welcomeAmount = referralOnlyGift ? Math.max(0, Math.trunc(signupCfg.welcomeGiftTk)) : 0
-    const referralBonus = Math.max(0, Math.trunc(signupCfg.referrerBonusTk))
+    const welcomePoints = referralOnlyGift ? Math.max(0, Math.trunc(signupCfg.welcomeGiftPoints)) : 0
+    const referralBonus = Math.max(0, Math.trunc(signupCfg.referrerBonusPoints))
     const now = new Date()
 
     // ইউনিক referralCode জেনারেট (কোলিশন হলে আবার)
@@ -108,6 +108,8 @@ export async function POST(req: Request): Promise<Response> {
           referralCode,
           referredByUserId: referrer?.id ?? null,
           zoneId: body.zoneId ?? null,
+          // রেফারেল-উপহার — সরাসরি টোকেনে (ওয়ালেট সিস্টেম বাদ)
+          pointsBalance: welcomePoints,
           updatedAt: now,
         },
       })
@@ -125,20 +127,17 @@ export async function POST(req: Request): Promise<Response> {
         },
       })
 
-      // Unified Wallet — উপহার শুধু রেফারেলসহ জয়েনে (§৫.৮)
-      const wallet = await tx.walletAccount.create({
-        data: { userId: created.id, balance: welcomeAmount, totalEarned: welcomeAmount, updatedAt: now },
-      })
-      if (welcomeAmount > 0) {
-        await tx.walletTxn.create({
+      // স্বাগত-উপহার — সরাসরি টোকেন (PointTxn EARN) — ওয়ালেট-ট্রানজেকশন আর নেই
+      if (welcomePoints > 0) {
+        await tx.pointTxn.create({
           data: {
-            accountId: wallet.id,
-            type: 'WELCOME_GIFT',
-            status: 'AVAILABLE',
-            amount: welcomeAmount,
+            id: newId(),
+            userId: created.id,
+            type: 'EARN',
+            points: welcomePoints,
             idempotencyKey: `welcome:${created.id}`,
             note: referrer ? 'রেফারেল উপহার — রিজকো পরিবারে স্বাগতম' : 'স্বাগতম উপহার',
-            updatedAt: now,
+            createdAt: now,
           },
         })
       }
@@ -162,14 +161,13 @@ export async function POST(req: Request): Promise<Response> {
     const session = await createSession({ userId: user.id, deviceId, deviceName, platform })
     audit({ action: 'REGISTER', actorId: user.id, ip, deviceId, entityType: 'User', entityId: user.id })
 
-    const wallet = await prisma.walletAccount.findUniqueOrThrow({ where: { userId: user.id } })
     return ok(
       {
         token: session.token,
         expiresAt: session.expiresAt,
         deviceId,
         user: publicUser(user),
-        wallet: { balance: wallet.balance, pendingBalance: wallet.pendingBalance, totalEarned: wallet.totalEarned },
+        wallet: null,
       },
       201,
     )

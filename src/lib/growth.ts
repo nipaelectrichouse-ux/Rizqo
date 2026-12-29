@@ -40,6 +40,20 @@ export interface GrowthConfig {
     /** চেকআউট সাকসেস স্ক্রিনের লাইন */
     successNote: string
   }
+  /** ফুটারের ট্রাস্ট-লাইনগুলো — ERP থেকে সম্পাদনাযোগ্য (আগে হার্ডকোড ছিল) */
+  footer: {
+    enabled: boolean
+    badges: string[]
+  }
+  /** ডেলিভারি — সব জোনের বাইরের ঠিকানার কাস্টম চার্জ (ERP জোন-ট্যাব সহযোগে) */
+  delivery: {
+    /** কোনো জোনে না পড়লে এই চার্জ (৳) */
+    outsideCharge: number
+    /** জোনের বাইরে সর্বনিম্ন অর্ডার (৳) — ০ হলে কোনো মিনিমাম নেই */
+    outsideMinOrder: number
+    /** চেকআউটে জোন-না-মিললে যে লেবেল দেখাবে */
+    outsideLabel: string
+  }
   /** হোমের সোশ্যাল-প্রুফ স্ট্রিপ — লাইভ ডাটাবেজ কাউন্ট */
   socialProofStrip: {
     enabled: boolean
@@ -77,13 +91,13 @@ export interface GrowthConfig {
     /** সাকসেস/অ্যাকাউন্ট স্ক্রিনের লেবেল — {points} প্লেসহোল্ডার */
     earnedNote: string
   }
-  /** সাইনআপ উপহার — রেফারেল ছাড়া জয়েন = ০ টাকা; কোড দিয়ে জয়েন = টাকা উপহার */
+  /** সাইনআপ উপহার — রেফারেল ছাড়া জয়েন = ০; কোড দিয়ে জয়েন = টোকেন উপহার (ওয়ালেট বাদ) */
   signup: {
     enabled: boolean
-    /** রেফারেল কোড দিয়ে জয়েন করলে নতুন গ্রাহক সাথে সাথে যত টাকা পাবে */
-    welcomeGiftTk: number
-    /** রেফার করা ব্যক্তি প্রথম ডেলিভারিতে যত টাকা বোনাস পাবে */
-    referrerBonusTk: number
+    /** রেফারেল কোড দিয়ে জয়েন করলে নতুন গ্রাহক সাথে সাথে যত টোকেন পাবে */
+    welcomeGiftPoints: number
+    /** রেফার করা ব্যক্তি প্রথম ডেলিভারিতে যত টোকেন বোনাস পাবে */
+    referrerBonusPoints: number
     /** লগইন পেজের নোট — রেফারেল ছাড়া উপহার নেই বোঝাতে */
     noReferralNote: string
   }
@@ -103,7 +117,7 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     headline: '🎁 আপনি যা যা পাচ্ছেন (অফার স্ট্যাক)',
     codLine: 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে OTP যাচাই করে টাকা (অগ্রিম ঝুঁকি শূন্য)',
     returnLine: '৭ দিনের সহজ রিটার্ন গ্যারান্টি — সমস্যা হলে টাকা ফেরত',
-    walletLine: 'প্রতিটি অর্ডারে সাশ্রয় ও রিওয়ার্ড আপনার ওয়ালেটে জমা হয়',
+    walletLine: 'প্রতিটি অর্ডারে রিজকো টোকেন জমে — পরের চেকআউটে টাকায় বদলান',
     stockThreshold: 50,
     stockMessage: '⚡ আজকের এই মুল্যে মাত্র {count} পিস বাকি — স্টক শেষ হলে দাম বাজার রেটে ফিরে যেতে পারে',
     socialProofEnabled: true,
@@ -111,9 +125,22 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
   },
   referral: {
     enabled: true,
-    homeTitle: '🎁 রেফার করুন — দুজনেই ৳৫০',
-    homeDesc: 'বন্ধুকে আনলে ওয়ালেটে বোনাস, প্রথম ডেলিভারিতে আনলক',
-    successNote: '🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ওয়ালেটেই ৳৫০ করে ঢুকবে',
+    homeTitle: '🎁 রেফার করুন — দুজনেই টোকেন জিতুন',
+    homeDesc: 'বন্ধুকে আনলে দুজনেরই টোকেন বোনাস, প্রথম ডেলিভারিতে আনলক',
+    successNote: '🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ব্যালেন্সেই টোকেন বোনাস ঢুকবে',
+  },
+  footer: {
+    enabled: true,
+    badges: [
+      '✔ ১০০% অরিজিনাল পণ্যের নিশ্চয়তা',
+      '✔ ডেলিভারিতে OTP যাচাই — নিরাপদ হ্যান্ডওভার',
+      '✔ সারা ঢাকায় দ্রুত ডেলিভারি',
+    ],
+  },
+  delivery: {
+    outsideCharge: 80,
+    outsideMinOrder: 0,
+    outsideLabel: 'জোনের বাইরে',
   },
   socialProofStrip: {
     enabled: true,
@@ -145,13 +172,13 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     pointsPerTaka: 10,
     minRedeemPoints: 100,
     maxRedeemPct: 50,
-    earnedNote: '🎁 এই অর্ডারে আপনি {points} রিজকো পয়েন্ট পেয়েছেন — পরের অর্ডারে টাকায় বদলান!',
+    earnedNote: '🎁 এই অর্ডারে আপনি {points} রিজকো টোকেন পেয়েছেন — পরের অর্ডারে টাকায় বদলান!',
   },
   signup: {
     enabled: true,
-    welcomeGiftTk: 50,
-    referrerBonusTk: 50,
-    noReferralNote: 'রেফারেল কোড ছাড়া অ্যাকাউন্ট খুললে উপহার নেই — বন্ধুর কোড দিলেই টাকা উপহার',
+    welcomeGiftPoints: 50,
+    referrerBonusPoints: 50,
+    noReferralNote: 'রেফারেল কোড ছাড়া অ্যাকাউন্ট খুললে উপহার নেই — বন্ধুর কোড দিলেই টোকেন উপহার',
   },
   flash: {
     enabled: true,
@@ -163,7 +190,7 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
 
 // ─── ভ্যালিড সেকশন কি ─────────────────────────────────────────────────────────
 
-const SECTIONS = ['offerStack', 'referral', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup', 'flash'] as const
+const SECTIONS = ['offerStack', 'referral', 'footer', 'delivery', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup', 'flash'] as const
 export type GrowthSectionKey = (typeof SECTIONS)[number]
 
 function sanitizeItem(i: unknown): { icon: string; title: string; desc: string } {
@@ -207,6 +234,25 @@ function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unkn
         ordersLabel: s('ordersLabel', 100, GROWTH_DEFAULTS.socialProofStrip.ordersLabel),
         guaranteeLine: s('guaranteeLine', 100, GROWTH_DEFAULTS.socialProofStrip.guaranteeLine),
       }
+    case 'footer':
+      return {
+        enabled: Boolean(o.enabled),
+        badges: Array.isArray(o.badges)
+          ? o.badges.slice(0, 6).map((b) => String(b ?? '').slice(0, 80)).filter((b) => b.trim())
+          : GROWTH_DEFAULTS.footer.badges,
+      }
+    case 'delivery': {
+      const int2 = (f: string, min: number, max: number, def: number): number => {
+        const n = Math.trunc(Number(o[f] ?? def))
+        if (!Number.isFinite(n)) return def
+        return Math.max(min, Math.min(max, n))
+      }
+      return {
+        outsideCharge: int2('outsideCharge', 0, 100000, GROWTH_DEFAULTS.delivery.outsideCharge),
+        outsideMinOrder: int2('outsideMinOrder', 0, 1000000, GROWTH_DEFAULTS.delivery.outsideMinOrder),
+        outsideLabel: s('outsideLabel', 60, GROWTH_DEFAULTS.delivery.outsideLabel),
+      }
+    }
     case 'trustBadges':
       return {
         enabled: Boolean(o.enabled),
@@ -242,10 +288,13 @@ function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unkn
         if (!Number.isFinite(n)) return def
         return Math.max(min, Math.min(max, n))
       }
+      // পুরনো DB-রো-তে welcomeGiftTk/referrerBonusTk থাকলে সেটাই ফলব্যাক (Tk→টোকেন মাইগ্রেশন)
+      const legacyTk = Number.isFinite(Number(o.welcomeGiftTk)) ? Math.max(0, Math.trunc(Number(o.welcomeGiftTk))) : null
+      const legacyRef = Number.isFinite(Number(o.referrerBonusTk)) ? Math.max(0, Math.trunc(Number(o.referrerBonusTk))) : null
       return {
         enabled: Boolean(o.enabled),
-        welcomeGiftTk: int('welcomeGiftTk', 0, 100000, GROWTH_DEFAULTS.signup.welcomeGiftTk),
-        referrerBonusTk: int('referrerBonusTk', 0, 100000, GROWTH_DEFAULTS.signup.referrerBonusTk),
+        welcomeGiftPoints: int('welcomeGiftPoints', 0, 100000, legacyTk ?? GROWTH_DEFAULTS.signup.welcomeGiftPoints),
+        referrerBonusPoints: int('referrerBonusPoints', 0, 100000, legacyRef ?? GROWTH_DEFAULTS.signup.referrerBonusPoints),
         noReferralNote: s('noReferralNote', 200, GROWTH_DEFAULTS.signup.noReferralNote),
       }
     }
@@ -274,6 +323,8 @@ export async function getGrowth(): Promise<GrowthConfig> {
   return {
     offerStack: { ...GROWTH_DEFAULTS.offerStack, ...(byKey.get('offerStack') as Partial<GrowthConfig['offerStack']> | undefined) },
     referral: { ...GROWTH_DEFAULTS.referral, ...(byKey.get('referral') as Partial<GrowthConfig['referral']> | undefined) },
+    footer: { ...GROWTH_DEFAULTS.footer, ...(byKey.get('footer') as Partial<GrowthConfig['footer']> | undefined) },
+    delivery: { ...GROWTH_DEFAULTS.delivery, ...(byKey.get('delivery') as Partial<GrowthConfig['delivery']> | undefined) },
     socialProofStrip: { ...GROWTH_DEFAULTS.socialProofStrip, ...(byKey.get('socialProofStrip') as Partial<GrowthConfig['socialProofStrip']> | undefined) },
     trustBadges: { ...GROWTH_DEFAULTS.trustBadges, ...(byKey.get('trustBadges') as Partial<GrowthConfig['trustBadges']> | undefined) },
     headings: { ...GROWTH_DEFAULTS.headings, ...(byKey.get('headings') as Partial<GrowthConfig['headings']> | undefined) },

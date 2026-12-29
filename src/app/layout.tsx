@@ -29,6 +29,11 @@ export const metadata: Metadata = {
     "রিযকের ভাণ্ডার, সবকিছু কম দামে — রিজকো ভান্ডারে সবকিছু পাইকারি দামে। ক্যাশ অন ডেলিভারি, ৭ দিনে রিটার্ন, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।",
   keywords: ["রিজকো", "Rizqo", "পাইকারি", "ইলেকট্রিক শপ", "অনলাইন শপিং বাংলাদেশ", "LED বাল্ব", "ইলেকট্রিক তার", "হার্ডওয়্যার"],
   applicationName: "রিজকো",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     siteName: "রিজকো",

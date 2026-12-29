@@ -8,7 +8,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCartStore, cartTotals } from '@/stores/cart'
 import { useAuthStore } from '@/stores/auth'
-import { getDb, type SyncRow } from '@/lib/db'
+import { getDb, getMeta, type SyncRow } from '@/lib/db'
+import { matchZone } from '@/lib/geo'
 import { taka } from '@/lib/format'
 
 interface ProductLite extends SyncRow { imagesJson?: string[] | string; slug?: string }
@@ -27,26 +28,45 @@ export default function CartPage() {
   const user = useAuthStore((s) => s.user)
   const [images, setImages] = useState<Record<string, string | null>>({})
   const [slugs, setSlugs] = useState<Record<string, string>>({})
-  // ফ্রি-ডেলিভারি থ্রেশহোল্ড — কাস্টমারের নিজের জোন থেকে (না পেলে সক্রিয় জোনের সস্ততম)
+  // ফ্রি-ডেলিভারি থ্রেশহোল্ড — কাস্টমারের নিজের জোন থেকে (না পেলে সক্রিয় জোনের সস্ততম);
+  // ঠিকানা সব জোনের বাইরে হলে বার লুকায় (জোনের-বাইরে ফ্রি-ডেলিভারি প্রযোজ্য নয়)
   const [freeAt, setFreeAt] = useState<number | null>(null)
+  const [outsideArea, setOutsideArea] = useState(false)
 
   useEffect(() => {
     void cart.load()
   }, [cart])
 
   useEffect(() => {
-    void getDb().zones.toArray().then((rows) => {
-      // নিজের জোন প্রথম — চেকআউটে যে চার্জ হবে সেই জোনের থ্রেশহোল্ডই দেখানো হয়;
-      // নিজের জোন না থাকলে সক্রিয় জোনের সস্ততম থ্রেশহোল্ড (নিষ্ক্রিয় জোন বাদ —
-      // আগে বন্ধ জোনের থ্রেশহোল্ডও বার চালাত)
-      const active = rows.filter((z) => z.isActive !== false)
-      const mine = user?.zoneId ? active.find((z) => String(z.id) === String(user.zoneId)) : undefined
-      const pool = mine ? [mine] : active
-      const withThreshold = pool.filter((z) => Number((z as SyncRow).freeDeliveryThreshold) > 0)
-      const cheapest = withThreshold.sort((a, b) => Number((a as SyncRow).freeDeliveryThreshold) - Number((b as SyncRow).freeDeliveryThreshold))[0]
-      if (cheapest) setFreeAt(Number((cheapest as SyncRow).freeDeliveryThreshold))
-      else setFreeAt(null)
-    }).catch(() => undefined)
+    void (async () => {
+      try {
+        const db = getDb()
+        const [rows, locs] = await Promise.all([db.zones.toArray(), db.customer_locations.toArray()])
+        // নিষ্ক্রিয় জোন বাদ — বন্ধ জোনের থ্রেশহোল্ডও বার চালাত (আগের বাগ)
+        const active = rows.filter((z) => z.isActive !== false)
+        // ডিফল্ট ঠিকানার পিন কোনো জোনে পড়ে কি না — সার্ভার হুকের অটো-ম্যাচের সাথে মিলিয়ে
+        const defLoc = locs.find((x) => x.isDefault === true) ?? locs[0]
+        const lat = Number(defLoc?.lat)
+        const lng = Number(defLoc?.lng)
+        const matched = defLoc && Number.isFinite(lat) && Number.isFinite(lng) && active.length > 0
+          ? matchZone(lat, lng, active as unknown as { lat?: number | null; lng?: number | null; radiusKm?: number | null }[])
+          : null
+        const suZone = await getMeta<{ zoneId?: string | null }>('session_user').then((v) => v?.zoneId ?? null).catch(() => null)
+        const mine = suZone ? active.find((z) => String(z.id) === String(suZone)) : undefined
+        // প্রায়োরিটি সার্ভারের মতোই: পিন-ম্যাচ জোন → ইউজারের অ্যাসাইন জোন → (কিছু না মিললে) জোনের বাইরে
+        const pool = matched ? [matched.zone as SyncRow] : mine ? [mine] : active
+        if (!matched && !mine) { setOutsideArea(true); setFreeAt(null); return }
+        setOutsideArea(false)
+        const withThreshold = pool.filter((z) => Number((z as SyncRow).freeDeliveryThreshold) > 0)
+        const cheapest = withThreshold.sort((a, b) => Number((a as SyncRow).freeDeliveryThreshold) - Number((b as SyncRow).freeDeliveryThreshold))[0]
+        if (cheapest) setFreeAt(Number((cheapest as SyncRow).freeDeliveryThreshold))
+        else setFreeAt(null)
+      } catch { /* ignore */ }
+    })()
+  }, [user])
+
+  // কার্টের ছবি/স্লাগ ম্যাপ — পণ্য সিঙ্ক এলেই রি-রিড
+  useEffect(() => {
     void getDb().products.toArray().then((rows) => {
       const map: Record<string, string | null> = {}
       const slugMap: Record<string, string> = {}
@@ -57,8 +77,7 @@ export default function CartPage() {
       setImages(map)
       setSlugs(slugMap)
     }).catch(() => undefined)
-    // জোন সিঙ্ক/লগইন বদলালে থ্রেশহোল্ড রি-হিসাব — নিজের জোনের সঠিক সংখ্যা
-  }, [user?.zoneId])
+  }, [])
 
   const { subtotal, savings, count } = cartTotals(cart.items)
 
@@ -127,7 +146,13 @@ export default function CartPage() {
 
           {/* সামারি */}
           <aside className="h-fit space-y-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:sticky lg:top-36">
-            {/* ফ্রি-ডেলিভারি প্রগ্রেস — আর কত কিনলে ফ্রি (বাস্তব জোন থ্রেশহোল্ড) */}
+            {/* ফ্রি-ডেলিভারি প্রগ্রেস — আর কত কিনলে ফ্রি (বাস্তব জোন থ্রেশহোল্ড);
+                ঠিকানা জোনের বাইরে হলে বারের বদলে স্পষ্ট নোট */}
+            {outsideArea && (
+              <div className="rounded-lg bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500">
+                📍 আপনার ডিফল্ট ঠিকানা ডেলিভারি-জোনের বাইরে — ফ্রি-ডেলিভারি প্রযোজ্য নয়। চেকআউটে ঠিকানা অনুযায়ী চার্জ দেখা যাবে।
+              </div>
+            )}
             {freeAt != null && freeAt > 0 && (
               subtotal >= freeAt ? (
                 <div className="rounded-lg bg-green-50 px-3 py-2.5 text-xs font-bold text-green-700">
@@ -150,7 +175,7 @@ export default function CartPage() {
             <div className="mt-3 space-y-1.5 text-sm">
               <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
               <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
-              <div className="flex justify-between text-xs text-neutral-400"><span>ডেলিভারি চার্জ</span><span>চেকআউটে জোন অনুযায়ী</span></div>
+              <div className="flex justify-between text-xs text-neutral-400"><span>ডেলিভারি চার্জ</span><span>{outsideArea ? 'জোনের বাইরের চার্জ — চেকআউটে' : 'চেকআউটে জোন অনুযায়ী'}</span></div>
               <div className="flex justify-between border-t border-neutral-200 pt-2"><span>মোট (আনুমানিক)</span><b className="text-teal-700">{taka(subtotal)}</b></div>
             </div>
             <button onClick={() => router.push('/checkout')} className="rzq-btn-primary mt-4 w-full py-3 text-sm">

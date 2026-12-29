@@ -1,0 +1,32 @@
+{
+  "name": "রিজকো — রিযকের ভাণ্ডার, সবকিছু কম দামে",
+  "short_name": "রিজকো",
+  "description": "রিজকো ভান্ডারে সবকিছু পাইকারি দামে — ক্যাশ অন ডেলিভারি, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব, রিজকো টোকেন রিওয়ার্ড।",
+  "lang": "bn",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

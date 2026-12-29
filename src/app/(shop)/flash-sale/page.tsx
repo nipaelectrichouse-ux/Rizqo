@@ -25,16 +25,16 @@ export default async function FlashSalePage() {
 
   return (
     <div className="space-y-5">
-      {/* ক্যাম্পেইন হিরো — কাউন্টডাউনসহ */}
-      <section className="overflow-hidden rounded-2xl bg-gradient-to-r from-orange-600 via-red-500 to-orange-600 px-4 py-6 text-center text-white shadow-md">
+      {/* ক্যাম্পেইন হিরো — বড়, চোখে-পড়ার মতো কাউন্টডাউনসহ */}
+      <section className="overflow-hidden rounded-2xl bg-gradient-to-r from-orange-600 via-red-500 to-orange-600 px-4 py-8 text-center text-white shadow-md">
         <p className="text-2xl font-extrabold sm:text-3xl">{title}</p>
         <p className="mt-1 text-sm text-orange-100">{growth.flash.subtitle}</p>
-        <div className="mt-3 flex justify-center">
-          <div className="rounded-xl bg-black/25 px-4 py-2">
-            <Countdown endsAt={endsAt} className="scale-125 text-white" />
+        <div className="mt-5 flex justify-center">
+          <div className="rounded-2xl bg-black/25 px-4 py-4 sm:px-6">
+            <Countdown endsAt={endsAt} size="xl" />
           </div>
         </div>
-        <p className="mt-3 text-xs text-orange-100">
+        <p className="mt-4 text-xs text-orange-100">
           🔥 এখন {bnNum(data.deals.length)}টি পণ্যে বড় ছাড় — স্টক শেষ হলে দাম বাজার রেটে ফিরে যাবে
         </p>
       </section>

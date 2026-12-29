@@ -48,7 +48,7 @@ export async function notifyOrderStatus(input: {
         id: notificationId,
         title: text.title,
         body: `${text.body} (${input.orderNo})`,
-        deepLink: `/orders/${input.orderId}`,
+        deepLink: '/orders',
         targetType: 'USER',
         targetFilter: { userIds: [input.customerId] } as never,
         status: 'SENT',
@@ -106,6 +106,6 @@ export async function notifyOrderStatus(input: {
 
   return sendFcmToUser(input.customerId, text.title, `${text.body} (${input.orderNo})`, {
     data: { type: 'ORDER_STATUS', orderId: input.orderId, status: input.status },
-    deepLink: `/orders/${input.orderId}`,
+    deepLink: '/orders',
   })
 }

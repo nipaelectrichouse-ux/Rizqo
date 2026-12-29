@@ -632,14 +632,6 @@ export type CustomerLocationUncheckedUpdateManyWithoutCustomerNestedInput = {
   deleteMany?: Prisma.CustomerLocationScalarWhereInput | Prisma.CustomerLocationScalarWhereInput[]
 }
 
-export type FloatFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type CustomerLocationCreateNestedOneWithoutOrdersInput = {
   create?: Prisma.XOR<Prisma.CustomerLocationCreateWithoutOrdersInput, Prisma.CustomerLocationUncheckedCreateWithoutOrdersInput>
   connectOrCreate?: Prisma.CustomerLocationCreateOrConnectWithoutOrdersInput

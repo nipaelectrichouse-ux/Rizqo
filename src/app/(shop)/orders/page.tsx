@@ -192,9 +192,9 @@ export default function OrdersPage() {
 
                 <ul className="mt-2.5 space-y-1">
                   {its.map((oi) => (
-                    <li key={String(oi.id)} className="flex items-center justify-between text-sm">
-                      <span className="text-neutral-700">• {String(oi.productNameSnapshot)} × {Number(oi.quantity ?? 0).toLocaleString('bn-BD')} {String(oi.unitName ?? '')}</span>
-                      <b className="text-neutral-700">{taka(oi.lineTotal)}</b>
+                    <li key={String(oi.id)} className="flex min-w-0 items-center justify-between gap-2 text-sm">
+                      <span className="min-w-0 flex-1 break-words text-neutral-700">• {String(oi.productNameSnapshot)} × {Number(oi.quantity ?? 0).toLocaleString('bn-BD')} {String(oi.unitName ?? '')}</span>
+                      <b className="flex-none text-neutral-700">{taka(oi.lineTotal)}</b>
                     </li>
                   ))}
                 </ul>
@@ -213,23 +213,30 @@ export default function OrdersPage() {
                   </div>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
-                  <span className="text-sm font-bold">মোট: {unsynced ? <span className="text-amber-700">সিঙ্কের পরে হিসাব আসবে</span> : taka(o.total)}</span>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => void reorder(o)} className="rounded-lg border border-orange-400 px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">🔁 রি-অর্ডার</button>
-                    {/* প্রতিটি ডেলিভারড আইটেমে রিভিউ — শুধু প্রথম আইটেম নয় */}
-                    {st === 'DELIVERED' && realIts.slice(0, 4).map((ri) => {
-                      const p = products.find((x) => String(x.id) === String(ri.productId))
-                      return p?.slug ? (
-                        <Link key={String(ri.id)} href={`/product/${String(p.slug)}#review`} className="max-w-[11rem] truncate rounded-lg border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100" title={`রিভিউ: ${String(ri.productNameSnapshot ?? '')}`}>★ রিভিউ: {String(ri.productNameSnapshot ?? 'পণ্য')}</Link>
-                      ) : null
-                    })}
-                    {tl.length > 0 && (
-                      <button onClick={() => setExpanded(isOpen ? null : String(o.id))} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50">
-                        {isOpen ? 'টাইমলাইন বন্ধ' : 'টাইমলাইন দেখুন'}
-                      </button>
-                    )}
+                {/* অ্যাকশন-রো — মোবাইলে দুই সারিতে সুন্দরভাবে মোড়ানো (রিভিউ-চিপগুলো
+                    আর ওভারফ্লো/কুচকে যায় না); ডেস্কটপে এক সারিতে দুই পাশে */}
+                <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold">মোট: {unsynced ? <span className="text-amber-700">সিঙ্কের পরে হিসাব আসবে</span> : taka(o.total)}</span>
+                    <button onClick={() => void reorder(o)} className="flex-none rounded-lg border border-orange-400 px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">🔁 রি-অর্ডার</button>
                   </div>
+                  {(st === 'DELIVERED' && realIts.some((ri) => products.find((x) => String(x.id) === String(ri.productId))?.slug) || tl.length > 0) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* প্রতিটি ডেলিভারড আইটেমে রিভিউ — শুধু প্রথম আইটেম নয়;
+                          মোবাইলে প্রতিটি চিপ পুরো-প্রস্থের ট্যাপ-টার্গেট, ডেস্কটপে অটো-প্রস্থ */}
+                      {st === 'DELIVERED' && realIts.slice(0, 4).map((ri) => {
+                        const p = products.find((x) => String(x.id) === String(ri.productId))
+                        return p?.slug ? (
+                          <Link key={String(ri.id)} href={`/product/${String(p.slug)}#review`} className="w-full min-w-0 truncate rounded-lg border border-amber-400 bg-amber-50 px-3 py-2 text-center text-xs font-bold text-amber-700 hover:bg-amber-100 sm:w-auto sm:max-w-[11rem] sm:text-left" title={`রিভিউ: ${String(ri.productNameSnapshot ?? '')}`}>★ রিভিউ: {String(ri.productNameSnapshot ?? 'পণ্য')}</Link>
+                        ) : null
+                      })}
+                      {tl.length > 0 && (
+                        <button onClick={() => setExpanded(isOpen ? null : String(o.id))} className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs font-semibold text-neutral-600 hover:bg-neutral-50 sm:w-auto sm:px-3 sm:py-1.5">
+                          {isOpen ? 'টাইমলাইন বন্ধ' : 'টাইমলাইন দেখুন'}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* ডেলিভারি OTP — বড় করে দেখানো: ডেলিভারি ম্যান আসলে কাস্টমার এটাই দেখাবে */}

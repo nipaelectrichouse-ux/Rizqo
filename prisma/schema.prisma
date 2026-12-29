@@ -338,9 +338,12 @@ model Zone {
   name                  String
   upazila               String?
   district              String?
-  // জোন-কেন্দ্র (ম্যাপ-পিকার থেকে) — রাইডার রুট/জোন-ভেরিফিকেশনে কাজে লাগবে
+  // জোন-কেন্দ্র (ম্যাপ-পিকার থেকে) — কাস্টমারের ঠিকানা-পিন এই কেন্দ্রের radiusKm
+  // ব্যাসার্ধের ভেতরে পড়লেই সে জোনের ডেলিভারি-চার্জ অটো লাগবে (geo.matchZone)
   lat                   Float?
   lng                   Float?
+  /** জোন-এলাকার ব্যাসার্ধ (কিমি) — ঠিকানা-অটো-ম্যাচিংয়ের জন্য; ০ = অটো-ম্যাচ বন্ধ */
+  radiusKm              Float    @default(5)
   deliveryCharge        Decimal  @default(0) @db.Decimal(10, 2)
   minOrder              Decimal  @default(0) @db.Decimal(10, 2)
   freeDeliveryThreshold Decimal  @default(0) @db.Decimal(10, 2)

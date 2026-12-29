@@ -2,9 +2,9 @@
 
 /**
  * রিজকো — /account — আমার প্রোফাইল
- * ওয়ালেট/সাশ্রয় কার্ড, সিকিউরিটি প্রশ্ন, সাশ্রয়ের ইতিহাস, ঠিকানা (ম্যাপ-পিকার),
- * ওয়ালেট লেনদেন, প্রাইস-ওয়াচ, রেফারেল, স্টাফ প্যানেল লিংক, লগআউট।
- * (বাকি খাতা সিস্টেম বাদ — পেমেন্ট শুধু COD/ওয়ালেট।)
+ * সাশ্রয় কার্ড, সিকিউরিটি প্রশ্ন, সাশ্রয়ের ইতিহাস, ঠিকানা (ম্যাপ-পিকার),
+ * রিজকো টোকেন, প্রাইস-ওয়াচ, রেফারেল, স্টাফ প্যানেল লিংক, লগআউট।
+ * (ওয়ালেট সিস্টেম বাদ — রিওয়ার্ড এখন টোকেন-ভিত্তিক; পেমেন্ট শুধু COD।)
  */
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -31,21 +31,19 @@ const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-whit
 
 interface SavingsRow extends SyncRow { amount?: string; createdAt?: string }
 interface PointTxnRow extends SyncRow { type?: string; points?: number; note?: string; createdAt?: string }
-interface WalletTxnRow extends SyncRow { type?: string; amount?: string; createdAt?: string }
 interface WatchRow extends SyncRow { productId?: string; isActive?: boolean }
 interface ProductRow extends SyncRow { title?: string; slug?: string; imagesJson?: string[] | string }
 interface LocRow extends SyncRow { label?: string; address?: string; lat?: number; lng?: number; landmarkNote?: string; isDefault?: boolean; receiverName?: string; receiverPhone?: string }
 
 export default function AccountPage() {
   const router = useRouter()
-  const { status, user, wallet, logout, refresh } = useAuthStore()
+  const { status, user, logout, refresh } = useAuthStore()
 
   const [savingsLogs, setSavingsLogs] = useState<SavingsRow[]>([])
   const [pointTxns, setPointTxns] = useState<PointTxnRow[]>([])
   const [locations, setLocations] = useState<LocRow[]>([])
-  const [walletTxns, setWalletTxns] = useState<WalletTxnRow[]>([])
-  // রেফারেল বোনাস — ERP-র গ্রোথ-কনফিগ থেকে (আগে ৳৫০ হার্ডকোড ছিল, কনফিগ বদলালে ভুল দেখাত)
-  const [refBonusTk, setRefBonusTk] = useState(50)
+  // রেফারেল বোনাস — ERP-র গ্রোথ-কনফিগ থেকে (টোকেন-ভিত্তিক; আগে ৳৫০ হার্ডকোড ছিল)
+  const [refBonusPoints, setRefBonusPoints] = useState(50)
   const [watches, setWatches] = useState<WatchRow[]>([])
   const [products, setProducts] = useState<ProductRow[]>([])
   const [sqForm, setSqForm] = useState({ question: SEC_QUESTIONS[0], answer: '' })
@@ -59,14 +57,13 @@ export default function AccountPage() {
   const reload = useCallback(async () => {
     try {
       const db = getDb()
-      const [sl, lc, wt, pw, p, pt] = await Promise.all([
-        db.savings_logs.toArray(), db.customer_locations.toArray(), db.wallet_txns.toArray(),
+      const [sl, lc, pw, p, pt] = await Promise.all([
+        db.savings_logs.toArray(), db.customer_locations.toArray(),
         db.price_watches.toArray(), db.products.toArray(), db.point_txns.toArray(),
       ])
       setSavingsLogs([...(sl as SavingsRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
       setPointTxns([...(pt as PointTxnRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
       setLocations(lc as LocRow[])
-      setWalletTxns([...(wt as WalletTxnRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
       setWatches((pw as WatchRow[]).filter((x) => x.isActive !== false))
       setProducts(p as ProductRow[])
     } catch { /* ignore */ }
@@ -81,17 +78,17 @@ export default function AccountPage() {
     }
   }, [status, router, refresh, reload])
 
-  // রেফারেল বোনাসের সর্বশেষ কনফিগ — ERP হরমোজি-ট্যাব থেকে বদলালেই এখানে দেখাবে
+  // রেফারেল বোনাসের সর্বশেষ কনফিগ — ERP হরমোজি-ট্যাব থেকে বদলালেই এখানে দেখাবে (টোকেন)
   useEffect(() => {
-    void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { referral?: { referrerBonusTk?: number } } }) => {
-      if (j.ok && typeof j.growth?.referral?.referrerBonusTk === 'number') setRefBonusTk(Math.max(0, j.growth.referral.referrerBonusTk))
+    void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { signup?: { referrerBonusPoints?: number } } }) => {
+      if (j.ok && typeof j.growth?.signup?.referrerBonusPoints === 'number') setRefBonusPoints(Math.max(0, j.growth.signup.referrerBonusPoints))
     }).catch(() => undefined)
   }, [])
 
-  // লাইভ — পুলে রো এলেই পেজ অটো-রিফ্রেশ; ওয়ালেট/পয়েন্ট /me থেকে আসে, তাই refresh()
+  // লাইভ — পুলে রো এলেই পেজ অটো-রিফ্রেশ; টোকেন/পয়েন্ট /me থেকে আসে, তাই refresh()
   useLiveSync((tables) => {
     void reload()
-    if (tables.includes('wallet_txns') || tables.includes('orders')) void refresh()
+    if (tables.includes('orders')) void refresh()
   }, 4000, [reload, refresh])
 
   if (status !== 'authenticated' || !user) {
@@ -236,10 +233,9 @@ export default function AccountPage() {
             <p className="text-sm text-neutral-500">{user.phone}</p>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-lg bg-teal-50 px-4 py-2"><p className="text-[10px] text-neutral-500">ওয়ালেট</p><p className="font-bold text-teal-700">{taka(wallet?.balance)}</p></div>
+        <div className="grid w-full max-w-xs grid-cols-2 gap-2 text-center sm:w-auto">
           <div className="rounded-lg bg-green-50 px-4 py-2"><p className="text-[10px] text-neutral-500">মোট সাশ্রয়</p><p className="font-bold text-green-700">{taka(user.totalSaved)}</p></div>
-          <div className="rounded-lg bg-amber-50 px-4 py-2"><p className="text-[10px] text-neutral-500">পয়েন্ট</p><p className="font-bold text-amber-700">{(user.pointsBalance ?? 0).toLocaleString('bn-BD')}</p></div>
+          <div className="rounded-lg bg-amber-50 px-4 py-2"><p className="text-[10px] text-neutral-500">রিজকো টোকেন</p><p className="font-bold text-amber-700">🎁 {(user.pointsBalance ?? 0).toLocaleString('bn-BD')}</p></div>
         </div>
       </div>
 
@@ -293,15 +289,15 @@ export default function AccountPage() {
         )}
       </section>
 
-      {/* রিজকো পয়েন্ট — Hormozi loyalty: অর্ডারে জমে, চেকআউটে টাকায় বদলায় */}
+      {/* রিজকো টোকেন — Hormozi loyalty: অর্ডারে জমে, চেকআউটে টাকায় বদলায় */}
       <section className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50/60 p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-bold">🎁 রিজকো পয়েন্ট <span className="ml-1 text-xs font-normal text-neutral-500">{user.pointsBalance.toLocaleString('bn-BD')} পয়েন্ট</span></p>
-          <Link href="/products" className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600">পয়েন্ট বদলাতে কিনুন →</Link>
+          <p className="text-sm font-bold">🎁 রিজকো টোকেন <span className="ml-1 text-xs font-normal text-neutral-500">{(user.pointsBalance ?? 0).toLocaleString('bn-BD')} টোকেন</span></p>
+          <Link href="/products" className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600">টোকেন বদলাতে কিনুন →</Link>
         </div>
-        <p className="mt-1 text-xs text-neutral-500">প্রতিটি অর্ডারে পয়েন্ট জমে — চেকআউটে পয়েন্ট বদলে টাকায় ছাড় নিন। কত পয়েন্টে ১ টাকা — হরমোজি গ্রোথ সেটিংসে সেট হয়।</p>
+        <p className="mt-1 text-xs text-neutral-500">প্রতিটি অর্ডারে টোকেন জমে — চেকআউটে টোকেন বদলে টাকায় ছাড় নিন। কত টোকেনে ১ টাকা — হরমোজি গ্রোথ সেটিংসে সেট হয়।</p>
         {pointTxns.length === 0 ? (
-          <p className="mt-2 text-xs text-neutral-400">অর্ডার করলেই পয়েন্ট জমা হবে — ইতিহাস এখানে দেখা যাবে</p>
+          <p className="mt-2 text-xs text-neutral-400">অর্ডার করলেই টোকেন জমা হবে — ইতিহাস এখানে দেখা যাবে</p>
         ) : (
           <ul className="mt-2 divide-y divide-amber-100">
             {pointTxns.slice(0, 8).map((t) => (
@@ -312,7 +308,7 @@ export default function AccountPage() {
                   <span className="ml-2 text-xs text-neutral-400">{bnTime(t.createdAt)}</span>
                 </div>
                 <b className={Number(t.points ?? 0) >= 0 ? 'text-green-700' : 'text-red-600'}>
-                  {Number(t.points ?? 0) >= 0 ? '+' : ''}{Number(t.points ?? 0).toLocaleString('bn-BD')} পয়েন্ট
+                  {Number(t.points ?? 0) >= 0 ? '+' : ''}{Number(t.points ?? 0).toLocaleString('bn-BD')} টোকেন
                 </b>
               </li>
             ))}
@@ -383,28 +379,6 @@ export default function AccountPage() {
         )}
       </section>
 
-      {/* ওয়ালেট লেনদেন */}
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-bold">ওয়ালেট লেনদেন</p>
-        {walletTxns.length === 0 ? (
-          <p className="mt-2 text-xs text-neutral-400">এখনো কোনো লেনদেন নেই</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-neutral-100">
-            {walletTxns.slice(0, 8).map((t) => (
-              <li key={String(t.id)} className="flex items-center justify-between py-1.5 text-sm">
-                <div>
-                  <span className="text-neutral-700">{TXN_BN[String(t.type)] ?? String(t.type)}</span>
-                  <span className="ml-2 text-xs text-neutral-400">{bnTime(t.createdAt)}</span>
-                </div>
-                <b className={String(t.type) === 'ORDER_PAYMENT' ? 'text-red-600' : 'text-green-700'}>
-                  {String(t.type) === 'ORDER_PAYMENT' ? '−' : '+'}{taka(t.amount)}
-                </b>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       {/* প্রাইস-ওয়াচ */}
       {watches.length > 0 && (
         <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
@@ -425,7 +399,7 @@ export default function AccountPage() {
 
       {/* রেফারেল */}
       <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-bold">রেফার করুন — দুজনেই {taka(refBonusTk)} পান</p>
+        <p className="text-sm font-bold">রেফার করুন — দুজনেই 🎁 {refBonusPoints.toLocaleString('bn-BD')} টোকেন পান</p>
         <p className="mt-1 text-xs text-neutral-500">আপনার কোড:</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <code className="rounded bg-neutral-100 px-3 py-1.5 font-mono text-sm font-bold text-teal-700">{user.referralCode}</code>

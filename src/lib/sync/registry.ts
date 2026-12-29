@@ -75,7 +75,7 @@ const zones: TableRule = {
   model: 'zone',
   cursorField: 'updatedAt',
   pullScope: 'public',
-  pullFields: ['name', 'upazila', 'district', 'lat', 'lng', 'deliveryCharge', 'minOrder', 'freeDeliveryThreshold', 'isActive'],
+  pullFields: ['name', 'upazila', 'district', 'lat', 'lng', 'radiusKm', 'deliveryCharge', 'minOrder', 'freeDeliveryThreshold', 'isActive'],
   pullLimit: 100,
 }
 
@@ -298,13 +298,7 @@ const referrals: TableRule = {
   pullLimit: 100,
 }
 
-const dueLedgers: TableRule = {
-  model: 'dueLedger',
-  cursorField: 'updatedAt',
-  ownerFields: ['customerId'],
-  pullFields: ['customerId', 'orderId', 'amount', 'paidAmount', 'status', 'dueDate', 'settledAt', 'note'],
-  pullLimit: 100,
-}
+// বাকি খাতা (dueLedger) সিঙ্ক-রুল বাদ — সিস্টেম থেকে সম্পূর্ণ সরানো হয়েছে
 
 // ─── স্টাফ (ERP) টেবিল ────────────────────────────────────────────────────────
 const ledgerMovements: TableRule = {
@@ -372,7 +366,6 @@ export const REGISTRY: Record<string, TableRule> = {
   savings_logs: savingsLogs,
   point_txns: pointTxns,
   referrals,
-  due_ledgers: dueLedgers,
   ledger_movements: ledgerMovements,
   demand_signals: demandSignals,
   rate_book_entries: rateBookEntries,
