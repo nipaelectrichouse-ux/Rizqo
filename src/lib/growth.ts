@@ -87,6 +87,14 @@ export interface GrowthConfig {
     /** লগইন পেজের নোট — রেফারেল ছাড়া উপহার নেই বোঝাতে */
     noReferralNote: string
   }
+  /** ফ্ল্যাশ সেল — /flash-sale পেজ + হোমের কাউন্টডাউন এখান থেকে চলে (Daraz-স্টাইল) */
+  flash: {
+    enabled: boolean
+    /** ISO datetime — কাউন্টডাউনের শেষ-সময়; null হলে সক্রিয় অফারের endsAt ফলব্যাক */
+    endsAt: string | null
+    title: string
+    subtitle: string
+  }
 }
 
 export const GROWTH_DEFAULTS: GrowthConfig = {
@@ -145,11 +153,17 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     referrerBonusTk: 50,
     noReferralNote: 'রেফারেল কোড ছাড়া অ্যাকাউন্ট খুললে উপহার নেই — বন্ধুর কোড দিলেই টাকা উপহার',
   },
+  flash: {
+    enabled: true,
+    endsAt: null,
+    title: '⚡ ফ্ল্যাশ সেল',
+    subtitle: 'সীমিত সময়ের সেরা ছাড় — শেষ হওয়ার আগেই কিনে ফেলুন',
+  },
 }
 
 // ─── ভ্যালিড সেকশন কি ─────────────────────────────────────────────────────────
 
-const SECTIONS = ['offerStack', 'referral', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup'] as const
+const SECTIONS = ['offerStack', 'referral', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup', 'flash'] as const
 export type GrowthSectionKey = (typeof SECTIONS)[number]
 
 function sanitizeItem(i: unknown): { icon: string; title: string; desc: string } {
@@ -235,6 +249,17 @@ function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unkn
         noReferralNote: s('noReferralNote', 200, GROWTH_DEFAULTS.signup.noReferralNote),
       }
     }
+    case 'flash': {
+      // endsAt — বৈধ ISO তারিখ হলে সেভ, নইলে null (কাউন্টডাউন ফলব্যাকে যাবে)
+      const rawEnd = typeof o.endsAt === 'string' && o.endsAt.trim() ? o.endsAt.trim() : null
+      const endT = rawEnd ? Date.parse(rawEnd) : NaN
+      return {
+        enabled: Boolean(o.enabled),
+        endsAt: rawEnd && !Number.isNaN(endT) ? new Date(endT).toISOString() : null,
+        title: s('title', 80, GROWTH_DEFAULTS.flash.title),
+        subtitle: s('subtitle', 160, GROWTH_DEFAULTS.flash.subtitle),
+      }
+    }
   }
 }
 
@@ -254,6 +279,7 @@ export async function getGrowth(): Promise<GrowthConfig> {
     headings: { ...GROWTH_DEFAULTS.headings, ...(byKey.get('headings') as Partial<GrowthConfig['headings']> | undefined) },
     points: { ...GROWTH_DEFAULTS.points, ...(byKey.get('points') as Partial<GrowthConfig['points']> | undefined) },
     signup: { ...GROWTH_DEFAULTS.signup, ...(byKey.get('signup') as Partial<GrowthConfig['signup']> | undefined) },
+    flash: { ...GROWTH_DEFAULTS.flash, ...(byKey.get('flash') as Partial<GrowthConfig['flash']> | undefined) },
   } satisfies GrowthConfig
 }
 

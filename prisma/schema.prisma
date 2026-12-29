@@ -433,6 +433,8 @@ model Product {
   @@index([categoryId, isActive])
   @@index([brand])
   @@index([updatedAt]) // real-time delta pull
+  @@index([soldCount]) // বেস্ট-সেলার সর্ট (হোম + /products?sort=popular)
+  @@index([currentPrice]) // দাম-ফিল্টার/সর্ট
 }
 
 // ----------------------------------------------------------------------------
@@ -492,6 +494,7 @@ model Review {
   rating             Int      // 1-5
   title              String?
   comment            String?  @db.Text
+  imagesJson         String?  // ছবি-সহ রিভিউ — ImgBB URL-এর JSON array (বিশ্বাস বাড়ায়)
   isVerifiedPurchase Boolean  @default(false)
   isActive           Boolean  @default(true)
   createdAt          DateTime @default(now())

@@ -97,7 +97,7 @@ function LoginInner() {
           </div>
           {mode === 'register' && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-600">রেফারেল কোড (ঐচ্ছিক — কোড দিলে সাথে সাথেই ৳{giftTk.toLocaleString('bn-BD')} উপহার; ছাড়া খুললে ০ টাকা)</label>
+              <label className="mb-1 block text-xs font-medium text-neutral-600">{giftTk > 0 ? `রেফারেল কোড (ঐচ্ছিক — কোড দিলে সাথে সাথেই ৳${giftTk.toLocaleString('bn-BD')} উপহার; ছাড়া খুললে ০ টাকা)` : 'রেফারেল কোড (ঐচ্ছিক)'}</label>
               <input className={inputCls} value={f.referralCode} onChange={(e) => setF({ ...f, referralCode: e.target.value.toUpperCase() })} placeholder="RZQ-XXXXXX" />
             </div>
           )}
@@ -127,7 +127,7 @@ function LoginInner() {
                   }
                 })())}
           >
-            {busy ? 'অপেক্ষা করুন…' : mode === 'login' ? 'লগইন করুন' : `অ্যাকাউন্ট খুলুন — রেফারেল দিলে ৳${giftTk.toLocaleString('bn-BD')} উপহার`}
+            {busy ? 'অপেক্ষা করুন…' : mode === 'login' ? 'লগইন করুন' : giftTk > 0 ? `অ্যাকাউন্ট খুলুন — রেফারেল দিলে ৳${giftTk.toLocaleString('bn-BD')} উপহার` : 'অ্যাকাউন্ট খুলুন'}
           </button>
 
           <p className="text-center text-xs text-neutral-400">

@@ -1,98 +1,39 @@
 'use client'
 
 /**
- * রিজকো — ম্যাপ-পিকার v2 (Leaflet + OpenStreetMap টাইল, API key ছাড়া)
+ * রিজকো — ম্যাপ-পিকার v3 (Leaflet npm-বান্ডলড + OpenStreetMap টাইল, API key ছাড়া)
  *
- * USER-FRIENDLY UX (আপগ্রেড):
- * - টাইল প্রোভাইডার অটো-ফলব্যাক: OSM ফেল হলে CARTO Voyager → CARTO Light
- *   (নেটওয়ার্কে এক প্রোভাইডার ব্লক থাকলেও ম্যাপ চলবে)
- * - ফুলস্ক্রিন মোড — মোবাইলে বড় ম্যাপে নিখুঁত পিন; "ঠিক আছে" দিয়ে ফেরত
- * - লোড স্পিনার + ব্যর্থ হলে ব্যাখ্যা + আবার-চেষ্টা
- * - বড় পিন (পালস + ড্রপ-অ্যানিমেশন) — প্রতিবার পিন বসলে অ্যানিমেট হয়
- * - GPS accuracy বৃত্ত — কতটা নিখুঁত লোকেশন পাওয়া গেছে দেখায়
- * - ট্যাপ/ড্র্যাগ → রিভার্স-জিওকোডে ঠিকানা অটো-পূরণ + কপি বোতাম
- * - সার্চ (Nominatim, বাংলাদেশ-লকড) + ক্লিয়ার বোতাম
- * - সেভ করা লোকেশনে অটো-সেন্টার + জুম
+ * v3-তে যা বদল (আগের "কাজ করে না" রিপোর্টের মূল কারণগুলো):
+ * 1. Leaflet এখন npm প্যাকেজ — অ্যাপের সাথেই বান্ডল হয়। CDN/SRI/হ্যাশ-মিসম্যাচ/
+ *    jsdelivr-ব্লক — কোনোটাই আর ম্যাপ ভাঙতে পারে না (আগে ভাঙা CSS-এ টাইল ছড়িয়ে যেত)।
+ * 2. GPS-এরর আর ম্যাপ-লোড-এরর আলাদা — GPS অনুমতি না দিলেও ম্যাপ চলতে থাকে
+ *    (আগে GPS-denied পুরো ম্যাপ ঢেকে "লোড করা যায়নি" দেখাত — ভুল মেসেজ)।
+ * 3. জিওকোড (ঠিকানা-অটো + সার্চ) সার্ভার-প্রক্সি (/api/geo/*) দিয়ে — NAT শেয়ার্ড
+ *    IP-তেও Nominatim 403 আর আসবে না, এজ-ক্যাশে দ্রুত।
+ * 4. ঠিকানা অটো-পূরণ শুধু খালি ঘরে বসে; ইউজারের টাইপ করা বাসা/ফ্ল্যাট আর মোছে না —
+ *    ওভাররাইড করতে চাইলে "ঠিকানায় বসান" বোতাম (স্পষ্ট অনুমতি)।
+ * 5. হাতে-পিন বসালে পুরনো GPS accuracy মুছে যায় (ভুল ± মিটার ব্যাজ আর থাকে না)।
  *
- * ইন্টারনেট লাগে শুধু টাইল/জিওকোডের জন্য — পিনের lat/lng ক্লায়েন্টেই থাকে,
- * সেভ অফলাইন-সিঙ্কেও হয় (customer_locations push)।
+ * বাকি সব v2-র UX: টাইল-ফলব্যাক চেইন, ফুলস্ক্রিন, বড় পালস-পিন, accuracy বৃত্ত,
+ * সার্চ, কপি বোতাম, বাংলাদেশ-বাউন্ড চেক।
  */
+import 'leaflet/dist/leaflet.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type * as LeafletNS from 'leaflet'
+
+export interface MapPickerChangeOpts {
+  accuracy?: number
+  /** রিভার্স-জিওকোড থেকে ঠিকানা — প্যারেন্ট খালি ঘরে বসাবে (টাইপ-করা টেক্সট রক্ষা) */
+  autoAddress?: string
+  /** ইউজার স্পষ্টভাবে "ঠিকানায় বসান" চাপলে — প্যারেন্ট সরাসরি বসাবে */
+  forceAddress?: string
+}
 
 interface MapPickerProps {
   lat: number
   lng: number
-  onChange: (lat: number, lng: number, opts?: { accuracy?: number; autoAddress?: string }) => void
+  onChange: (lat: number, lng: number, opts?: MapPickerChangeOpts) => void
   height?: number
-}
-
-interface LMap {
-  remove: () => void
-  setView: (c: [number, number], z?: number) => unknown
-  getZoom: () => number
-  invalidateSize: () => unknown
-  on: (ev: string, fn: (e: { latlng: { lat: number; lng: number } }) => void) => unknown
-}
-interface LMarker {
-  setLatLng: (c: [number, number]) => unknown
-  getLatLng: () => { lat: number; lng: number }
-  setIcon: (icon: unknown) => unknown
-  on: (ev: string, fn: (e: { target?: unknown }) => void) => unknown
-}
-interface LTileLayer {
-  addTo: (m: LMap) => unknown
-  remove: () => unknown
-  on: (ev: string, fn: (e: unknown) => void) => unknown
-  off: (ev: string) => unknown
-}
-interface LCircle {
-  setLatLng: (c: [number, number]) => unknown
-  setRadius: (r: number) => unknown
-  remove: () => unknown
-}
-interface LGlobal {
-  map: (el: HTMLElement, opts?: Record<string, unknown>) => LMap
-  tileLayer: (url: string, opts?: Record<string, unknown>) => LTileLayer
-  marker: (c: [number, number], opts?: Record<string, unknown>) => LMarker & { addTo: (m: LMap) => LMarker }
-  divIcon: (opts: Record<string, unknown>) => unknown
-  circle: (c: [number, number], opts?: Record<string, unknown>) => LCircle & { addTo: (m: LMap) => LCircle }
-}
-
-let leafletCssInjected = false
-
-/** Leaflet JS/CSS CDN থেকে লোড (একবারই) */
-function loadLeaflet(): Promise<LGlobal> {
-  return new Promise((resolve, reject) => {
-    const w = window as unknown as { L?: LGlobal }
-    if (w.L) { resolve(w.L); return }
-    if (!leafletCssInjected) {
-      leafletCssInjected = true
-      const css = document.createElement('link')
-      css.rel = 'stylesheet'
-      css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css'
-      // SRI অবশ্যই min.css-এর সাথে মিলতে হবে — ভুল হ্যাশে ব্রাউজার CSS ব্লক করে
-      // এবং ম্যাপ সম্পূর্ণ ভেঙে যায় (টাইল মিসঅ্যালাইন, পিন ভুল জায়গায়)।
-      css.integrity = 'sha256-QZFpF9DkpabUBLoCc7fQJVCmtag/LaVAfAkUJSfuNyY='
-      css.crossOrigin = ''
-      document.head.appendChild(css)
-    }
-    const w2 = window as unknown as { L?: LGlobal; __leafletLoading?: Promise<void> }
-    if (!w2.__leafletLoading) {
-      w2.__leafletLoading = new Promise<void>((res, rej) => {
-        const sc = document.createElement('script')
-        sc.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'
-        sc.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='
-        sc.crossOrigin = ''
-        sc.onload = () => res()
-        sc.onerror = () => { w2.__leafletLoading = undefined; rej(new Error('Leaflet লোড ব্যর্থ')) }
-        document.head.appendChild(sc)
-      })
-    }
-    w2.__leafletLoading!.then(() => {
-      if (w2.L) resolve(w2.L)
-      else reject(new Error('Leaflet পাওয়া যায়নি'))
-    }).catch(reject)
-  })
 }
 
 /** বাংলাদেশের ভেতরে আছে কি না (ভুল পিন সেভ রোধ) */
@@ -100,24 +41,25 @@ function inBangladesh(lat: number, lng: number): boolean {
   return lat >= 20.5 && lat <= 26.7 && lng >= 88.0 && lng <= 92.7
 }
 
-/** Nominatim রিভার্স-জিওকোড — ছোট ঠিকানা স্ট্রিং (পাবলিক API — সেকেন্ডে ১+ রিকোয়েস্ট সীমা) */
-let lastGeoAt = 0
+/** রিভার্স-জিওকোড — সার্ভার-প্রক্সি দিয়ে (NAT/রেট-লিমিট সেফ) */
 async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
   try {
-    // থ্রটল — Nominatim রেট-লিমিট (403) এলে সব ঠিকানা অটো-আনা বন্ধ হয়ে যায়
-    const gap = Date.now() - lastGeoAt
-    if (gap < 1100) await new Promise((r) => setTimeout(r, 1100 - gap))
-    lastGeoAt = Date.now()
-    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=bn,en`, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(8000),
-    })
-    const j = (await res.json()) as { display_name?: string; name?: string }
-    return j.display_name ?? j.name ?? null
+    const res = await fetch(`/api/geo/reverse?lat=${lat}&lng=${lng}`, { signal: AbortSignal.timeout(9_000) })
+    const j = (await res.json()) as { ok?: boolean; address?: string | null }
+    return j.ok ? (j.address ?? null) : null
   } catch { return null }
 }
 
 interface SuggestRow { display_name: string; lat: string; lon: string }
+
+/** ঠিকানা-সার্চ — সার্ভার-প্রক্সি (বাংলাদেশ-লকড) */
+async function searchPlaces(term: string): Promise<SuggestRow[]> {
+  try {
+    const res = await fetch(`/api/geo/search?q=${encodeURIComponent(term)}`, { signal: AbortSignal.timeout(9_000) })
+    const j = (await res.json()) as { ok?: boolean; rows?: SuggestRow[] }
+    return j.ok && Array.isArray(j.rows) ? j.rows : []
+  } catch { return [] }
+}
 
 /** কাস্টম পিন — বড়, স্পষ্ট, পালস + ড্রপ-অ্যানিমেশনসহ (ডিফল্ট ছোট পিন মোবাইলে হারায়) */
 function pinHtml(animate: boolean): string {
@@ -138,21 +80,25 @@ const TILE_PROVIDERS: { url: string; label: string }[] = [
   { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', label: 'CARTO-Light' },
 ]
 
+type Leaflet = typeof LeafletNS
+
 export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) {
   const divRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<LMap | null>(null)
-  const markerRef = useRef<LMarker | null>(null)
-  const tileRef = useRef<LTileLayer | null>(null)
-  const circleRef = useRef<LCircle | null>(null)
-  const LRef = useRef<LGlobal | null>(null)
+  const mapRef = useRef<LeafletNS.Map | null>(null)
+  const markerRef = useRef<LeafletNS.Marker | null>(null)
+  const tileRef = useRef<LeafletNS.TileLayer | null>(null)
+  const circleRef = useRef<LeafletNS.Circle | null>(null)
+  const LRef = useRef<Leaflet | null>(null)
   const providerIdxRef = useRef(0)
   const tileErrRef = useRef(0)
   const onChangeRef = useRef(onChange)
-  // প্রতি রেন্ডারে সর্বশেষ onChange রেফে সিঙ্ক (রেন্ডারে রেফ না ছুঁয়ে — effect-এ)
   useEffect(() => { onChangeRef.current = onChange })
 
   const [ready, setReady] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
+  // ম্যাপ-লোড ব্যর্থ (ম্যাপ ঢেকে যাবে + রিট্রাই) — GPS-সমস্যা এখানে আসবে না
+  const [loadErr, setLoadErr] = useState<string | null>(null)
+  // GPS সমস্যা — শুধু ইনলাইন হিন্ট (ম্যাপ চলতে থাকে)
+  const [gpsErr, setGpsErr] = useState<string | null>(null)
   const [geoHint, setGeoHint] = useState<string | null>(null)
   const [resolvedAddr, setResolvedAddr] = useState<string | null>(null)
   const [gpsBusy, setGpsBusy] = useState(false)
@@ -199,13 +145,13 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
     tileRef.current = layer
   }
 
-  /** রিভার্স-জিওকোড — ঠিকানা কার্ডে দেখায় + autoAddress হিসেবে ফেরত */
-  const resolveAddress = useCallback((la: number, ln: number, opts?: { accuracy?: number }): void => {
+  /** রিভার্স-জিওকোড — ঠিকানা কার্ডে দেখায়; autoAddress শুধু খালি ঘরে যাবে (forceAddress স্পষ্ট-বোতামে) */
+  const resolveAddress = useCallback((la: number, ln: number, opts?: MapPickerChangeOpts): void => {
     setGeoHint('ঠিকানা আনা হচ্ছে…')
     void reverseGeocode(la, ln).then((a) => {
       if (a) {
         setResolvedAddr(a)
-        setGeoHint('ঠিকানা পাওয়া গেছে ✔ — প্রয়োজনে বাসা/ফ্ল্যাট নম্বর যোগ করুন')
+        setGeoHint('ঠিকানা পাওয়া গেছে ✔ — খালি ঘরে অটো-বসবে; টাইপ-করা থাকলে "ঠিকানায় বসান" চাপুন')
         onChangeRef.current(la, ln, { ...(opts ?? {}), autoAddress: a })
       } else {
         setResolvedAddr(null)
@@ -233,28 +179,30 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
     setAccuracy(null)
   }, [])
 
-  // ম্যাপ ইনিশিয়ালাইজ (একবার; ব্যর্থ হলে retry-তে আবার)
+  // ম্যাপ ইনিশিয়ালাইজ (একবার; ব্যর্থ হলে retry-তে আবার) — npm-বান্ডলড Leaflet
   useEffect(() => {
     let dead = false
-    loadLeaflet().then((L) => {
+    void import('leaflet').then((mod) => {
+      const L = ((mod as unknown as { default?: Leaflet }).default ?? (mod as unknown as Leaflet)) as Leaflet
       if (dead || !divRef.current || mapRef.current) return
       LRef.current = L
       const map = L.map(divRef.current, { zoomControl: true })
       const pin = L.marker([lat, lng], { draggable: true, icon: L.divIcon({ html: pinHtml(true), className: 'rzq-pin-icon', iconSize: [34, 46], iconAnchor: [17, 44] }) }).addTo(map)
       map.setView([lat, lng], 16)
-      map.on('click', (e) => {
+      // ট্যাপ → পিন সেট; accuracy সাফ (আগের GPS-মিটার আর প্রযোজ্য নয়)
+      map.on('click', (e: LeafletNS.LeafletMouseEvent) => {
         const { lat: la, lng: ln } = e.latlng
         pin.setLatLng([la, ln])
         bouncePin()
         clearAccuracyCircle()
-        onChangeRef.current(la, ln)
-        resolveAddress(la, ln)
+        onChangeRef.current(la, ln, { accuracy: undefined })
+        resolveAddress(la, ln, { accuracy: undefined })
       })
-      pin.on('dragend' as never, () => {
+      pin.on('dragend', () => {
         const c = pin.getLatLng()
-        onChangeRef.current(c.lat, c.lng)
+        onChangeRef.current(c.lat, c.lng, { accuracy: undefined })
         clearAccuracyCircle()
-        resolveAddress(c.lat, c.lng)
+        resolveAddress(c.lat, c.lng, { accuracy: undefined })
       })
       mapRef.current = map
       markerRef.current = pin
@@ -262,7 +210,7 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
       // কন্টেইনার পরে দৃশ্যমান হলে (ট্যাব/ফর্ম টগল) সাইজ ঠিক করা
       setTimeout(() => { map.invalidateSize() }, 60)
       setReady(true)
-    }).catch((e: Error) => setErr(e.message))
+    }).catch((e: Error) => { if (!dead) setLoadErr(e.message || 'ম্যাপ লোড করা যায়নি') })
     return () => {
       dead = true
       mapRef.current?.remove()
@@ -274,11 +222,12 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadTick])
 
-  // রিসাইজে টাইল ঠিক রাখা
+  // রিসাইজে টাইল ঠিক রাখা (ResizeObserver — ফর্ম-টগলেও ধরা পড়ে)
   useEffect(() => {
-    const onResize = (): void => { mapRef.current?.invalidateSize() }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    if (!divRef.current) return
+    const ro = new ResizeObserver(() => { mapRef.current?.invalidateSize() })
+    ro.observe(divRef.current)
+    return () => ro.disconnect()
   }, [])
 
   // ফুলস্ক্রিন টগলে ম্যাপ সাইজ + বডি স্ক্রল-লক
@@ -306,8 +255,8 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
   }, [lat, lng])
 
   const gpsLocate = useCallback(() => {
-    if (!navigator.geolocation) { setErr('এই ডিভাইসে GPS নেই'); return }
-    setGpsBusy(true); setErr(null)
+    if (!navigator.geolocation) { setGpsErr('এই ডিভাইসে GPS নেই — ম্যাপে ট্যাপ করে পিন বসান'); return }
+    setGpsBusy(true); setGpsErr(null)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const la = pos.coords.latitude, ln = pos.coords.longitude
@@ -321,13 +270,17 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
         void reverseGeocode(la, ln).then((a) => {
           if (a) {
             setResolvedAddr(a)
-            setGeoHint('ঠিকানা নিচের ঘরে এসেছে ✔ — প্রয়োজনে বাসা/ফ্ল্যাট নম্বর যোগ করুন')
+            setGeoHint('ঠিকানা পাওয়া গেছে ✔ — খালি ঘরে অটো-বসবে; পিন টেনে ঘরের সঠিক জায়গায় আনুন')
             onChangeRef.current(la, ln, { accuracy: acc, autoAddress: a })
           }
         })
         setGpsBusy(false)
       },
-      () => { setErr('GPS অনুমতি দিন অথবা ম্যাপে ট্যাপ করে পিন বসান'); setGpsBusy(false) },
+      () => {
+        // GPS ফেল = শুধু হিন্ট — ম্যাপ ঢেকে যাবে না (v2-র ভুল আচরণ)
+        setGpsErr('GPS অনুমতি দিন অথবা সরাসরি ম্যাপে ট্যাপ করে পিন বসান')
+        setGpsBusy(false)
+      },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
     )
   }, [showAccuracyCircle])
@@ -337,15 +290,9 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
     if (!term.trim()) { setRows([]); return }
     debounce.current = setTimeout(async () => {
       setSearching(true)
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(term.trim())}&countrycodes=bd&viewbox=88.0,26.7,92.7,20.5&limit=6&accept-language=bn,en`, {
-          headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(8000),
-        })
-        const j = (await res.json()) as SuggestRow[]
-        setRows(j)
-        if (!Array.isArray(j) || j.length === 0) setGeoHint('কিছু পাওয়া যায়নি — এলাকার নাম বদলে আবার লিখুন')
-      } catch { setGeoHint('সার্চ এখন কাজ করছে না — ম্যাপে ট্যাপ করে পিন বসান') }
+      const j = await searchPlaces(term.trim())
+      setRows(j)
+      if (j.length === 0) setGeoHint('কিছু পাওয়া যায়নি — এলাকার নাম বদলে আবার লিখুন')
       setSearching(false)
     }, 450)
   }, [])
@@ -356,10 +303,19 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
     mapRef.current?.setView([la, ln], 17)
     bouncePin()
     clearAccuracyCircle()
-    onChangeRef.current(la, ln, { autoAddress: r.display_name })
+    onChangeRef.current(la, ln, { accuracy: undefined, autoAddress: r.display_name })
     setResolvedAddr(r.display_name)
-    setGeoHint('ঠিকানা নিচের ঘরে এসেছে ✔ — পিন টেনে ঘরের একদম সঠিক জায়গায় আনুন')
+    setGeoHint('ঠিকানা পাওয়া গেছে ✔ — পিন টেনে ঘরের একদম সঠিক জায়গায় আনুন')
     setRows([]); setQ('')
+  }
+
+  /** স্পষ্ট-অনুমতি — রিভার্স-জিওকোড ঠিকানা ইউজারের ঠিকানা-ঘরে বসাও */
+  const applyResolved = (): void => {
+    const pin = markerRef.current
+    if (!resolvedAddr || !pin) return
+    const c = pin.getLatLng()
+    onChangeRef.current(c.lat, c.lng, { forceAddress: resolvedAddr })
+    setGeoHint('ঠিকানা ঘরে বসে গেছে ✔')
   }
 
   const copyAddr = async (): Promise<void> => {
@@ -373,18 +329,18 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
   const mapBox = (
     <div className={full ? 'relative w-full flex-1' : 'relative h-full w-full'} style={full ? undefined : { height }}>
       <div ref={divRef} className="h-full w-full bg-neutral-100" />
-      {!ready && !err && (
+      {!ready && !loadErr && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-50">
           <span className="h-8 w-8 animate-spin rounded-full border-4 border-teal-500 border-t-transparent" />
           <p className="text-xs font-semibold text-neutral-500">ম্যাপ লোড হচ্ছে…</p>
         </div>
       )}
-      {err && (
+      {loadErr && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-neutral-50 px-6 text-center">
           <p className="text-2xl">🗺️</p>
-          <p className="text-xs font-semibold text-neutral-600">ম্যাপ লোড করা যায়নি — ইন্টারনেট চেক করুন</p>
+          <p className="text-xs font-semibold text-neutral-600">ম্যাপ লোড করা যায়নি</p>
           <p className="text-[11px] text-neutral-400">নেট ছাড়াও নিচে ঠিকানা লিখে সেভ করা যাবে — নেট এলে ম্যাপ চলবে</p>
-          <button type="button" className="rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-teal-700" onClick={() => { setErr(null); setLoadTick((t) => t + 1) }}>
+          <button type="button" className="rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-teal-700" onClick={() => { setLoadErr(null); setLoadTick((t) => t + 1) }}>
             আবার চেষ্টা করুন
           </button>
         </div>
@@ -411,9 +367,7 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
     </div>
   )
 
-  // একক স্টেবল ট্রি — ফুলস্ক্রিনে শুধু ক্লাস বদল (আগে দুই আলাদা JSX ট্রি ছিল:
-  // React রিকনসাইল ম্যাপ-কন্টেইনারকে ভুল স্লটে বসিয়ে দিত — ম্যাপ ভেঙে যেত)।
-  // ম্যাপ-ডিভ কখনো আনমাউন্ট হয় না, তাই পিন/লেয়ার ফুলস্ক্রিনেও জীবিত থাকে।
+  // একক স্টেবল ট্রি — ফুলস্ক্রিনে শুধু ক্লাস বদল (ম্যাপ-ডিভ কখনো আনমাউন্ট হয় না)
   return (
     <div className={full
       ? 'fixed inset-0 z-[10000] flex flex-col bg-white'
@@ -487,11 +441,13 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
       {resolvedAddr && (
         <div className="mx-2.5 mb-1.5 flex items-center gap-2 rounded-lg border border-teal-100 bg-teal-50/60 px-2.5 py-1.5">
           <p className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-snug text-neutral-700">🏠 {resolvedAddr}</p>
+          <button type="button" className="flex-none rounded border border-teal-300 bg-white px-2 py-1 text-[10px] font-bold text-teal-700 hover:bg-teal-50" onClick={applyResolved}>ঠিকানায় বসান</button>
           <button type="button" className="flex-none rounded border border-teal-200 bg-white px-2 py-1 text-[10px] font-bold text-teal-700 hover:bg-teal-50" onClick={() => void copyAddr()}>কপি</button>
         </div>
       )}
       {geoHint && <p className="px-2.5 pb-1.5 text-[11px] font-medium text-teal-700">{geoHint}</p>}
-      {err && <p className="px-2.5 pb-2 text-xs text-red-500">{err}</p>}
+      {/* GPS-সমস্যা — ইনলাইন হিন্ট (ম্যাপ জীবিত থাকে); ম্যাপ-লোড-এরর ওপরে আলাদা */}
+      {gpsErr && <p className="px-2.5 pb-2 text-xs font-medium text-red-500">{gpsErr}</p>}
     </div>
   )
 }

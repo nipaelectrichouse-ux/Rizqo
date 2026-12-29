@@ -25,7 +25,8 @@ export const metadata = {
 
 export default async function HomePage() {
   const [data, growth] = await Promise.all([homeData(), getGrowth()])
-  const flashEnd = data.offers.find((o) => o.endsAt)?.endsAt ?? null
+  // কাউন্টডাউন-শেষ — অ্যাডমিন-সেট ফ্ল্যাশ-সেল সময় আগে (ERP হরমোজি-ট্যাব), নইলে অফারের endsAt
+  const flashEnd = growth.flash.endsAt ?? data.offers.find((o) => o.endsAt)?.endsAt ?? null
   const sps = growth.socialProofStrip
 
   return (
@@ -44,7 +45,7 @@ export default async function HomePage() {
             <p className="text-sm font-extrabold text-orange-600">🔥 ফ্ল্যাশ ডিল চলছে</p>
             <p className="mt-1 text-xs text-neutral-500">সীমিত সময়ের সেরা ছাড়</p>
             <div className="mt-2"><Countdown endsAt={flashEnd} /></div>
-            <Link href="/products?sort=discount" className="mt-3 inline-block rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-600">
+            <Link href="/flash-sale" className="mt-3 inline-block rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-600">
               এখনই কিনুন →
             </Link>
           </div>
@@ -118,7 +119,7 @@ export default async function HomePage() {
               <h2 className="text-lg font-extrabold text-white">{growth.headings.flashTitle}</h2>
               <Countdown endsAt={flashEnd} className="text-orange-100" />
             </div>
-            <Link href="/products?sort=discount" className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">সব দেখুন →</Link>
+            <Link href="/flash-sale" className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">সব দেখুন →</Link>
           </div>
           <div className="grid grid-cols-2 gap-2.5 bg-white p-3 sm:grid-cols-3 lg:grid-cols-6">
             {data.flashDeals.slice(0, 6).map((p) => (

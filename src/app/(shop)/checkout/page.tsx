@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore, cartTotals, type CartItem } from '@/stores/cart'
 import { useSyncStore } from '@/stores/sync'
-import { getDb, type SyncRow } from '@/lib/db'
+import { getDb, getMeta, type SyncRow } from '@/lib/db'
 import { startSyncLoop, runSync } from '@/lib/sync/client'
 import { insertRemote } from '@/lib/sync/outbox'
 import { enqueueIntent } from '@/lib/sync/intent'
@@ -71,7 +71,12 @@ export default function CheckoutPage() {
       // ডিফল্ট — isDefault লোকেশন, না থাকলে প্রথম
       const def = lrows.find((x) => x.isDefault === true) ?? lrows[0]
       setLocId((prev) => prev || String(def?.id ?? ''))
-      setZoneId((prev) => prev || String(zrows[0]?.id ?? ''))
+      // জোন ডিফল্ট — কাস্টমারের নিজের জোন (session_user), না পেলে প্রথম জোন;
+      // আগে সবসময় প্রথম জোন বসত — ভুল জোনের ডেলিভারি-চার্জ প্রিভিউ দেখাত
+      let suZone: string | null | undefined
+      try { suZone = (await getMeta<{ zoneId?: string | null }>('session_user'))?.zoneId ?? null } catch { /* ignore */ }
+      const suValid = suZone && zrows.some((z) => String(z.id) === String(suZone))
+      setZoneId((prev) => prev || (suValid ? String(suZone) : String(zrows[0]?.id ?? '')))
     } catch { /* ignore */ }
   }, [])
 
@@ -265,7 +270,9 @@ export default function CheckoutPage() {
         // errKind='rejected' = সার্ভার সত্যিই বাতিল করেছে; পুরনো এন্ট্রিতে রেজেক্স-ফলব্যাক
         const netFail = entry?.errKind === 'rejected'
           ? false
-          : !entry?.lastError
+          : entry?.errKind === 'network'
+            ? true
+            : !entry?.lastError
             ? true
             : /নেটওয়ার্ক|অফলাইন|দ্রুত|সমস্যা হয়েছে|timeout|Failed to fetch|NetworkError|aborted/i.test(entry.lastError)
         if (online && entry?.lastError && !netFail) {
@@ -415,7 +422,7 @@ export default function CheckoutPage() {
                   <input className={inputCls} placeholder="ল্যান্ডমার্ক (ঐচ্ছিক)" value={newLoc.landmarkNote} onChange={(e) => setNewLoc({ ...newLoc, landmarkNote: e.target.value })} />
                 </div>
                 {/* ম্যাপ পিকার — GPS/সার্চ/ট্যাপ দিয়ে ঠিক জায়গা বাছুন */}
-                <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address, ...(typeof opts?.accuracy === 'number' ? { accuracy: opts.accuracy } : {}) }))} height={220} />
+                <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, ...(opts?.forceAddress ? { address: opts.forceAddress } : opts?.autoAddress && !prev.address.trim() ? { address: opts.autoAddress } : {}), ...(opts && 'accuracy' in opts ? { accuracy: typeof opts.accuracy === 'number' ? opts.accuracy : null } : {}) }))} height={220} />
                 <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
                 <div className="grid grid-cols-2 gap-2">
                   <input className={inputCls} placeholder="প্রাপকের নাম (ঐচ্ছিক)" value={newLoc.receiverName} onChange={(e) => setNewLoc({ ...newLoc, receiverName: e.target.value })} />

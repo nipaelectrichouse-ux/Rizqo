@@ -199,7 +199,10 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     const zoneId = typeof raw.zoneId === 'string' && isValidId(raw.zoneId) ? raw.zoneId : user.zoneId
     let zone: { id: string; deliveryCharge: Prisma.Decimal; minOrder: Prisma.Decimal; freeDeliveryThreshold: Prisma.Decimal } | null = null
     if (zoneId) zone = await prisma.zone.findFirst({ where: { id: zoneId, isActive: true } })
-    if (zone && subtotal.lt(zone.minOrder)) {
+    // জোন ছাড়া অর্ডার = ফ্রি ডেলিভারি + minOrder-বাইপাসের ফাঁক ছিল (ডেলিভারি ৳০ হয়ে যেত);
+    // এখন স্পষ্ট রিজেকশন — ক্যাটালগ সিঙ্ক হলে জোন-লিস্ট এসে যাবে, তারপর অর্ডার হবে
+    if (!zone) return { ...base, message: 'ডেলিভারি এলাকা নির্ধারণ হয়নি — ঠিকানার জোন নির্বাচন করুন (নেট এলে জোন-লিস্ট সিঙ্ক হবে)' }
+    if (subtotal.lt(zone.minOrder)) {
       return { ...base, message: `এই জোনে সর্বনিম্ন অর্ডার ৳${zone.minOrder}` }
     }
     const deliveryChargeBase =
@@ -211,6 +214,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     let couponCode: string | null = null
     let discountAmount = new Prisma.Decimal(0)
     let deliveryCharge = deliveryChargeBase
+    let couponUsageLimit: number | null = null
     const rawCoupon = typeof raw.couponCode === 'string' ? raw.couponCode.trim().toUpperCase() : ''
     if (rawCoupon) {
       const coupon = await prisma.coupon.findUnique({ where: { code: rawCoupon } })
@@ -227,7 +231,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       const pastUses = await prisma.order.count({
         where: { customerId: ctx.userId, couponCode: coupon.code, status: { notIn: ['CANCELLED'] } },
       })
-      if (pastUses >= coupon.perUserLimit) {
+      // perUserLimit = 0 → আনলিমিটেড (আগে ০ দিলে কুপন চিরকাল ব্যবহার-অযোগ্য হয়ে যেত)
+      if (coupon.perUserLimit > 0 && pastUses >= coupon.perUserLimit) {
         return { ...base, message: `কুপন '${rawCoupon}' আগেই ব্যবহার করেছেন` }
       }
       if (coupon.type === 'PERCENT') {
@@ -241,6 +246,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         deliveryCharge = new Prisma.Decimal(0)
       }
       couponCode = coupon.code
+      // ট্রানজেকশনের ভেতরে guarded usedCount-বৃদ্ধির জন্য usageLimit মনে রাখা
+      couponUsageLimit = coupon.usageLimit
     }
 
     // ─── রিজকো পয়েন্ট রিডেম্পশন (Hormozi loyalty — সার্ভার-ট্রাস্টেড) ────────────
@@ -304,10 +311,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     const deviceTime = clampTimestamp(new Date(mutation.updatedAt), { now: ctx.now, futureSkewMs: ctx.futureSkewMs })
     const now = ctx.now
     const orderId = mutation.rowId
-    const orderNo = newOrderNo()
+    // orderNo-সংঘর্ষ বিরল (~১/৮৮ কোটি/দিন) কিন্তু সংঘর্ষ হলে আগে পুরো অর্ডার
+    // 'ডুপ্লিকেট' রিজেক্ট খেয়ে ক্লায়েন্টে মুছে যেত — এখন নতুন নম্বর নিয়ে সার্ভারেই রিট্রাই
+    let orderNo = newOrderNo()
     const deliveryOtp = newOtp()
     const wasOffline = now.getTime() - deviceTime.getTime() > 5000
 
+    for (let ordTry = 0; ordTry < 3; ordTry++) {
+      try {
     await prisma.$transaction(async (tx) => {
       const order = await tx.order.create({
         data: {
@@ -499,13 +510,31 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       // (বাকি খাতা সিস্টেম বাদ — DueLedger আর তৈরি হয় না)
 
       // কুপন ব্যবহার-গণনা — FREE_DELIVERY-তে ছাড় ০ হলেও usedCount বাড়বে
-      // (নইলে usageLimit চিরকাল বাইপাস হয়)
+      // (নইলে usageLimit চিরকাল বাইপাস হয়); কনকারেন্ট অর্ডারে usageLimit ওভাররান
+      // আটকাতে guarded updateMany — সীমা ভরা হলে ট্রানজেকশন রোলব্যাক
       if (couponCode) {
-        await tx.coupon.update({ where: { code: couponCode }, data: { usedCount: { increment: 1 }, updatedAt: now } })
+        const cinc = await tx.coupon.updateMany({
+          where: { code: couponCode, ...(couponUsageLimit != null ? { usedCount: { lt: couponUsageLimit } } : {}) },
+          data: { usedCount: { increment: 1 }, updatedAt: now },
+        })
+        if (cinc.count === 0) throw new AppError(409, 'COUPON_LIMIT', `কুপন '${couponCode}' এর ব্যবহার সীমা শেষ হয়ে গেছে`)
       }
 
       void order
     }, { timeout: 30_000, maxWait: 10_000 })
+      break
+      } catch (e) {
+        const code = (e as { code?: string }).code
+        const target = String((e as { meta?: { target?: unknown } }).meta?.target ?? '')
+        // orderNo-সংঘর্ষ → নতুন নম্বর নিয়ে আবার; idempotencyKey-দ্বন্দ্ব → নিচের
+        // duplicate-লজিক সামলাবে (rethrow); কুপন-সীমা → রিজেক্ট মেসেজ
+        if (code === 'P2002' && target.includes('orderNo') && ordTry < 2) {
+          orderNo = newOrderNo()
+          continue
+        }
+        throw e
+      }
+    }
 
     const full = await prisma.order.findUnique({
       where: { id: orderId },

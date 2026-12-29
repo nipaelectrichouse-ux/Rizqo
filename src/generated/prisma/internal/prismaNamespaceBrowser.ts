@@ -294,6 +294,7 @@ export const ReviewScalarFieldEnum = {
   rating: 'rating',
   title: 'title',
   comment: 'comment',
+  imagesJson: 'imagesJson',
   isVerifiedPurchase: 'isVerifiedPurchase',
   isActive: 'isActive',
   createdAt: 'createdAt',
@@ -888,7 +889,8 @@ export const ReviewOrderByRelevanceFieldEnum = {
   productId: 'productId',
   userId: 'userId',
   title: 'title',
-  comment: 'comment'
+  comment: 'comment',
+  imagesJson: 'imagesJson'
 } as const
 
 export type ReviewOrderByRelevanceFieldEnum = (typeof ReviewOrderByRelevanceFieldEnum)[keyof typeof ReviewOrderByRelevanceFieldEnum]

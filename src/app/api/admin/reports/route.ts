@@ -16,13 +16,17 @@ import { withUser } from '@/lib/auth/guard'
 
 const DAY = 24 * 3600_000
 
-export const GET = withUser(async () => {
+export const GET = withUser(async ({ req }) => {
   try {
+    const url = new URL(req.url)
+    // চার্ট-রেঞ্জ — অ্যাডমিন ৭/১৪/৩০ দিন বাছতে পারবে
+    const rangeRaw = Math.trunc(Number(url.searchParams.get('range') ?? 14))
+    const range = [7, 14, 30].includes(rangeRaw) ? rangeRaw : 14
     const now = Date.now()
     const d1 = new Date(now - 1 * DAY)
     const d7 = new Date(now - 7 * DAY)
     const d30 = new Date(now - 30 * DAY)
-    const d14 = new Date(now - 14 * DAY)
+    const dRange = new Date(now - range * DAY)
 
     const [ordersToday, orders7d, orders30d, revenue30d, customers, riders, pendingOrders, activeProducts, couponOrders30d] =
       await Promise.all([
@@ -74,19 +78,35 @@ export const GET = withUser(async () => {
       .filter((v) => v.stockQty <= v.lowStockThreshold)
       .slice(0, 20)
 
-    // শেষ ১৪ দিনের দৈনিক ডেলিভারি রেভিনিউ
-    const delivered = await prisma.order.findMany({
-      where: { status: 'DELIVERED', deliveredAt: { gte: d14 } },
-      select: { deliveredAt: true, createdAt: true, total: true },
-      take: 2000,
-    })
+    // দৈনিক সেলস-চার্ট — রেভিনিউ (ডেলিভারি) + অর্ডার-সংখ্যা (বাতিল বাদ), অ্যাডমিন-বাছাই রেঞ্জ
+    // আগে take:2000 ক্যাপে ব্যস্ত দিনে চুপচাপ কাটত; এখন 5000 + দুই-সিরিজ
+    const [delivered, allOrders] = await Promise.all([
+      prisma.order.findMany({
+        where: { status: 'DELIVERED', deliveredAt: { gte: dRange } },
+        select: { deliveredAt: true, createdAt: true, total: true },
+        take: 5000,
+      }),
+      prisma.order.findMany({
+        where: { createdAt: { gte: dRange }, status: { notIn: ['CANCELLED'] } },
+        select: { createdAt: true },
+        take: 5000,
+      }),
+    ])
     const dailyMap = new Map<string, number>()
-    for (let i = 13; i >= 0; i--) dailyMap.set(new Date(now - i * DAY).toISOString().slice(0, 10), 0)
+    const dailyOrders = new Map<string, number>()
+    for (let i = range - 1; i >= 0; i--) dailyMap.set(new Date(now - i * DAY).toISOString().slice(0, 10), 0)
+    for (let i = range - 1; i >= 0; i--) dailyOrders.set(new Date(now - i * DAY).toISOString().slice(0, 10), 0)
     for (const o of delivered) {
       const key = (o.deliveredAt ?? o.createdAt).toISOString().slice(0, 10)
       if (dailyMap.has(key)) dailyMap.set(key, (dailyMap.get(key) ?? 0) + Number(o.total))
     }
-    const dailySales = [...dailyMap.entries()].map(([date, revenue]) => ({ date, revenue }))
+    for (const o of allOrders) {
+      const key = o.createdAt.toISOString().slice(0, 10)
+      if (dailyOrders.has(key)) dailyOrders.set(key, (dailyOrders.get(key) ?? 0) + 1)
+    }
+    const dailySales = [...dailyMap.entries()].map(([date, revenue]) => ({ date, revenue, orders: dailyOrders.get(date) ?? 0 }))
+    const chartRevenue = dailySales.reduce((s, d) => s + d.revenue, 0)
+    const chartOrders = dailySales.reduce((s, d) => s + d.orders, 0)
 
     return ok({
       ordersToday,
@@ -101,6 +121,9 @@ export const GET = withUser(async () => {
       topProducts,
       lowStock,
       dailySales,
+      chartRange: range,
+      chartRevenue,
+      chartOrders,
     })
   } catch (e) {
     return fail(e)

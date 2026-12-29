@@ -7,8 +7,9 @@
  * প্রতিবার AuditLog হয়।
  */
 import { prisma } from '@/lib/prisma'
-import { AppError, fail, ok } from '@/lib/api'
+import { AppError, fail, ok, readJson, str } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
+import { audit } from '@/lib/audit'
 import { maskPhone } from '@/lib/phone'
 import type { OrderStatus } from '@/generated/prisma/client'
 
@@ -16,7 +17,9 @@ export const GET = withUser(async ({ req, user }) => {
   try {
     const url = new URL(req.url)
     const status = url.searchParams.get('status')
-    const mine = url.searchParams.get('mine') === '1' // রাইডারের নিজের অর্ডার
+    // রাইডার সবসময় শুধু নিজের assigned অর্ডার দেখবে — mine প্যারামিটার চাপলেও
+    // সব-অর্ডার লিস্ট আর পাবে না (আগে রাইডার সব অর্ডার + কাস্টমার ঠিকানা এনুমরেট করতে পারত)
+    const mine = user.role === 'rider' ? true : url.searchParams.get('mine') === '1'
     const take = Math.min(Number(url.searchParams.get('take') ?? 50), 200)
     const sinceRaw = url.searchParams.get('since')
     let since: Date | null = null
@@ -55,8 +58,44 @@ export const GET = withUser(async ({ req, user }) => {
           location: o.location ? { ...o.location, receiverPhone: o.location.receiverPhone ? maskPhone(o.location.receiverPhone) : o.location.receiverPhone } : o.location,
         }))
 
-    return ok({ orders: masked, serverTime: new Date().toISOString() })
+    // রাইডারের কাছে ডেলিভারি OTP/চেষ্টা-সংখ্যা কখনো যাবে না — কাস্টমারই একমাত্র
+    // OTP-ধারী; নইলে devtools থেকে রাইডার কোড পড়ে proof-of-delivery ভেঙে ফেলত
+    const OTP_FIELDS = ['deliveryOtp', 'otpAttempts', 'otpVerifiedAt'] as const
+    const safe = user.role === 'rider'
+      ? masked.map((o) => {
+          const copy = { ...o } as Record<string, unknown>
+          for (const f of OTP_FIELDS) delete copy[f]
+          return copy
+        })
+      : masked
+
+    return ok({ orders: safe, serverTime: new Date().toISOString() })
   } catch (e) {
     return fail(e)
   }
 }, { minRank: 40 })
+
+/**
+ * POST /api/admin/orders — অ্যাডমিন অ্যাকশন: OTP-লক রিসেট (rank≥80)।
+ * ভুল OTP ৫ বার হলে অর্ডার চিরকাল আটকে থাকত (ডেডলক) — এখন অ্যাডমিন
+ * প্যানেল থেকে otpAttempts=0 করা যাবে, প্রতিবার AuditLog-সহ।
+ */
+export const POST = withUser(async ({ req, user }) => {
+  try {
+    const body = await readJson<{ action?: string; orderId?: string }>(req)
+    if (body.action !== 'resetOtp') throw new AppError(400, 'VALIDATION', 'অজানা action')
+    const orderId = str(body.orderId, { field: 'অর্ডার আইডি', required: true, max: 40 })
+    const order = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true, status: true, otpAttempts: true } })
+    if (!order) throw new AppError(404, 'NOT_FOUND', 'অর্ডার পাওয়া যায়নি')
+    if ((order.otpAttempts ?? 0) === 0) return ok({ order, alreadyClean: true })
+    const updated = await prisma.order.update({
+      where: { id: orderId },
+      data: { otpAttempts: 0, updatedAt: new Date() },
+      select: { id: true, otpAttempts: true, status: true },
+    })
+    audit({ action: 'OTP_RESET', actorId: user.id, entityType: 'Order', entityId: orderId, meta: { before: order.otpAttempts ?? 0, status: order.status } })
+    return ok({ order: updated })
+  } catch (e) {
+    return fail(e)
+  }
+}, { minRank: 80 })

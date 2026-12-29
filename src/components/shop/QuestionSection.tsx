@@ -99,7 +99,7 @@ export function QuestionSection({ productId, initial }: { productId: string; ini
   }
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white shadow-sm">
+    <section id="questions" className="rounded-xl border border-neutral-200 bg-white shadow-sm scroll-mt-32">
       <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
         <h2 className="text-base font-bold">প্রশ্ন-উত্তর <span className="text-sm font-normal text-neutral-400">({items.length.toLocaleString('bn-BD')})</span></h2>
         {status === 'authenticated' ? (

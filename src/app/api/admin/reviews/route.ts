@@ -16,7 +16,7 @@ export const GET = withUser(async ({ req }) => {
       orderBy: { createdAt: 'desc' },
       take: 200,
       select: {
-        id: true, rating: true, title: true, comment: true, isVerifiedPurchase: true,
+        id: true, rating: true, title: true, comment: true, imagesJson: true, isVerifiedPurchase: true,
         isActive: true, createdAt: true,
         product: { select: { id: true, title: true, slug: true } },
         user: { select: { name: true, phone: true } },

@@ -421,6 +421,40 @@ export async function homeData(): Promise<HomeData> {
   return homeDataCached()
 }
 
+/** /flash-sale পেজের ডাটা — সবচেয়ে বেশি ছাড়ের পণ্য (৪৮টি) */
+export interface FlashSaleData {
+  deals: ProductCardVM[]
+  activeProducts: number
+}
+
+export async function flashSaleData(): Promise<FlashSaleData> {
+  return flashSaleDataCached()
+}
+
+async function flashSaleDataCached(): Promise<FlashSaleData> {
+  'use cache'
+  // হোমের সাথে একই ট্যাগ — দাম/পণ্য বদলালে হোম ও ফ্ল্যাশ-সেল দুটোই একসাথে ফ্রেশ
+  cacheTag('home-data')
+  cacheLife({ stale: 60, revalidate: 300, expire: 1800 })
+
+  const [rows, activeProducts] = await Promise.all([
+    prisma.product.findMany({
+      where: { isActive: true, retailPrice: { gt: 0 } },
+      select: PRODUCT_SELECT,
+      orderBy: { createdAt: 'desc' },
+      take: 180,
+    }),
+    prisma.product.count({ where: { isActive: true } }),
+  ])
+  const ratings = await ratingMap(rows.map((r) => r.id))
+  const deals = rows
+    .map((r) => toCardVM(r, ratings.get(r.id)))
+    .filter((c) => c.discountPct > 0)
+    .sort((a, b) => b.discountPct - a.discountPct)
+    .slice(0, 48)
+  return { deals, activeProducts }
+}
+
 async function homeDataCached(): Promise<HomeData> {
   'use cache'
   cacheTag('home-data')
@@ -459,7 +493,7 @@ async function homeDataCached(): Promise<HomeData> {
       where: { isActive: true, retailPrice: { gt: 0 } },
       select: PRODUCT_SELECT,
       orderBy: { createdAt: 'desc' },
-      take: 60,
+      take: 180,
     }),
     prisma.product.findMany({
       where: { isActive: true },
@@ -575,6 +609,8 @@ export interface ReviewVM {
   rating: number
   title: string | null
   comment: string | null
+  /** ছবি-সহ রিভিউ — ImgBB URL-গুলো */
+  images: string[]
   authorName: string
   isVerifiedPurchase: boolean
   /** false = অ্যাডমিন লুকিয়েছে — শুধু লেখক নিজে দেখছে */
@@ -602,7 +638,7 @@ export async function productReviews(productId: string, page = 1, pageSize = 10,
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: {
-        id: true, rating: true, title: true, comment: true, isVerifiedPurchase: true, isActive: true, createdAt: true,
+        id: true, rating: true, title: true, comment: true, imagesJson: true, isVerifiedPurchase: true, isActive: true, createdAt: true,
         user: { select: { name: true, phone: true } },
       },
     }),
@@ -627,6 +663,7 @@ export async function productReviews(productId: string, page = 1, pageSize = 10,
       rating: r.rating,
       title: r.title,
       comment: r.comment,
+      images: parseReviewImages(r.imagesJson),
       authorName: r.user?.name?.trim() || maskPhone(r.user?.phone ?? ''),
       isVerifiedPurchase: r.isVerifiedPurchase,
       isActive: r.isActive,
@@ -636,6 +673,16 @@ export async function productReviews(productId: string, page = 1, pageSize = 10,
     avg: Math.round((agg._avg.rating ?? 0) * 10) / 10,
     stars,
   }
+}
+
+/** ছবি-সহ রিভিউ — imagesJson (ImgBB URL array) পার্স; ভুল থাকলে খালি */
+export function parseReviewImages(raw: unknown): string[] {
+  if (typeof raw !== 'string' || !raw.startsWith('[')) return []
+  try {
+    const arr: unknown = JSON.parse(raw)
+    if (!Array.isArray(arr)) return []
+    return arr.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 5)
+  } catch { return [] }
 }
 
 function maskPhone(phone: string): string {

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCartStore, cartTotals } from '@/stores/cart'
+import { useAuthStore } from '@/stores/auth'
 import { getDb, type SyncRow } from '@/lib/db'
 import { taka } from '@/lib/format'
 
@@ -23,9 +24,10 @@ function firstImage(raw: string[] | string | undefined): string | null {
 export default function CartPage() {
   const router = useRouter()
   const cart = useCartStore()
+  const user = useAuthStore((s) => s.user)
   const [images, setImages] = useState<Record<string, string | null>>({})
   const [slugs, setSlugs] = useState<Record<string, string>>({})
-  // ফ্রি-ডেলিভারি থ্রেশহোল্ড — জোন থেকে (গোল-গ্রেডিয়েন্ট প্রগ্রেস বার)
+  // ফ্রি-ডেলিভারি থ্রেশহোল্ড — কাস্টমারের নিজের জোন থেকে (না পেলে সক্রিয় জোনের সস্ততম)
   const [freeAt, setFreeAt] = useState<number | null>(null)
 
   useEffect(() => {
@@ -34,9 +36,16 @@ export default function CartPage() {
 
   useEffect(() => {
     void getDb().zones.toArray().then((rows) => {
-      const withThreshold = rows.filter((z) => Number((z as SyncRow).freeDeliveryThreshold) > 0)
+      // নিজের জোন প্রথম — চেকআউটে যে চার্জ হবে সেই জোনের থ্রেশহোল্ডই দেখানো হয়;
+      // নিজের জোন না থাকলে সক্রিয় জোনের সস্ততম থ্রেশহোল্ড (নিষ্ক্রিয় জোন বাদ —
+      // আগে বন্ধ জোনের থ্রেশহোল্ডও বার চালাত)
+      const active = rows.filter((z) => z.isActive !== false)
+      const mine = user?.zoneId ? active.find((z) => String(z.id) === String(user.zoneId)) : undefined
+      const pool = mine ? [mine] : active
+      const withThreshold = pool.filter((z) => Number((z as SyncRow).freeDeliveryThreshold) > 0)
       const cheapest = withThreshold.sort((a, b) => Number((a as SyncRow).freeDeliveryThreshold) - Number((b as SyncRow).freeDeliveryThreshold))[0]
       if (cheapest) setFreeAt(Number((cheapest as SyncRow).freeDeliveryThreshold))
+      else setFreeAt(null)
     }).catch(() => undefined)
     void getDb().products.toArray().then((rows) => {
       const map: Record<string, string | null> = {}
@@ -48,7 +57,8 @@ export default function CartPage() {
       setImages(map)
       setSlugs(slugMap)
     }).catch(() => undefined)
-  }, [])
+    // জোন সিঙ্ক/লগইন বদলালে থ্রেশহোল্ড রি-হিসাব — নিজের জোনের সঠিক সংখ্যা
+  }, [user?.zoneId])
 
   const { subtotal, savings, count } = cartTotals(cart.items)
 
@@ -124,13 +134,15 @@ export default function CartPage() {
                   🎉 অভিনন্দন! আপনার এই অর্ডারে ডেলিভারি ফ্রি — {taka(freeAt)}+ অর্ডারে সবসময় ফ্রি
                 </div>
               ) : (
-                <div className="rounded-lg bg-orange-50 px-3 py-2.5">
-                  <p className="text-xs font-semibold text-orange-700">
-                    🚚 আর <b>{taka(freeAt - subtotal)}</b> কিনলেই ডেলিভারি একদম ফ্রি!
+                <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2.5">
+                  <p className="text-xs font-bold text-orange-800">
+                    🚚 আর <b className="text-sm">{taka(freeAt - subtotal)}</b> কিনলেই ফ্রি ডেলিভারি!
                   </p>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-orange-100">
-                    <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-teal-500 transition-all" style={{ width: `${Math.min(100, Math.round((subtotal / freeAt) * 100))}%` }} />
+                  <p className="mt-0.5 text-[11px] text-orange-600">আরেকটা পণ্য যোগ করে ডেলিভারি চার্জ বাঁচান</p>
+                  <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-orange-100">
+                    <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-teal-500 transition-all duration-500" style={{ width: `${Math.min(100, Math.max(2, Math.round((subtotal / freeAt) * 100)))}%` }} />
                   </div>
+                  <p className="mt-1 text-right text-[10px] text-orange-500">{taka(subtotal)} / {taka(freeAt)}</p>
                 </div>
               )
             )}

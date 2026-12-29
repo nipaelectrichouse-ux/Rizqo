@@ -21,7 +21,7 @@ export const POST = withUser(async ({ req, user }) => {
 
     const q = await prisma.productQuestion.findUnique({
       where: { id: questionId },
-      select: { id: true, isActive: true, productId: true, userId: true },
+      select: { id: true, isActive: true, productId: true, userId: true, product: { select: { slug: true } } },
     })
     if (!q) throw new AppError(404, 'NOT_FOUND', 'প্রশ্নটি পাওয়া যায়নি')
 
@@ -30,10 +30,12 @@ export const POST = withUser(async ({ req, user }) => {
     })
 
     // প্রশ্নকর্তাকে পুশ নোটিফিকেশন (থাকলে) — "আপনার প্রশ্নের উত্তর এসেছে"
+    // deepLink সরাসরি পণ্য-পেজের Q&A তে (আগে /orders যেত — উত্তর খুঁজতে ঘুরতে হত)
     if (q.userId !== user.id) {
       try {
         const { sendFcmToUser } = await import('@/lib/push/fcm')
-        void sendFcmToUser(q.userId, 'আপনার প্রশ্নের উত্তর এসেছে ✔', answer.slice(0, 120), { deepLink: '/orders' })
+        const link = q.product?.slug ? `/product/${q.product.slug}#questions` : '/orders'
+        void sendFcmToUser(q.userId, 'আপনার প্রশ্নের উত্তর এসেছে ✔', answer.slice(0, 120), { deepLink: link })
       } catch { /* পুশ ঐচ্ছিক */ }
     }
 

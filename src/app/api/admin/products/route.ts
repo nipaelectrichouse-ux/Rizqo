@@ -95,7 +95,9 @@ export const POST = withUser(async ({ req, user }) => {
         retailPrice,
         currentPrice,
         description: str(body.description, { field: 'বর্ণনা', max: 5000 }) ?? null,
-        imagesJson: (Array.isArray(body.imagesJson) ? body.imagesJson : []) as never,
+        imagesJson: (Array.isArray(body.imagesJson)
+          ? (body.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 10)
+          : []) as never,
         trustBadges: (Array.isArray(body.trustBadges) ? body.trustBadges : []) as never,
         createdAt: now,
         updatedAt: now,

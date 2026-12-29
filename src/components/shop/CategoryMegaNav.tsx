@@ -49,7 +49,7 @@ export function CategoryMegaNav({ categories }: { categories: CategoryNode[] }) 
         ))}
         <div className="ml-auto flex items-center">
           <Link href="/products?sort=newest" className="px-4 py-2.5 text-sm font-medium text-rose-600 hover:text-rose-700">নতুন এসেছে</Link>
-          <Link href="/products?sort=discount" className="px-4 py-2.5 text-sm font-medium text-orange-600 hover:text-orange-700">ফ্ল্যাশ ডিল</Link>
+          <Link href="/flash-sale" className="px-4 py-2.5 text-sm font-medium text-orange-600 hover:text-orange-700">ফ্ল্যাশ ডিল</Link>
         </div>
       </div>
 

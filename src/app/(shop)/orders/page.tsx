@@ -56,6 +56,17 @@ export default function OrdersPage() {
       setTimelines(tl as TimelineRow[])
       setVariants((v as VariantRow[]).filter((x) => x.isActive !== false))
       setProducts(p as ProductRow[])
+      // পুরনো placeholder রো পরিষ্কার — সার্ভারের আসল order_items যেসব অর্ডারে চলে এসেছে,
+      // সেগুলোর লোকাল placeholder আর দরকার নেই (রি-অর্ডার ডুপ্লিকেটের মূল উৎস)
+      try {
+        const realByOrder = new Set(
+          (oi as OrderItemRow[]).filter((x) => x.localPlaceholder !== true && x.orderId != null).map((x) => String(x.orderId)),
+        )
+        const stalePlaceholders = (oi as OrderItemRow[])
+          .filter((x) => x.localPlaceholder === true && realByOrder.has(String(x.orderId)))
+          .map((x) => String(x.id))
+        if (stalePlaceholders.length) void db.order_items.bulkDelete(stalePlaceholders)
+      } catch { /* ignore */ }
       // আউটবক্সে আটকে থাকা অর্ডারের শেষ সিঙ্ক-ত্রুটি — কার্ডে স্পষ্ট দেখানো হয়
       try {
         const ob = (await db.outbox.toArray()) as OutboxEntry[]
@@ -106,7 +117,9 @@ export default function OrdersPage() {
   }
 
   const reorder = async (order: OrderRow): Promise<void> => {
-    const its = items.filter((x) => x.orderId === order.id)
+    // localPlaceholder রো বাদ — সার্ভারের আসল order_items এলে ওগুলোর সাথে ডুপ্লিকেট হয়
+    // (cart.add একই পণ্য মার্জ করে → কোয়ান্টিটি দ্বিগুণ হয়ে যেত)
+    const its = items.filter((x) => x.orderId === order.id && x.localPlaceholder !== true)
     let added = 0
     for (const it of its) {
       const product = products.find((x) => String(x.id) === it.productId)
@@ -204,12 +217,13 @@ export default function OrdersPage() {
                   <span className="text-sm font-bold">মোট: {unsynced ? <span className="text-amber-700">সিঙ্কের পরে হিসাব আসবে</span> : taka(o.total)}</span>
                   <div className="flex items-center gap-2">
                     <button onClick={() => void reorder(o)} className="rounded-lg border border-orange-400 px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">🔁 রি-অর্ডার</button>
-                    {st === 'DELIVERED' && its[0]?.productId && (() => {
-                      const p0 = products.find((x) => String(x.id) === String(its[0]?.productId))
-                      return p0?.slug ? (
-                        <Link href={`/product/${p0.slug}#review`} className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100">★ রিভিউ দিন</Link>
+                    {/* প্রতিটি ডেলিভারড আইটেমে রিভিউ — শুধু প্রথম আইটেম নয় */}
+                    {st === 'DELIVERED' && realIts.slice(0, 4).map((ri) => {
+                      const p = products.find((x) => String(x.id) === String(ri.productId))
+                      return p?.slug ? (
+                        <Link key={String(ri.id)} href={`/product/${String(p.slug)}#review`} className="max-w-[11rem] truncate rounded-lg border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100" title={`রিভিউ: ${String(ri.productNameSnapshot ?? '')}`}>★ রিভিউ: {String(ri.productNameSnapshot ?? 'পণ্য')}</Link>
                       ) : null
-                    })()}
+                    })}
                     {tl.length > 0 && (
                       <button onClick={() => setExpanded(isOpen ? null : String(o.id))} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50">
                         {isOpen ? 'টাইমলাইন বন্ধ' : 'টাইমলাইন দেখুন'}

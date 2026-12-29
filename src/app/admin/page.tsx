@@ -16,7 +16,8 @@ import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
 import { MapPicker } from '@/components/shop/MapPicker'
 import { PinMap } from '@/components/shop/PinMap'
-import { payBn, roleBn, deliveryGroupBn, bannerPositionBn } from '@/lib/format'
+import { payBn, roleBn, deliveryGroupBn, bannerPositionBn, bnNum } from '@/lib/format'
+import { SalesChart } from '@/app/admin/SalesChart'
 import type { GrowthConfig } from '@/lib/growth'
 
 /** Uint8Array → base64 — চাংক-করে কনভার্ট (spread দিলে বড় ছবিতে কলস্ট্যাক ওভারফ্লো) */
@@ -117,6 +118,7 @@ function ImageManager({ images, onChange }: { images: string[]; onChange: (imgs:
 interface AdminOrder {
   id: string; orderNo: string; status: string; total: string; savingsAmount: string; paymentMethod: string
   customerId: string; riderId: string | null; deliveryOtp?: string | null; updatedAt?: string
+  otpAttempts?: number
   customer?: { name?: string; phone?: string }
   rider?: { name?: string; phone?: string } | null
   location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
@@ -135,6 +137,14 @@ function orderAddr(o: AdminOrder): { address: string | null; lat: number | null;
     lng: (o.location?.lng ?? o.shippingLng ?? null) as number | null,
   }
 }
+
+/** ISO → datetime-local ইনপুট-ভ্যালু (YYYY-MM-DDTHH:mm) — ফ্ল্যাশ-সেল কাউন্টডাউন সেটার */
+function toLocalInput(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 interface AdminProduct {
   id: string; title: string; currentPrice: string; retailPrice: string; floorPrice: string | null; ceilingPrice: string | null; isActive: boolean
   stockQty?: number // ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক
@@ -145,6 +155,7 @@ interface AdminProduct {
 
 interface AdminReviewRow {
   id: string; rating: number; title: string | null; comment: string | null
+  imagesJson?: unknown
   isVerifiedPurchase: boolean; isActive: boolean; createdAt: string
   product: { id: string; title: string; slug: string }
   user: { name: string | null; phone: string }
@@ -172,7 +183,8 @@ interface ReportData {
   pendingOrders: number; activeProducts: number; couponDiscount30d: string
   topProducts: { name: string; qty: number; amount: number }[]
   lowStock: { sku: string; unitName: string; stockQty: number; lowStockThreshold: number; product: { title: string } }[]
-  dailySales: { date: string; revenue: number }[]
+  dailySales: { date: string; revenue: number; orders: number }[]
+  chartRange?: number; chartRevenue?: number; chartOrders?: number
 }
 
 const taka = (n: unknown): string => `৳${Number(n ?? 0).toLocaleString('bn-BD')}`
@@ -215,6 +227,8 @@ export default function AdminPanel() {
   const [banners, setBanners] = useState<BannerRow[]>([])
   const [adminReviews, setAdminReviews] = useState<AdminReviewRow[]>([])
   const [adminQuestions, setAdminQuestions] = useState<AdminQuestionRow[]>([])
+  // ইনলাইন উত্তর-ড্রাফ্ট (প্রশ্ন-প্রতি)
+  const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({})
   const [showProdForm, setShowProdForm] = useState(false)
   const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
   const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', lat: null as number | null, lng: null as number | null })
@@ -296,6 +310,20 @@ export default function AdminPanel() {
     setTimeout(() => setMsg(null), 2500)
   }
 
+  /** OTP-লক রিসেট (rank≥80) — ভুল ৫ বারের পরে অর্ডার আর ডেলিভার হতো না */
+  const resetOtp = async (orderId: string) => {
+    setBusy(true)
+    try {
+      await apiFetch('/api/admin/orders', { method: 'POST', body: { action: 'resetOtp', orderId } })
+      setMsg('OTP চেষ্টা-সংখ্যা রিসেট হয়েছে ✔ — রাইডার আবার OTP দিতে পারবে')
+      await load()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setBusy(false)
+    setTimeout(() => setMsg(null), 3000)
+  }
+
   const savePrice = async () => {
     if (!priceEdit) return
     setBusy(true)
@@ -366,9 +394,10 @@ export default function AdminPanel() {
     } catch { /* নগণ্য */ }
   }, [])
 
-  const loadReport = useCallback(async () => {
-    try { setReport(await apiFetch<ReportData>('/api/admin/reports')) } catch { /* নগণ্য */ }
-  }, [])
+  const [reportRange, setReportRange] = useState(14)
+  const loadReport = useCallback(async (range?: number) => {
+    try { setReport(await apiFetch<ReportData>(`/api/admin/reports?range=${range ?? reportRange}`)) } catch { /* নগণ্য */ }
+  }, [reportRange])
 
   const loadCats = useCallback(async () => {
     try { const r = await apiFetch<{ categories: CategoryRow[] }>('/api/admin/categories?includeInactive=1'); setCats(r.categories ?? []) } catch { /* নগণ্য */ }
@@ -456,6 +485,26 @@ export default function AdminPanel() {
       await apiFetch('/api/admin/questions', { method: 'PATCH', body: { id, isActive } })
       setAdminQuestions((rows) => rows.map((r) => (r.id === id ? { ...r, isActive } : r)))
       setMsg(isActive ? 'প্রশ্ন চালু হয়েছে' : 'প্রশ্ন লুকানো হয়েছে — শুধু প্রশ্নকর্তা দেখবে')
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setTimeout(() => setMsg(null), 3000)
+  }
+
+  /** প্রশ্নে ইনলাইন উত্তর — প্যানেল ছেড়ে পণ্য-পেজে যেতে হবে না
+   *  (কাস্টমার দেখবে 'রিজকো স্টাফ উত্তর দিয়েছে' — নাম নয়, পরিষ্কার অ্যাট্রিবিউশন) */
+  const answerQuestion = async (questionId: string): Promise<void> => {
+    const text = (answerDrafts[questionId] ?? '').trim()
+    if (!text) return
+    try {
+      await apiFetch('/api/catalog/questions/answer', { method: 'POST', body: { questionId, answer: text } })
+      setAdminQuestions((rows) => rows.map((r) => (
+        r.id === questionId
+          ? { ...r, answers: [...r.answers, { id: `tmp-${Date.now()}`, answer: text, createdAt: new Date().toISOString(), user: { name: 'রিজকো স্টাফ', role: 'staff' } }] }
+          : r
+      )))
+      setAnswerDrafts((d) => ({ ...d, [questionId]: '' }))
+      setMsg('উত্তর যোগ হয়েছে ✔ — কাস্টমার পেজে তাৎক্ষণিক দেখবে')
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
     }
@@ -624,6 +673,12 @@ export default function AdminPanel() {
                   )}
                   {['PICKED_UP', 'ON_THE_WAY', 'DELIVERED'].includes(o.status) && o.riderId && (
                     <span className="rounded bg-neutral-100 px-2 py-1 text-xs text-neutral-500">রাইডার অ্যাপ থেকে চলবে</span>
+                  )}
+                  {/* OTP-লক রিসেট — ভুল OTP ৫ বার হলে অর্ডার আটকে যেত; এখন অ্যাডমিন ছাড়তে পারবেন */}
+                  {o.status === 'ON_THE_WAY' && (o.otpAttempts ?? 0) > 0 && (
+                    <button className="rounded border border-red-400 bg-red-50 px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-100" disabled={busy} onClick={() => void resetOtp(o.id)}>
+                      OTP ভুল ×{(o.otpAttempts ?? 0).toLocaleString('bn-BD')} — রিসেট করুন
+                    </button>
                   )}
                 </div>
               </div>
@@ -813,6 +868,17 @@ export default function AdminPanel() {
                       <b className="text-teal-700">{a.user?.name}:</b> {a.answer}
                     </p>
                   ))}
+                  {/* ইনলাইন উত্তর — প্যানেল থেকেই সরাসরি উত্তর (কাস্টমার দেখবে 'রিজকো স্টাফ') */}
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      value={answerDrafts[qq.id] ?? ''}
+                      onChange={(e) => setAnswerDrafts((d) => ({ ...d, [qq.id]: e.target.value }))}
+                      onKeyDown={(e) => { if (e.key === 'Enter') void answerQuestion(qq.id) }}
+                      placeholder="উত্তর লিখে Enter চাপুন…"
+                      className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs outline-none focus:border-teal-500"
+                    />
+                    <button className={btn} disabled={!(answerDrafts[qq.id] ?? '').trim()} onClick={() => void answerQuestion(qq.id)}>উত্তর দিন</button>
+                  </div>
                 </div>
                 <div className="flex gap-1.5">
                   {qq.isActive ? (
@@ -837,6 +903,18 @@ export default function AdminPanel() {
                   </p>
                   <p className="mt-0.5 text-xs text-neutral-400">{r.user?.name ?? '—'} ({r.user?.phone}) · {new Date(r.createdAt).toLocaleDateString('bn-BD')}</p>
                   {r.comment && <p className="mt-1 text-sm text-neutral-600">{r.comment}</p>}
+                  {/* ছবি-সহ রিভিউ — কাস্টমার পাঠানো ছবিগুলো মডারেশনে দেখা */}
+                  {(Array.isArray(r.imagesJson)
+                    ? (r.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string')
+                    : []
+                  ).length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {((Array.isArray(r.imagesJson) ? (r.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string') : [])).map((u) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={u} src={u} alt="রিভিউ ছবি" className="h-16 w-16 rounded-lg border border-neutral-200 object-cover" />
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-1.5">
                   {r.isActive ? (
@@ -943,17 +1021,26 @@ export default function AdminPanel() {
                 </div>
               )}
               <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <p className="mb-2 text-sm font-semibold">শেষ ১৪ দিনের ডেলিভারি রেভিনিউ</p>
-                <div className="flex items-end gap-1" style={{ height: 96 }}>
-                  {(() => {
-                    const max = Math.max(...report.dailySales.map((d) => d.revenue), 1)
-                    return report.dailySales.map((d) => (
-                      <div key={d.date} className="flex flex-1 flex-col items-center justify-end" title={`${d.date}: ${taka(d.revenue)}`}>
-                        <div className="w-full rounded-t bg-teal-500" style={{ height: `${Math.max((d.revenue / max) * 80, 2)}px` }} />
-                        <span className="mt-0.5 text-[9px] text-neutral-400">{d.date.slice(8)}</span>
-                      </div>
-                    ))
-                  })()}
+                {/* সেলস চার্ট — রেভিনিউ (বার) + অর্ডার-সংখ্যা (লাইন), ৭/১৪/৩০ দিন */}
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">দৈনিক বিক্রি-গ্রাফ — রেভিনিউ ও অর্ডার</p>
+                  <div className="flex gap-1">
+                    {[7, 14, 30].map((r) => (
+                      <button
+                        key={r}
+                        onClick={() => { setReportRange(r); void loadReport(r) }}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-bold ${reportRange === r ? 'bg-teal-600 text-white' : 'border border-neutral-300 text-neutral-600 hover:bg-neutral-50'}`}
+                      >{bnNum(r)} দিন</button>
+                    ))}
+                  </div>
+                </div>
+                <p className="mb-2 text-xs text-neutral-500">
+                  মোট রেভিনিউ (ডেলিভারি): <b className="text-teal-700">{taka(Number(report.chartRevenue ?? 0))}</b> · মোট অর্ডার: <b className="text-orange-600">{bnNum(Number(report.chartOrders ?? 0))}</b>
+                </p>
+                <SalesChart data={report.dailySales} />
+                <div className="mt-2 flex items-center gap-4 text-[11px] text-neutral-500">
+                  <span className="flex items-center gap-1"><span className="h-2.5 w-3 rounded-sm bg-teal-500" /> রেভিনিউ (ডেলিভারি)</span>
+                  <span className="flex items-center gap-1"><span className="h-0.5 w-4 bg-orange-500" /> অর্ডার-সংখ্যা</span>
                 </div>
               </div>
             </>
@@ -1196,13 +1283,14 @@ export default function AdminPanel() {
                   }))
                   void (async () => {
                     try {
-                      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${ln}&zoom=12&addressdetails=1&accept-language=bn`, { signal: AbortSignal.timeout(8000) })
-                      const j = (await res.json()) as { address?: Record<string, string> }
-                      const a = j.address ?? {}
+                      // সার্ভার-প্রক্সি দিয়ে (সরাসরি Nominatim ডাকলে NAT IP-এ 403 আসত)
+                      const res = await fetch(`/api/geo/reverse?lat=${la}&lng=${ln}`, { signal: AbortSignal.timeout(8000) })
+                      const j = (await res.json()) as { ok?: boolean; address?: string | null }
+                      const a = (j.ok ? (j.address ?? '') : '').split(',').map((s) => s.trim())
                       setZoneForm((prev) => ({
                         ...prev,
-                        district: prev.district || a.state_district || a.state || prev.district || '',
-                        upazila: prev.upazila || a.county || a.district || a.suburb || prev.upazila || '',
+                        district: prev.district || a[a.length - 3] || a[a.length - 4] || prev.district || '',
+                        upazila: prev.upazila || a[a.length - 4] || a[a.length - 5] || prev.upazila || '',
                       }))
                     } catch { /* ম্যাপের কাজ চলতে থাকবে */ }
                   })()
@@ -1499,6 +1587,33 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">অর্ডার-সাকসেস নোট — {'{points}'} = অর্জিত পয়েন্ট<input className={`${input} mt-0.5 w-full`} value={growth.points.earnedNote} onChange={(e) => setGrow('points', 'earnedNote', e.target.value)} /></label>
                 </div>
                 <p className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-neutral-500">উদাহরণ: প্রতি অর্ডারে <b>২০</b> + প্রতি ১০০ টাকায় <b>১০</b> পয়েন্ট — ৫০০ টাকার অর্ডারে ৭০ পয়েন্ট। <b>১০</b> পয়েন্ট = ১ টাকা হলে ৭০ পয়েন্ট = ৭ টাকা ছাড়।</p>
+              </section>
+
+              {/* ফ্ল্যাশ সেল — /flash-sale ক্যাম্পেইন পেজ + হোমের কাউন্টডাউন */}
+              <section className="space-y-2.5 rounded-xl border border-orange-200 bg-white p-4 shadow-sm">
+                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+                  <input type="checkbox" checked={growth.flash.enabled} onChange={(e) => setGrow('flash', 'enabled', e.target.checked)} className="h-4 w-4 accent-orange-600" />
+                  ⚡ ফ্ল্যাশ সেল ক্যাম্পেইন — /flash-sale পেজ + হোমের কাউন্টডাউন
+                </label>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <label className="text-xs font-semibold text-neutral-600">ক্যাম্পেইন টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.flash.title} onChange={(e) => setGrow('flash', 'title', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">সাবটাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.flash.subtitle} onChange={(e) => setGrow('flash', 'subtitle', e.target.value)} /></label>
+                </div>
+                <label className="block text-xs font-semibold text-neutral-600">
+                  কাউন্টডাউন শেষ-সময় (দিন/সময় বাছলে হোম ও ফ্ল্যাশ-পেজে বড় কাউন্টডাউন চলবে; খালি রাখলে সক্রিয় অফারের সময় ধরা হবে)
+                  <input
+                    type="datetime-local"
+                    className={`${input} mt-0.5 w-full`}
+                    value={growth.flash.endsAt ? toLocalInput(growth.flash.endsAt) : ''}
+                    onChange={(e) => {
+                      const v = e.target.value
+                      setGrow('flash', 'endsAt', v ? new Date(v).toISOString() : null)
+                    }}
+                  />
+                </label>
+                <p className="rounded-lg bg-orange-50 px-2.5 py-1.5 text-[11px] text-neutral-600">
+                  টিপ: ক্যাম্পেইন শেষ-সময় পার হলে কাউন্টডাউন &quot;অফার শেষ&quot; দেখাবে — নতুন সময় দিলেই আবার চলবে।
+                </p>
               </section>
 
               <div className="sticky bottom-16 z-10 md:bottom-4">

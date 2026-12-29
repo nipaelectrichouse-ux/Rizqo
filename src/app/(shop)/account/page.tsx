@@ -14,7 +14,7 @@ import { getDb, type SyncRow } from '@/lib/db'
 import { apiFetch } from '@/lib/api-client'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
-import { taka, bnTime, TXN_BN } from '@/lib/format'
+import { taka, bnTime, TXN_BN, roleBn } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
 import { MapPicker } from '@/components/shop/MapPicker'
 
@@ -44,6 +44,8 @@ export default function AccountPage() {
   const [pointTxns, setPointTxns] = useState<PointTxnRow[]>([])
   const [locations, setLocations] = useState<LocRow[]>([])
   const [walletTxns, setWalletTxns] = useState<WalletTxnRow[]>([])
+  // রেফারেল বোনাস — ERP-র গ্রোথ-কনফিগ থেকে (আগে ৳৫০ হার্ডকোড ছিল, কনফিগ বদলালে ভুল দেখাত)
+  const [refBonusTk, setRefBonusTk] = useState(50)
   const [watches, setWatches] = useState<WatchRow[]>([])
   const [products, setProducts] = useState<ProductRow[]>([])
   const [sqForm, setSqForm] = useState({ question: SEC_QUESTIONS[0], answer: '' })
@@ -78,6 +80,13 @@ export default function AccountPage() {
       return () => clearTimeout(t)
     }
   }, [status, router, refresh, reload])
+
+  // রেফারেল বোনাসের সর্বশেষ কনফিগ — ERP হরমোজি-ট্যাব থেকে বদলালেই এখানে দেখাবে
+  useEffect(() => {
+    void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { referral?: { referrerBonusTk?: number } } }) => {
+      if (j.ok && typeof j.growth?.referral?.referrerBonusTk === 'number') setRefBonusTk(Math.max(0, j.growth.referral.referrerBonusTk))
+    }).catch(() => undefined)
+  }, [])
 
   // লাইভ — পুলে রো এলেই পেজ অটো-রিফ্রেশ; ওয়ালেট/পয়েন্ট /me থেকে আসে, তাই refresh()
   useLiveSync((tables) => {
@@ -223,7 +232,7 @@ export default function AccountPage() {
             {(user.name ?? user.phone).charAt(0)}
           </span>
           <div>
-            <p className="text-base font-bold">{user.name} <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700">কাস্টমার</span>{user.isVerified && <span className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-700">ভেরিফায়েড ✔</span>}</p>
+            <p className="text-base font-bold">{user.name} <span className="ml-1 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700">{roleBn(user.role)}</span>{user.isVerified && <span className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-700">ভেরিফায়েড ✔</span>}</p>
             <p className="text-sm text-neutral-500">{user.phone}</p>
           </div>
         </div>
@@ -358,7 +367,7 @@ export default function AccountPage() {
               <input className={inputCls} placeholder="ঠিকানার নাম (বাড়ি/দোকান)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
               <input className={inputCls} placeholder="ল্যান্ডমার্ক (ঐচ্ছিক — যেমন: মসজিদের পাশে)" value={newLoc.landmarkNote} onChange={(e) => setNewLoc({ ...newLoc, landmarkNote: e.target.value })} />
             </div>
-            <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address, ...(typeof opts?.accuracy === 'number' ? { accuracy: opts.accuracy } : {}) }))} height={220} />
+            <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, ...(opts?.forceAddress ? { address: opts.forceAddress } : opts?.autoAddress && !prev.address.trim() ? { address: opts.autoAddress } : {}), ...(opts && 'accuracy' in opts ? { accuracy: typeof opts.accuracy === 'number' ? opts.accuracy : null } : {}) }))} height={220} />
             <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
             <div className="grid grid-cols-2 gap-2">
               <input className={inputCls} placeholder="প্রাপকের নাম (ঐচ্ছিক)" value={newLoc.receiverName} onChange={(e) => setNewLoc({ ...newLoc, receiverName: e.target.value })} />
@@ -416,7 +425,7 @@ export default function AccountPage() {
 
       {/* রেফারেল */}
       <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-bold">রেফার করুন — দুজনেই ৳৫০ পান</p>
+        <p className="text-sm font-bold">রেফার করুন — দুজনেই {taka(refBonusTk)} পান</p>
         <p className="mt-1 text-xs text-neutral-500">আপনার কোড:</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <code className="rounded bg-neutral-100 px-3 py-1.5 font-mono text-sm font-bold text-teal-700">{user.referralCode}</code>

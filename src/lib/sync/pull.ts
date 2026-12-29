@@ -110,8 +110,11 @@ export async function buildPull(
       // রোল-সংবেদনশীল ফিল্ড বাদ (যেমন rider-এর জন্য deliveryOtp নয়)
       if (rule.hiddenForRoles && rule.hiddenForRoles.roles.includes(user.role as never)) {
         rows = rows.map((r) => {
-          const copy = { ...r }
-          for (const f of rule.hiddenForRoles!.fields) delete copy[f]
+          const copy = { ...r } as Record<string, unknown>
+          // rider নিজে কাস্টমার হিসেবে কেনা অর্ডারের OTP দেখতে পাবে —
+          // লুকানো হবে শুধু অন্যের অর্ডারে (ownership-ভিত্তিক, role-ভিত্তিক নয়)
+          const ownOrder = key === 'orders' && String((r as { customerId?: unknown }).customerId) === String(user.id)
+          if (!ownOrder) for (const f of rule.hiddenForRoles!.fields) delete copy[f]
           return copy
         })
       }

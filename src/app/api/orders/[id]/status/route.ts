@@ -34,7 +34,7 @@ const VALID: Record<OrderStatus, OrderStatus[]> = {
   READY: ['ASSIGNED', 'CANCELLED'],
   ASSIGNED: ['PICKED_UP', 'CANCELLED'],
   PICKED_UP: ['ON_THE_WAY'],
-  ON_THE_WAY: ['DELIVERED'],
+  ON_THE_WAY: ['DELIVERED', 'CANCELLED'],
   DELIVERED: ['RETURNED'],
   CANCELLED: [],
   RETURNED: [],
