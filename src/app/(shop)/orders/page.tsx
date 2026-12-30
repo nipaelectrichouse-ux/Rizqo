@@ -133,6 +133,8 @@ export default function OrdersPage() {
         unitPrice: Number(variant?.price ?? product.currentPrice ?? it.unitPrice ?? 0),
         retailPrice: Number(product.retailPrice ?? 0),
         quantity: Number(it.quantity ?? 1),
+        // টোকেন-অর্ডারের লাইন আবার টোকেন-লাইন হিসেবে যায় (আগে বাদ পড়ত → প্রিভিউ ৳/টোকেন ভুল দেখাত)
+        tokenOnly: Boolean(it.paidWithTokens) || Boolean(product.tokenOnly),
       })
       added += 1
     }
@@ -194,7 +196,8 @@ export default function OrdersPage() {
                   {its.map((oi) => (
                     <li key={String(oi.id)} className="flex min-w-0 items-center justify-between gap-2 text-sm">
                       <span className="min-w-0 flex-1 break-words text-neutral-700">• {String(oi.productNameSnapshot)} × {Number(oi.quantity ?? 0).toLocaleString('bn-BD')} {String(oi.unitName ?? '')}</span>
-                      <b className="flex-none text-neutral-700">{taka(oi.lineTotal)}</b>
+                      {/* টোকেনে কেনা লাইন — ৳ নয়, যে টোকেন কাটা হয়েছে সেটাই দেখায় */}
+                      <b className="flex-none text-neutral-700">{Number(oi.tokensPaid ?? 0) > 0 ? <span className="text-teal-700">🎟 {Number(oi.tokensPaid).toLocaleString('bn-BD')} টোকেন</span> : taka(oi.lineTotal)}</b>
                     </li>
                   ))}
                 </ul>

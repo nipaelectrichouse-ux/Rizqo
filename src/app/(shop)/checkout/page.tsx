@@ -156,9 +156,13 @@ export default function CheckoutPage() {
   // সব জোনের বাইরে হলে অ্যাডমিন-সেট কাস্টম চার্জ)
   const selZone = zones.find((z) => String(z.id) === zoneId)
   const outsideZone = !selZone
+  // ফ্রি-ডেলিভারি সর্বনিম্ন কামাই (ERP হরমোজি-ট্যাব) — X ৳ টাকা বা X টাকা-মানের টোকেন-পণ্য হলে ফ্রি
+  const fdMinTk = Number(deliveryCfg?.freeDeliveryMinTk ?? 0)
+  const fdMinTokens = Number(deliveryCfg?.freeDeliveryMinTokens ?? 0)
+  const minSpendFree = (fdMinTk > 0 && subtotal >= fdMinTk) || (fdMinTokens > 0 && tokenSubtotal >= fdMinTokens)
   const deliveryPreview = selZone
-    ? (Number(selZone.freeDeliveryThreshold) > 0 && subtotal >= Number(selZone.freeDeliveryThreshold) ? 0 : Number(selZone.deliveryCharge))
-    : (deliveryCfg?.outsideCharge ?? 0)
+    ? (minSpendFree || (Number(selZone.freeDeliveryThreshold) > 0 && subtotal >= Number(selZone.freeDeliveryThreshold)) ? 0 : Number(selZone.deliveryCharge))
+    : (minSpendFree ? 0 : (deliveryCfg?.outsideCharge ?? 0))
   const couponDiscount = couponInfo?.valid ? (couponInfo.freeDelivery ? 0 : Math.min(couponInfo.discount, subtotal)) : 0
 
   // পয়েন্ট → টাকা প্রিভিউ (চূড়ান্ত হিসাব সার্ভার করবে — একই নিয়ম ক্লায়েন্টেও)
@@ -186,7 +190,8 @@ export default function CheckoutPage() {
   const outsideLabel = deliveryCfg?.outsideLabel ?? 'জোনের বাইরে'
 
   // টোকেন-অনলি পণ্যের জন্য কাটা হবে এমন টোকেন + ব্যালেন্স যথেষ্ট কি না (UX-ওয়ার্নিং; সত্য হিসাব সার্ভার করে)
-  const tokenTokens = tokensForTk(tokenSubtotal, redeemRate)
+  // সার্ভার প্রতি-লাইন ceil করে (order.ts:308) — ক্লায়েন্টও সেভাবেই, নইলে ১-২ টোকেন এমন-এমন রিজেক্ট খায়
+  const tokenTokens = cart.items.filter((i) => i.tokenOnly).reduce((s, i) => s + tokensForTk(i.unitPrice * i.quantity, redeemRate), 0)
   const tokenShort = tokenTokens > 0 && pointsBalance < tokenTokens + redeemPoints
 
   const applyCoupon = async (): Promise<void> => {

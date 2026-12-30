@@ -141,13 +141,14 @@ export function ProductCard({ p, tokenRate = 10 }: { p: ProductCardVM; tokenRate
   )
 }
 
-/** অনুভূমিক স্ক্রল-রো (হোম সেকশনে) */
-export function ProductRow({ title, subtitle, items, href, accent }: {
+/** অনুভূমিক স্ক্রল-রো (হোম সেকশনে) — tokenRate পাস করতে হয়, নইলে টোকেন-দাম ভুল রেটে দেখায় */
+export function ProductRow({ title, subtitle, items, href, accent, tokenRate }: {
   title: string
   subtitle?: string
   items: ProductCardVM[]
   href?: string
   accent?: string
+  tokenRate?: number
 }) {
   if (!items.length) return null
   return (
@@ -166,7 +167,7 @@ export function ProductRow({ title, subtitle, items, href, accent }: {
       <div className="flex gap-3 overflow-x-auto px-3 pb-3 pt-2">
         {items.map((p) => (
           <div key={p.id} className="w-36 flex-none sm:w-40">
-            <ProductCard p={p} />
+            <ProductCard p={p} tokenRate={tokenRate} />
           </div>
         ))}
       </div>

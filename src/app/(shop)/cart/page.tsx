@@ -91,7 +91,8 @@ export default function CartPage() {
 
   const { subtotal, tokenSubtotal, savings, count } = cartTotals(cart.items)
   // টোকেন-অনলি আইটেমের জন্য লাগবে এমন টোকেন (টাকা → রেট দিয়ে টোকেন)
-  const tokenNeeded = Math.ceil(tokenSubtotal * tokenRate)
+  // প্রতি-লাইন ceil — সার্ভার (order.ts:308) যেভাবে করে, নইলে ১-২ টোকেন এমন-এমন রিজেক্ট খায়
+  const tokenNeeded = cart.items.filter((i) => i.tokenOnly).reduce((s, i) => s + Math.ceil(Math.max(0, i.unitPrice * i.quantity) * Math.max(1, tokenRate)), 0)
   const tokenBalance = user?.pointsBalance ?? 0
   const tokenShort = tokenNeeded > 0 && tokenBalance < tokenNeeded
 

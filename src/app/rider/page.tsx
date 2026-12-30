@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { apiFetch, ApiError } from '@/lib/api-client'
 import { enqueue, makeRow } from '@/lib/sync/outbox'
-import { STATUS_BN, payBn } from '@/lib/format'
+import { STATUS_BN, STATUS_CLS, payBn } from '@/lib/format'
 import { SyncBadge } from '@/components/sync-badge'
 import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
@@ -80,7 +80,7 @@ export default function RiderApp() {
       // হিস্ট্রি — আগের এন্ট্রি রেখে merged থেকে id-ভিত্তিক মার্জ (ডেল্টায় হিস্ট্রি আর ছোট হয় না)
       setHistory((prev) => {
         const map = new Map(prev.map((h) => [h.id, h]))
-        for (const o of merged) if (['DELIVERED', 'RETURNED', 'CANCELLED'].includes(o.status)) map.set(o.id, o)
+        for (const o of merged) if (['DELIVERED', 'FAILED', 'RETURNED', 'CANCELLED'].includes(o.status)) map.set(o.id, o)
         return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.createdAt ?? '').localeCompare(String(a.updatedAt ?? a.createdAt ?? ''))).slice(0, 20)
       })
 
@@ -170,10 +170,16 @@ export default function RiderApp() {
   }
 
   const transition = async (orderId: string, next: string, otpVal?: string) => {
+    // ডেলিভারি ব্যর্থ — কারণ নাও (কাস্টমার পাওয়া যায়নি / রাইডার রেজিক্ট করেছে / ঠিকানা খুঁজে পাওয়া যায়নি)
+    let note: string | undefined
+    if (next === 'FAILED') {
+      note = window.prompt('ডেলিভারি ব্যর্থ কেন?', 'কাস্টমার পাওয়া যাচ্ছেন না') ?? undefined
+      if (note === undefined) return
+    }
     setBusy(true)
     try {
-      await apiFetch(`/api/orders/${orderId}/status`, { body: { status: next, ...(otpVal ? { otp: otpVal } : {}) } })
-      setMsg(`${next} ✔`)
+      await apiFetch(`/api/orders/${orderId}/status`, { body: { status: next, ...(otpVal ? { otp: otpVal } : {}), ...(note ? { note } : {}) } })
+      setMsg(`${STATUS_BN[next] ?? next} ✔`)
       setOtpFor(null)
       setOtp('')
       await load()
@@ -220,7 +226,7 @@ export default function RiderApp() {
         {showHistory && history.map((h) => (
           <article key={h.id} className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-sm">
             <div className="flex items-center justify-between">
-              <p className="font-medium">{h.orderNo} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${h.status === 'DELIVERED' ? 'bg-green-100 text-green-700' : 'bg-neutral-200 text-neutral-600'}`}>{h.status === 'DELIVERED' ? 'ডেলিভারি সম্পন্ন ✔' : h.status === 'RETURNED' ? 'রিটার্ন' : 'বাতিল'}</span></p>
+              <p className="font-medium">{h.orderNo} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_CLS[h.status] ?? 'bg-neutral-200 text-neutral-600'}`}>{STATUS_BN[h.status] ?? h.status}{h.status === 'DELIVERED' ? ' ✔' : ''}</span></p>
               <span className="text-xs">{Number(h.total).toLocaleString('bn-BD')} ৳ · {payBn(h.paymentMethod)}</span>
             </div>
             <p className="mt-1 text-xs text-neutral-500">{h.customer?.name} — {orderAddr(h).address ?? ''}</p>
@@ -230,7 +236,7 @@ export default function RiderApp() {
         {orders.filter((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'RETURNED').map((o) => (
           <article key={o.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-semibold">{o.orderNo} <span className="ml-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">{STATUS_BN[o.status] ?? o.status}</span></p>
+              <p className="text-sm font-semibold">{o.orderNo} <span className={`ml-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUS_CLS[o.status] ?? 'bg-blue-100 text-blue-700'}`}>{STATUS_BN[o.status] ?? o.status}</span></p>
               <span className="text-sm font-bold">{Number(o.total).toLocaleString('bn-BD')} ৳ <span className="text-xs font-normal text-neutral-400">({payBn(o.paymentMethod)})</span></span>
             </div>
             <p className="mt-1 text-xs text-neutral-600">{o.items?.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(' · ')}</p>
@@ -266,8 +272,16 @@ export default function RiderApp() {
                     <button className={btn2} onClick={() => setOtpFor(null)}>বাতিল</button>
                   </div>
                 ) : (
-                  <button className={btn} onClick={() => setOtpFor(o.id)}>OTP দিয়ে ডেলিভারি</button>
+                  <>
+                    <button className={btn} onClick={() => setOtpFor(o.id)}>OTP দিয়ে ডেলিভারি</button>
+                    {/* সব ডেলিভারি হয় না — কাস্টমার পাওয়া না যাওয়া/অস্বীকার হলে রাইডার 'ব্যর্থ' মার্ক করবে;
+                        অ্যাডমিন তখন আবার রাইডার দেবে বা স্টকে ফেরতাবে (FAILED → ASSIGNED/CANCELLED/RETURNED) */}
+                    <button className="rounded-lg border border-red-500 bg-red-50 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-100 disabled:opacity-50" disabled={busy} onClick={() => void transition(o.id, 'FAILED')}>✕ ডেলিভারি ব্যর্থ</button>
+                  </>
                 )
+              )}
+              {o.status === 'FAILED' && (
+                <span className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">ব্যর্থ মার্ক হয়েছে — অ্যাডমিন রি-ট্রাই/বাতিল/ফেরত স্থির করবে</span>
               )}
             </div>
           </article>

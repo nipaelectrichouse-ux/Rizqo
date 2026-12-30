@@ -24,7 +24,7 @@ interface Suggest {
 
 interface NotifRow extends SyncRow { title?: string; body?: string; priority?: string; sentAt?: string; updatedAt?: string }
 
-export function Header({ shopName = 'রিজকো' }: { shopName?: string }) {
+export function Header({ shopName = 'রিজকো', tagline = 'রিজকো ভান্ডারে সবকিছু পাইকারি দামে' }: { shopName?: string; tagline?: string }) {
   const router = useRouter()
   const { status, user, init, logout, refresh } = useAuthStore()
   const cart = useCartStore()
@@ -127,7 +127,7 @@ export function Header({ shopName = 'রিজকো' }: { shopName?: string }) 
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-teal-600 to-emerald-500 text-lg font-extrabold text-white">র</span>
           <span className="hidden flex-col leading-tight sm:flex">
             <b className="text-lg text-teal-700">{shopName}</b>
-            <span className="text-[10px] text-neutral-400">রিজকো ভান্ডারে সবকিছু পাইকারি দামে</span>
+            <span className="text-[10px] text-neutral-400">{tagline}</span>
           </span>
         </Link>
 

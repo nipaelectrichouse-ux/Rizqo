@@ -254,6 +254,16 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     if (deliveryChargeBase.gt(0) && resolved.some((r) => r.freeDeliveryDeal)) {
       deliveryChargeBase = new Prisma.Decimal(0)
     }
+    // ফ্রি-ডেলিভারি সর্বনিম্ন কামাই (ERP হরমোজি-ট্যাব → ডেলিভারি) —
+    // টাকার-সাবটোটাল ≥ X ৳ অথবা টোকেন-পণ্যের টাকা-মান ≥ X টাকা (যেটুকু টোকেনে কাটা হবে) হলে ডেলিভারি ফ্রি
+    const fdm = growthCfg.delivery
+    if (
+      deliveryChargeBase.gt(0)
+      && ((fdm.freeDeliveryMinTk > 0 && subtotal.gte(fdm.freeDeliveryMinTk))
+        || (fdm.freeDeliveryMinTokens > 0 && tokenSubtotal.gte(fdm.freeDeliveryMinTokens)))
+    ) {
+      deliveryChargeBase = new Prisma.Decimal(0)
+    }
 
     // ─── কুপন যাচাই + ছাড় হিসাব (সার্ভার-ট্রাস্টেড) ────────────────────────────────
     let couponCode: string | null = null

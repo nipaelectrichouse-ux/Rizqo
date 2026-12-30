@@ -34,18 +34,32 @@ export function soldLabel(count: number): string | null {
   return `${count.toLocaleString('bn-BD')} বিক্রি`
 }
 
-/** অর্ডার স্ট্যাটাস বাংলা + রং */
+/** অর্ডার স্ট্যাটাস বাংলা + রং — এক-জায়গা (admin/rider/customer সবাই এটাই ইমপোর্ট করে) */
 export const STATUS_BN: Record<string, string> = {
   PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
   ASSIGNED: 'রাইডার নিয়োগ', PICKED_UP: 'নেওয়া হয়েছে', ON_THE_WAY: 'পথে আছে',
-  DELIVERED: 'ডেলিভারি সম্পন্ন', CANCELLED: 'বাতিল', RETURNED: 'রিটার্ন',
+  DELIVERED: 'ডেলিভারি সম্পন্ন', FAILED: 'ডেলিভারি ব্যর্থ', CANCELLED: 'বাতিল', RETURNED: 'রিটার্ন',
 }
+/** প্রথম-চোখে আলাদা করা যায় — নতুন(হলুদ) প্রক্রিয়া(নীল/বেগুনি) সম্পন্ন(সবুজ) ব্যর্থ/বাতিল(লাল) রিটার্ন(কমলা) */
 export const STATUS_CLS: Record<string, string> = {
-  ASSIGNED: 'bg-indigo-100 text-indigo-700', PACKING: 'bg-purple-100 text-purple-700',
-  READY: 'bg-cyan-100 text-cyan-700', PICKED_UP: 'bg-blue-100 text-blue-700',
-  DELIVERED: 'bg-green-100 text-green-700', CANCELLED: 'bg-red-100 text-red-700',
-  RETURNED: 'bg-orange-100 text-orange-700', ON_THE_WAY: 'bg-blue-100 text-blue-700',
-  PENDING: 'bg-amber-100 text-amber-700', CONFIRMED: 'bg-teal-100 text-teal-700',
+  PENDING: 'bg-amber-100 text-amber-800 ring-1 ring-amber-200',
+  CONFIRMED: 'bg-teal-100 text-teal-800 ring-1 ring-teal-200',
+  PACKING: 'bg-purple-100 text-purple-800 ring-1 ring-purple-200',
+  READY: 'bg-cyan-100 text-cyan-800 ring-1 ring-cyan-200',
+  ASSIGNED: 'bg-indigo-100 text-indigo-800 ring-1 ring-indigo-200',
+  PICKED_UP: 'bg-blue-100 text-blue-800 ring-1 ring-blue-200',
+  ON_THE_WAY: 'bg-sky-100 text-sky-800 ring-1 ring-sky-200',
+  DELIVERED: 'bg-green-100 text-green-800 ring-1 ring-green-200',
+  FAILED: 'bg-red-100 text-red-800 ring-1 ring-red-200',
+  CANCELLED: 'bg-red-100 text-red-800 ring-1 ring-red-200',
+  RETURNED: 'bg-orange-100 text-orange-800 ring-1 ring-orange-200',
+}
+/** স্ট্যাটাস গ্রুপ — ERP/রাইডারে দ্রুত বোঝার জন্য (নতুন / প্রক্রিয়াধীন / সম্পন্ন / রিটার্ন-ব্যর্থ) */
+export function statusGroup(st: string): 'new' | 'processing' | 'done' | 'bad' {
+  if (st === 'PENDING') return 'new'
+  if (st === 'DELIVERED') return 'done'
+  if (st === 'CANCELLED' || st === 'RETURNED' || st === 'FAILED') return 'bad'
+  return 'processing'
 }
 export const TXN_BN: Record<string, string> = {
   WELCOME_GIFT: 'স্বাগত উপহার (টোকেন)', REFERRAL_BONUS: 'রেফারেল বোনাস (টোকেন)', SAVINGS_REWARD: 'সাশ্রয় পুরস্কার',
@@ -55,7 +69,7 @@ export const TXN_BN: Record<string, string> = {
 
 /** পেমেন্ট মেথড বাংলা — ইংরেজি enum ('COD') সরাসরি দেখানো হয় না */
 export const PAYMENT_BN: Record<string, string> = {
-  COD: 'ক্যাশ অন ডেলিভারি', WALLET: 'রিজকো ওয়ালেট',
+  COD: 'ক্যাশ অন ডেলিভারি', WALLET: 'রিজকো ওয়ালেট', DUE: 'বাকি (পুরনো অর্ডার)',
 }
 export function payBn(v: unknown): string {
   const s = String(v ?? '')

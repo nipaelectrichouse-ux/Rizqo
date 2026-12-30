@@ -3,8 +3,10 @@
  *
  *   PENDING → CONFIRMED → PACKING → READY → ASSIGNED → PICKED_UP → ON_THE_WAY
  *   → DELIVERED (OTP প্রুফ)
+ *   ON_THE_WAY → FAILED (রাইডার/স্টাফ — ডেলিভারি ব্যর্থ, কারণসহ) →
+ *     ASSIGNED (রি-ট্রাই, নতুন রাইডার) | CANCELLED (বাতিল + স্টক/রিফান্ড) | RETURNED (স্টক ফেরত)
  *   CANCELLED: PENDING/CONFIRMED-এ কাস্টমার/স্টাফ — স্টক ফেরত + রিফান্ড
- *   RETURNED: DELIVERED-এর পরে স্টাফ — স্টক ফেরত
+ *   RETURNED: DELIVERED/FAILED-এর পরে স্টাফ — স্টক ফেরত
  *
  * DELIVERED-এ: রেফারেল আনলক (দ্বিতীয়ার্থ ৳৫০ দুই পক্ষকে — §৫.৯)
  * প্রতি ট্রানজিশনে OrderTimeline (append-only) + FCM পুশ (Phase 6)
@@ -34,7 +36,8 @@ const VALID: Record<OrderStatus, OrderStatus[]> = {
   READY: ['ASSIGNED', 'CANCELLED'],
   ASSIGNED: ['PICKED_UP', 'CANCELLED'],
   PICKED_UP: ['ON_THE_WAY'],
-  ON_THE_WAY: ['DELIVERED', 'CANCELLED'],
+  ON_THE_WAY: ['DELIVERED', 'FAILED', 'CANCELLED'],
+  FAILED: ['ASSIGNED', 'CANCELLED', 'RETURNED'],
   DELIVERED: ['RETURNED'],
   CANCELLED: [],
   RETURNED: [],
@@ -51,9 +54,10 @@ function canTransition(
   if (!VALID[from].includes(to)) return false
   if (to === 'CANCELLED') return isOwnCustomer && (from === 'PENDING' || from === 'CONFIRMED') ? true : isStaff(role)
   if (to === 'CONFIRMED' || to === 'PACKING' || to === 'READY') return ROLE_RANK[role] >= STAFF_RANK
-  if (to === 'ASSIGNED') return ROLE_RANK[role] >= STAFF_RANK
+  if (to === 'ASSIGNED') return ROLE_RANK[role] >= STAFF_RANK // FAILED → রি-ট্রাইও শুধু স্টাফ
   if (to === 'PICKED_UP' || to === 'ON_THE_WAY') return isAssignedRider || ROLE_RANK[role] >= STAFF_RANK
   if (to === 'DELIVERED') return isAssignedRider || ROLE_RANK[role] >= STAFF_RANK
+  if (to === 'FAILED') return isAssignedRider || ROLE_RANK[role] >= STAFF_RANK // রাইডার নিজে 'ব্যর্থ' মার্ক করতে পারবে
   if (to === 'RETURNED') return ROLE_RANK[role] >= STAFF_RANK
   return false
 }

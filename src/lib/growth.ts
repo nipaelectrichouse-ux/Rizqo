@@ -53,6 +53,10 @@ export interface GrowthConfig {
     outsideMinOrder: number
     /** চেকআউটে জোন-না-মিললে যে লেবেল দেখাবে */
     outsideLabel: string
+    /** ফ্রি-ডেলিভারি সর্বনিম্ন কামাই (৳) — টাকার-সাবটোটাল এর সমান/বেশি হলে ডেলিভারি ফ্রি; ০ = বন্ধ */
+    freeDeliveryMinTk: number
+    /** ফ্রি-ডেলিভারি সর্বনিম্ন টোকেন-কামাই — টোকেন-পণ্যের টাকা-মান এর সমান/বেশি হলে ফ্রি; ০ = বন্ধ */
+    freeDeliveryMinTokens: number
   }
   /** হোমের সোশ্যাল-প্রুফ স্ট্রিপ — লাইভ ডাটাবেজ কাউন্ট */
   socialProofStrip: {
@@ -109,6 +113,11 @@ export interface GrowthConfig {
     title: string
     subtitle: string
   }
+  /** ব্র্যান্ড স্লোগান — হোম/হেডার/ফুটার/লগইনে দেখা যায়; ERP হরমোজি-ট্যাব থেকে বদলানো যায় */
+  taglines: {
+    primary: string
+    secondary: string
+  }
 }
 
 export const GROWTH_DEFAULTS: GrowthConfig = {
@@ -141,6 +150,8 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     outsideCharge: 80,
     outsideMinOrder: 0,
     outsideLabel: 'জোনের বাইরে',
+    freeDeliveryMinTk: 0,
+    freeDeliveryMinTokens: 0,
   },
   socialProofStrip: {
     enabled: true,
@@ -186,11 +197,15 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     title: '⚡ ফ্ল্যাশ সেল',
     subtitle: 'সীমিত সময়ের সেরা ছাড় — শেষ হওয়ার আগেই কিনে ফেলুন',
   },
+  taglines: {
+    primary: 'রিযকের ভাণ্ডার, সবকিছু কম দামে',
+    secondary: 'রিজকো ভান্ডারে সবকিছু পাইকারি দামে',
+  },
 }
 
 // ─── ভ্যালিড সেকশন কি ─────────────────────────────────────────────────────────
 
-const SECTIONS = ['offerStack', 'referral', 'footer', 'delivery', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup', 'flash'] as const
+const SECTIONS = ['offerStack', 'referral', 'footer', 'delivery', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup', 'flash', 'taglines'] as const
 export type GrowthSectionKey = (typeof SECTIONS)[number]
 
 function sanitizeItem(i: unknown): { icon: string; title: string; desc: string } {
@@ -251,12 +266,19 @@ function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unkn
         outsideCharge: int2('outsideCharge', 0, 100000, GROWTH_DEFAULTS.delivery.outsideCharge),
         outsideMinOrder: int2('outsideMinOrder', 0, 1000000, GROWTH_DEFAULTS.delivery.outsideMinOrder),
         outsideLabel: s('outsideLabel', 60, GROWTH_DEFAULTS.delivery.outsideLabel),
+        freeDeliveryMinTk: int2('freeDeliveryMinTk', 0, 1000000, GROWTH_DEFAULTS.delivery.freeDeliveryMinTk),
+        freeDeliveryMinTokens: int2('freeDeliveryMinTokens', 0, 10000000, GROWTH_DEFAULTS.delivery.freeDeliveryMinTokens),
       }
     }
     case 'trustBadges':
       return {
         enabled: Boolean(o.enabled),
         items: Array.isArray(o.items) ? o.items.slice(0, 6).map(sanitizeItem) : GROWTH_DEFAULTS.trustBadges.items,
+      }
+    case 'taglines':
+      return {
+        primary: s('primary', 120, GROWTH_DEFAULTS.taglines.primary),
+        secondary: s('secondary', 120, GROWTH_DEFAULTS.taglines.secondary),
       }
     case 'headings':
       return {
@@ -331,6 +353,7 @@ export async function getGrowth(): Promise<GrowthConfig> {
     points: { ...GROWTH_DEFAULTS.points, ...(byKey.get('points') as Partial<GrowthConfig['points']> | undefined) },
     signup: { ...GROWTH_DEFAULTS.signup, ...(byKey.get('signup') as Partial<GrowthConfig['signup']> | undefined) },
     flash: { ...GROWTH_DEFAULTS.flash, ...(byKey.get('flash') as Partial<GrowthConfig['flash']> | undefined) },
+    taglines: { ...GROWTH_DEFAULTS.taglines, ...(byKey.get('taglines') as Partial<GrowthConfig['taglines']> | undefined) },
   } satisfies GrowthConfig
 }
 

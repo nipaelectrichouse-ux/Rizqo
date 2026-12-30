@@ -34,7 +34,6 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
   const [adding, setAdding] = useState(false)
   // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন (পাবলিক /api/growth); ডিফল্ট ১০
   const [tokenRate, setTokenRate] = useState(10)
-
   // প্রাইস-ওয়াচ স্টেট — Dexie (অফলাইন-ফার্স্ট, সিঙ্কে সার্ভারে যায়)
   useEffect(() => {
     void getDb().price_watches.toArray().then((rows: SyncRow[]) => {
@@ -42,23 +41,24 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
     }).catch(() => undefined)
   }, [p.id])
 
-  // টোকেন-অনলি পণ্যে রেট ফেচ — পাবলিক /api/growth (ক্যাশড); ব্যর্থ হলে ডিফল্ট ১০-ই থাকে
+  // রেট ফেচ — টোকেন-অনলি + ডিল-পণ্য দুটোতেই দরকার (ডিল-পণ্যে ডিল-দামে পাইকারি-মূল্য দেখায়)
   useEffect(() => {
-    if (!p.tokenOnly) return
+    if (!p.tokenOnly && !p.deal) return
     let alive = true
     fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { points?: { pointsPerTaka?: number } } }) => {
       const rate = Number(j?.growth?.points?.pointsPerTaka)
       if (alive && Number.isFinite(rate) && rate >= 1) setTokenRate(Math.trunc(rate))
     }).catch(() => undefined)
     return () => { alive = false }
-  }, [p.tokenOnly])
+  }, [p.tokenOnly, p.deal])
 
   const variant = useMemo(() => p.variants.find((v) => v.id === variantId) ?? null, [p.variants, variantId])
   // র-বেস — ভ্যারিয়েন্ট দাম বা কারেন্ট-প্রাইস (কোনোটাই ডিল-ছাড়িত নয়)
   const basePrice = variant ? variant.price : p.currentPrice
-  // টোকেন-অনলি হলে 'যা দিতে হবে' ডিল-দামে সমন্বিত (সার্ভারের p.price যেভাবে বানায়);
-  // টাকায়-পণ্যে আগের আচরণ অপরিবর্তিত
-  const unitPrice = p.tokenOnly && p.deal ? dealUnitPrice(basePrice, p.deal) : basePrice
+  // ডিল-পণ্য (টোকেন বা টাকা — সব) 'যা দিতে হবে' ডিল-দামে সমন্বিত — সার্ভার যেভাবে করে
+  // (order.ts:187-189 সব ডিল-পণ্যে dealUnitPrice দেয়); আগে শুধু টোকেন-পণ্যে হতো →
+  // কার্ট-প্রিভিউ সার্ভার-বিলের চেয়ে বেশি দেখাত
+  const unitPrice = p.deal ? dealUnitPrice(basePrice, p.deal) : basePrice
   const retail = p.retailPrice > 0 ? p.retailPrice : unitPrice
   const save = Math.max(0, retail - unitPrice) * qty
   const stockLeft = variant ? variant.stockQty : (p.stockLeft ?? null)

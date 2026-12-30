@@ -17,7 +17,10 @@ import { bnNum } from '@/lib/format'
 type Size = 'sm' | 'md' | 'xl' | 'hero'
 
 export function Countdown({ endsAt, className = '', size = 'md' }: { endsAt: string | null; className?: string; size?: Size }) {
-  const [now, setNow] = useState<number | null>(null)
+  // মাউন্ট-সময় থেকেই সঠিক ঘড়ি — আগে null → '০০:০০:০০' ১ সেকেন্ড ঝলকাত (zero-flash বাগ)।
+  // lazy initializer + interval — effect-বডিতে সরাসরি setState নেই (react-hooks/set-state-in-effect পরিষ্কার);
+  // SSR↕ক্লায়েন্ট ঘড়ি-স্কিউ সামান্য হলে suppressHydrationWarning ঢেকে দেয়, প্রথম টিকেই সঠিক হয়।
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
@@ -35,7 +38,7 @@ export function Countdown({ endsAt, className = '', size = 'md' }: { endsAt: str
     )
   }
 
-  const left = Math.max(0, end - (now ?? end))
+  const left = Math.max(0, end - now)
   const h = Math.floor(left / 3_600_000)
   const m = Math.floor((left % 3_600_000) / 60_000)
   const s = Math.floor((left % 60_000) / 1000)

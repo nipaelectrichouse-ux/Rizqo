@@ -77,6 +77,7 @@ export const OrderStatus = {
   PICKED_UP: 'PICKED_UP',
   ON_THE_WAY: 'ON_THE_WAY',
   DELIVERED: 'DELIVERED',
+  FAILED: 'FAILED',
   CANCELLED: 'CANCELLED',
   RETURNED: 'RETURNED'
 } as const

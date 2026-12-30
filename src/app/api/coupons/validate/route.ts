@@ -30,7 +30,9 @@ export const POST = withUser(async (ctx) => {
     const pastUses = await prisma.order.count({
       where: { customerId: ctx.user.id, couponCode: coupon.code, status: { notIn: ['CANCELLED'] } },
     })
-    if (pastUses >= coupon.perUserLimit) return reject(`কুপন '${code}' আগেই ব্যবহার করেছেন`)
+    // perUserLimit 0 = আনলিমিটেড (order-hook-এর নিয়ম `perUserLimit > 0 &&`-এর সাথে মিলিয়ে —
+    // আগে প্রিভিউ 'আগেই ব্যবহার করেছেন' বলত, অথচ অর্ডার-হুক গ্রহণ করত)
+    if (coupon.perUserLimit > 0 && pastUses >= coupon.perUserLimit) return reject(`কুপন '${code}' আগেই ব্যবহার করেছেন`)
 
     if (coupon.type === 'FREE_DELIVERY') {
       return ok({ valid: true, message: `ডেলিভারি ফ্রি — কুপন '${code}' প্রয়োগ হবে`, discount: 0, freeDelivery: true, code })

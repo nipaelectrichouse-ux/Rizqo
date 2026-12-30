@@ -16,7 +16,7 @@ import { StarRating } from '@/components/shop/StarRating'
 import { ReviewSection } from '@/components/shop/ReviewSection'
 import { QuestionSection } from '@/components/shop/QuestionSection'
 import { ProductRow } from '@/components/shop/ProductCard'
-import { taka, soldLabel, bnNum } from '@/lib/format'
+import { taka, soldLabel, bnNum, tokenAmt } from '@/lib/format'
 import { BnTime } from '@/components/shop/BnTime'
 
 // ULTRA-FAST: প্রোডাক্ট ডাটা ক্যাশড — প্রথম ভিজিটে এজ-ক্যাশে জমে, পরের ক্লিকে তাত্ক্ষণিক
@@ -58,6 +58,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     getGrowth(),
   ])
   const os = growth.offerStack
+  const tokenRate = growth.points.pointsPerTaka
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -119,21 +120,35 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
 
-          {/* দাম ব্লক */}
+          {/* দাম ব্লক — টোকেন-অনলি পণ্যে টাকা লুকিয়ে টোকেন-দাম (ডিলের নিয়ম: টোকেন-ডিলের পণ্য ৳ দেখাবে না) */}
           <div className="rounded-xl bg-neutral-50 p-4">
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-teal-700">{taka(p.price)}</span>
-              {p.saveAmount > 0 && (
-                <>
-                  <span className="text-lg text-neutral-400 line-through">{taka(p.retailPrice)}</span>
-                  <span className="rounded-md bg-green-600 px-2 py-0.5 text-sm font-bold text-white">-{p.discountPct.toLocaleString('bn-BD')}%</span>
-                </>
-              )}
-            </div>
-            {p.saveAmount > 0 && (
-              <p className="mt-1 text-sm font-semibold text-green-700">
-                বাজার দামের তুলনায় সাশ্রয় {taka(p.saveAmount)} — যত বেশি নেবেন, তত সাশ্রয়
-              </p>
+            {p.tokenOnly ? (
+              <>
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="text-3xl font-extrabold text-teal-700">🎟 {tokenAmt(p.price * tokenRate)}</span>
+                  {p.deal && (
+                    <span className="rounded-md bg-amber-100 px-2 py-0.5 text-sm font-bold text-amber-700">🎟 টোকেনে কেনা যাবে শুধু</span>
+                  )}
+                </div>
+                <p className="mt-1 text-sm font-semibold text-teal-600">৳ দাম নেই — এই পণ্যটি শুধু টোকেনে কেনা যাবে (১৳ = {bnNum(tokenRate)} টোকেন)</p>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="text-3xl font-extrabold text-teal-700">{taka(p.price)}</span>
+                  {p.saveAmount > 0 && (
+                    <>
+                      <span className="text-lg text-neutral-400 line-through">{taka(p.retailPrice)}</span>
+                      <span className="rounded-md bg-green-600 px-2 py-0.5 text-sm font-bold text-white">-{p.discountPct.toLocaleString('bn-BD')}%</span>
+                    </>
+                  )}
+                </div>
+                {p.saveAmount > 0 && (
+                  <p className="mt-1 text-sm font-semibold text-green-700">
+                    বাজার দামের তুলনায় সাশ্রয় {taka(p.saveAmount)} — যত বেশি নেবেন, তত সাশ্রয়
+                  </p>
+                )}
+              </>
             )}
             {p.lastPriceChange && (
               <p className="mt-1.5 text-xs text-neutral-500">
@@ -163,7 +178,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <ul className="mt-2 space-y-1.5 text-sm">
                 <li className="flex items-start gap-2">
                   <span className="text-green-600">✔</span>
-                  <span><b>{taka(p.price)}</b> পাইকারি দাম{p.saveAmount > 0 ? <> — বাজার দাম {taka(p.retailPrice)} থেকে <b className="text-green-700">{taka(p.saveAmount)} সাশ্রয় ({bnNum(p.discountPct)}%)</b></> : ''}</span>
+                  <span>{p.tokenOnly
+                    ? <><b>🎟 {tokenAmt(p.price * tokenRate)}</b> টোকেন-অনলি পাইকারি দাম — টোকেন ব্যালেন্স থাকলেই কেনা যাবে</>
+                    : <><b>{taka(p.price)}</b> পাইকারি দাম{p.saveAmount > 0 ? <> — বাজার দাম {taka(p.retailPrice)} থেকে <b className="text-green-700">{taka(p.saveAmount)} সাশ্রয় ({bnNum(p.discountPct)}%)</b></> : ''}</>}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-green-600">✔</span>
@@ -216,7 +233,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <ReviewSection productId={p.id} initial={reviews} />
 
       {/* সম্পর্কিত পণ্য */}
-      <ProductRow title="সম্পর্কিত পণ্য" subtitle="এগুলোও দেখুন" items={related} href={p.categorySlug ? `/category/${p.categorySlug}` : '/products'} accent="bg-neutral-50" />
+      <ProductRow title="সম্পর্কিত পণ্য" subtitle="এগুলোও দেখুন" items={related} href={p.categorySlug ? `/category/${p.categorySlug}` : '/products'} accent="bg-neutral-50" tokenRate={tokenRate} />
     </div>
   )
 }

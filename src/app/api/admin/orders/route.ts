@@ -32,7 +32,7 @@ export const GET = withUser(async ({ req, user }) => {
     const orders = await prisma.order.findMany({
       where: {
         ...(since ? { updatedAt: { gt: since } } : {}),
-        ...(status && (['PENDING','CONFIRMED','PACKING','READY','ASSIGNED','PICKED_UP','ON_THE_WAY','DELIVERED','CANCELLED','RETURNED'] as string[]).includes(status)
+        ...(status && (['PENDING','CONFIRMED','PACKING','READY','ASSIGNED','PICKED_UP','ON_THE_WAY','DELIVERED','FAILED','CANCELLED','RETURNED'] as string[]).includes(status)
           ? { status: status as OrderStatus }
           : {}),
         ...(mine ? { riderId: user.id } : {}),

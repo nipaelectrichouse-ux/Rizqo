@@ -16,7 +16,7 @@ import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
 import { MapPicker } from '@/components/shop/MapPicker'
 import { PinMap } from '@/components/shop/PinMap'
-import { payBn, roleBn, deliveryGroupBn, bannerPositionBn, bnNum } from '@/lib/format'
+import { payBn, roleBn, deliveryGroupBn, bannerPositionBn, bnNum, STATUS_BN, STATUS_CLS, statusGroup } from '@/lib/format'
 import { SalesChart } from '@/app/admin/SalesChart'
 import type { GrowthConfig } from '@/lib/growth'
 
@@ -58,17 +58,16 @@ async function compressImage(file: File): Promise<string> {
   }
 }
 
-const STATUS_BN: Record<string, string> = {
-  PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
-  ASSIGNED: 'রাইডার নিয়োগ', PICKED_UP: 'নেওয়া হয়েছে', ON_THE_WAY: 'পথে',
-  DELIVERED: 'সম্পন্ন', CANCELLED: 'বাতিল', RETURNED: 'রিটার্ন',
-}
 const NEXT_STEPS: Record<string, { status: string; label: string }[]> = {
   PENDING: [{ status: 'CONFIRMED', label: 'নিশ্চিত করুন' }, { status: 'CANCELLED', label: 'বাতিল' }],
   CONFIRMED: [{ status: 'PACKING', label: 'প্যাকিং শুরু' }, { status: 'CANCELLED', label: 'বাতিল' }],
   PACKING: [{ status: 'READY', label: 'প্রস্তুত' }, { status: 'CANCELLED', label: 'বাতিল' }],
-  READY: [{ status: 'ASSIGNED', label: 'রাইডার দিন' }],
-  ASSIGNED: [], PICKED_UP: [], ON_THE_WAY: [], DELIVERED: [{ status: 'RETURNED', label: 'রিটার্ন' }],
+  READY: [{ status: 'ASSIGNED', label: 'রাইডার দিন' }, { status: 'CANCELLED', label: 'বাতিল' }],
+  ASSIGNED: [{ status: 'CANCELLED', label: 'বাতিল' }],
+  PICKED_UP: [],
+  ON_THE_WAY: [{ status: 'CANCELLED', label: 'বাতিল' }],
+  FAILED: [{ status: 'ASSIGNED', label: 'আবার রাইডার দিন' }, { status: 'RETURNED', label: 'স্টকে ফেরত' }, { status: 'CANCELLED', label: 'বাতিল' }],
+  DELIVERED: [{ status: 'RETURNED', label: 'রিটার্ন' }],
   CANCELLED: [], RETURNED: [],
 }
 
@@ -225,6 +224,8 @@ export default function AdminPanel() {
   const { status: authStatus, user, logout, init } = useAuthStore()
   const [tab, setTab] = useState<'orders' | 'products' | 'deals' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
   const [orders, setOrders] = useState<AdminOrder[]>([])
+  // অর্ডার-লিস্ট ফিল্টার — স্ট্যাটাস-গ্রুপ চিপ থেকে (সব/নতুন/প্রক্রিয়াধীন/সম্পন্ন/ব্যর্থ)
+  const [orderGroup, setOrderGroup] = useState<'all' | 'new' | 'processing' | 'done' | 'bad'>('all')
   const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
   const [products, setProducts] = useState<AdminProduct[]>([])
   const [demands, setDemands] = useState<Record<string, unknown>[]>([])
@@ -263,6 +264,9 @@ export default function AdminPanel() {
   const [dealSearch, setDealSearch] = useState('')
   const [dealCat, setDealCat] = useState('')
   const [dealForm, setDealForm] = useState({ title: '', subtitle: '', note: '', gift: '', message: '', discountType: 'PERCENT', discountValue: '', freeDelivery: false, tokenOnly: false, startsAt: '', endsAt: '', isActive: true, selectedIds: [] as string[] })
+  // ডিল-ফর্মের নিজস্ব ইনলাইন মেসেজ — গ্লোবাল টোস্ট পেজের উপরে থাকে, মোবাইলে ফর্মের ভিতরে
+  // থাকা অবস্থায় দেখা যায় না (ব্যবহারকারী 'ডিল তৈরি হচ্ছে না' ভাবে) — তাই ফর্মের ভিতরেই দেখাই
+  const [dealMsg, setDealMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
   const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', radiusKm: '5', lat: null as number | null, lng: null as number | null })
   // জোন ইনলাইন এডিট — নাম/চার্জ/মিনিমাম/ফ্রি-সীমা/ব্যাসার্ধ টেবিলেই বদলানো যায়
@@ -334,10 +338,16 @@ export default function AdminPanel() {
   }, [authStatus])
 
   const transition = async (orderId: string, nextStatus: string, riderId?: string) => {
+    // ব্যর্থ মার্ক করতে কারণ নাও — টাইমলাইনে থাকে, পরে বোঝা যায় কী হয়েছিল
+    let note: string | undefined
+    if (nextStatus === 'FAILED') {
+      note = window.prompt('ডেলিভারি ব্যর্থ কেন? (যেমন: কাস্টমার পাওয়া যাচ্ছেন না)', 'কাস্টমার পাওয়া যাচ্ছেন না') ?? undefined
+      if (note === undefined) return // ক্যান্সেল = না মার্ক করা
+    }
     setBusy(true)
     try {
-      await apiFetch(`/api/orders/${orderId}/status`, { body: { status: nextStatus, ...(riderId ? { riderId } : {}) } })
-      setMsg(`${nextStatus} ✔`)
+      await apiFetch(`/api/orders/${orderId}/status`, { body: { status: nextStatus, ...(riderId ? { riderId } : {}), ...(note ? { note } : {}) } })
+      setMsg(`${STATUS_BN[nextStatus] ?? nextStatus} ✔`)
       await load()
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
@@ -471,8 +481,15 @@ export default function AdminPanel() {
   // ─── ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার হেল্পার ───
   const resetDealForm = (): void => {
     setEditingDealId(null)
+    setDealMsg(null)
     setDealForm({ title: '', subtitle: '', note: '', gift: '', message: '', discountType: 'PERCENT', discountValue: '', freeDelivery: false, tokenOnly: false, startsAt: '', endsAt: '', isActive: true, selectedIds: [] })
   }
+
+  /** সেভ-বাটন কেন অকেজো — ব্যবহারকারী বোঝেন না, তাই কারণটা বাটনের ঠিক উপরে দেখাই */
+  const dealDisabledReasons: string[] = []
+  if (!dealForm.title.trim()) dealDisabledReasons.push('ডিলের নাম লিখুন')
+  if (!(Number(dealForm.discountValue) > 0)) dealDisabledReasons.push('ছাড়ের মান দিন')
+  if (dealForm.selectedIds.length === 0) dealDisabledReasons.push('অন্তত ১টি পণ্য নির্বাচন করুন')
 
   /** ডিল পিকারের ফিল্টার্ড প্রোডাক্ট-লিস্ট — সার্চ (নাম/ব্র্যান্ড) + ক্যাটাগরি (ক্লায়েন্ট-সাইড) */
   const dealPickerProducts = products.filter((p) => {
@@ -493,8 +510,12 @@ export default function AdminPanel() {
   }
 
   const saveDeal = async (): Promise<void> => {
-    if (!dealForm.title.trim() || !(Number(dealForm.discountValue) > 0)) return
+    if (!dealForm.title.trim() || !(Number(dealForm.discountValue) > 0)) {
+      setDealMsg({ ok: false, text: dealDisabledReasons.join(' · ') || 'ফর্ম পূরণ করুন' })
+      return
+    }
     setBusy(true)
+    setDealMsg(null)
     try {
       const payload = {
         title: dealForm.title.trim(),
@@ -513,11 +534,14 @@ export default function AdminPanel() {
       }
       if (editingDealId) await apiFetch('/api/admin/deals', { method: 'PATCH', body: { id: editingDealId, ...payload } })
       else await apiFetch('/api/admin/deals', { body: payload })
-      setMsg(editingDealId ? 'ডিল আপডেট হয়েছে ✔' : 'ফ্ল্যাশ ডিল তৈরি হয়েছে ✔ — ডিল-পেজে দেখা যাবে')
+      const doneMsg = editingDealId ? 'ডিল আপডেট হয়েছে ✔' : 'ফ্ল্যাশ ডিল তৈরি হয়েছে ✔ — নিচের লিস্টে দেখুন'
+      setShowDealForm(false)
       resetDealForm()
+      setDealMsg({ ok: true, text: doneMsg })
+      setMsg(doneMsg)
       await loadDeals()
     } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+      setDealMsg({ ok: false, text: e instanceof ApiError ? e.message : 'সেভ ব্যর্থ — ইন্টারনেট দেখে আবার চেষ্টা করুন' })
     }
     setBusy(false)
     setTimeout(() => setMsg(null), 3000)
@@ -846,8 +870,9 @@ export default function AdminPanel() {
       </header>
 
       <nav className="mb-4 flex flex-nowrap gap-1 overflow-x-auto rounded-lg bg-neutral-100 p-1 md:flex-wrap">
-        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['deals', '⚡ ফ্ল্যাশ ডিল'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['growth', 'হরমোজি গ্রোথ'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['audit', 'অডিট']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
+        {/* প্রতি ট্যাবের নিজস্ব রঙ — দ্রুত চেনা যায় কোন সেকশনে আছি (ব্যবহারকারীর 'বোঝা সহজ করো' অনুরোধ) */}
+        {([['orders', '📦 অর্ডার', 'bg-blue-600 text-white'], ['products', '🛒 প্রোডাক্ট', 'bg-teal-600 text-white'], ['deals', '⚡ ফ্ল্যাশ ডিল', 'bg-orange-500 text-white'], ['reviews', '⭐ রিভিউ', 'bg-amber-500 text-white'], ['categories', '🗂️ ক্যাটাগরি', 'bg-violet-600 text-white'], ['users', '👥 ইউজার', 'bg-indigo-600 text-white'], ['zones', '📍 জোন', 'bg-cyan-600 text-white'], ['coupons', '🎟️ কুপন', 'bg-rose-600 text-white'], ['banners', '🖼️ ব্যানার', 'bg-pink-600 text-white'], ['growth', '📈 গ্রোথ', 'bg-emerald-600 text-white'], ['reports', '📊 রিপোর্ট', 'bg-slate-600 text-white'], ['demand', '🔥 চাহিদা', 'bg-fuchsia-600 text-white'], ['push', '🔔 পুশ', 'bg-sky-600 text-white'], ['audit', '🧾 অডিট', 'bg-stone-600 text-white']] as const).map(([k, l, c]) => (
+          <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-bold transition ${tab === k ? `${c} shadow` : 'text-neutral-500 hover:bg-white/70'}`}>{l}</button>
         ))}
       </nav>
 
@@ -855,11 +880,34 @@ export default function AdminPanel() {
 
       {tab === 'orders' && (
         <div className="space-y-3">
-          {orders.map((o) => (
+          {/* স্ট্যাটাস-গ্রুপ ফিল্টার — প্রথম চোখে কোথায় কী আটকে আছে বোঝা যায় (নতুন/প্রক্রিয়াধীন/সম্পন্ন/ব্যর্থ) */}
+          {(() => {
+            const groups = [
+              { k: 'all', label: 'সব', cls: 'bg-neutral-100 text-neutral-700' },
+              { k: 'new', label: '🆕 নতুন', cls: 'bg-amber-100 text-amber-800' },
+              { k: 'processing', label: '⚙️ প্রক্রিয়াধীন', cls: 'bg-blue-100 text-blue-800' },
+              { k: 'done', label: '✔ সম্পন্ন', cls: 'bg-green-100 text-green-800' },
+              { k: 'bad', label: '⚠ ব্যর্থ/রিটার্ন', cls: 'bg-red-100 text-red-800' },
+            ] as const
+            return (
+              <div className="flex flex-wrap gap-1.5">
+                {groups.map((g) => {
+                  const n = g.k === 'all' ? orders.length : orders.filter((o) => statusGroup(o.status) === g.k).length
+                  const active = orderGroup === g.k
+                  return (
+                    <button key={g.k} onClick={() => setOrderGroup(g.k)} className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${active ? `${g.cls} ring-2 ring-offset-1 ring-neutral-300` : `${g.cls} opacity-60 hover:opacity-100`}`}>
+                      {g.label} ({bnNum(n)})
+                    </button>
+                  )
+                })}
+              </div>
+            )
+          })()}
+          {orders.filter((o) => orderGroup === 'all' || statusGroup(o.status) === orderGroup).map((o) => (
             <article key={o.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold">{o.orderNo} <span className={`ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-xs`}>{STATUS_BN[o.status] ?? o.status}</span></p>
+                  <p className="text-sm font-semibold">{o.orderNo} <span className={`ml-2 rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUS_CLS[o.status] ?? 'bg-neutral-100 text-neutral-600'}`}>{STATUS_BN[o.status] ?? o.status}</span></p>
                   <p className="text-xs text-neutral-500">
                     {o.customer?.name} ({o.customer?.phone}) · {taka(o.total)} · {payBn(o.paymentMethod)} · রাইডার: {o.rider?.name ?? '—'}
                     <button className="ml-2 text-teal-700 underline" onClick={() => void revealPhone(o.id)}>ফোন রিভিল</button>
@@ -893,8 +941,11 @@ export default function AdminPanel() {
                   {['PICKED_UP', 'ON_THE_WAY', 'DELIVERED'].includes(o.status) && o.riderId && (
                     <span className="rounded bg-neutral-100 px-2 py-1 text-xs text-neutral-500">রাইডার অ্যাপ থেকে চলবে</span>
                   )}
-                  {/* OTP-লক রিসেট — ভুল OTP ৫ বার হলে অর্ডার আটকে যেত; এখন অ্যাডমিন ছাড়তে পারবেন */}
-                  {o.status === 'ON_THE_WAY' && (o.otpAttempts ?? 0) > 0 && (
+                  {o.status === 'FAILED' && (
+                    <span className="rounded bg-red-50 px-2 py-1 text-xs font-semibold text-red-600">ডেলিভারি ব্যর্থ — আবার রাইডার দিন বা স্টকে ফেরতান</span>
+                  )}
+                  {/* OTP-লক রিসেট — যে-কোনো চলমান স্ট্যাটাসে ভুল OTP থাকলে দেখায় (আগে শুধু ON_THE_WAY-তে ছিল) */}
+                  {!['DELIVERED', 'CANCELLED', 'RETURNED'].includes(o.status) && (o.otpAttempts ?? 0) > 0 && (
                     <button className="rounded border border-red-400 bg-red-50 px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-100" disabled={busy} onClick={() => void resetOtp(o.id)}>
                       OTP ভুল ×{(o.otpAttempts ?? 0).toLocaleString('bn-BD')} — রিসেট করুন
                     </button>
@@ -1105,12 +1156,15 @@ export default function AdminPanel() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-neutral-500">ফ্ল্যাশ ডিল ক্যাম্পেইন — নির্বাচিত পণ্যে ছাড়/ফ্রি-ডেলিভারি/টোকেন-অনলি অফার; ডিল-পেজে দেখা যাবে।</p>
-            <button className={btn} onClick={() => { if (!showDealForm) resetDealForm(); setShowDealForm(!showDealForm) }}>{showDealForm ? 'ফর্ম বন্ধ' : '+ নতুন ডিল'}</button>
+            <button className={btn} onClick={() => { if (!showDealForm) { resetDealForm(); setDealMsg(null) } setShowDealForm(!showDealForm) }}>{showDealForm ? 'ফর্ম বন্ধ' : '+ নতুন ডিল'}</button>
           </div>
 
           {showDealForm && (
             <div id="deal-form-card" className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
               <p className="mb-2 text-sm font-semibold">{editingDealId ? '✎ ডিল সম্পাদনা' : 'নতুন ডিল তৈরি'}</p>
+              {dealMsg && (
+                <p className={`mb-2 rounded-lg px-3 py-2 text-sm font-semibold ${dealMsg.ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`} role="status">{dealMsg.ok ? '✔ ' : '⚠ '}{dealMsg.text}</p>
+              )}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">ডিলের নাম *<input className={`${input} mt-0.5 w-full`} placeholder="যেমন: ঈদ ফ্ল্যাশ ডিল" value={dealForm.title} onChange={(e) => setDealForm({ ...dealForm, title: e.target.value })} /></label>
                 <label className="text-xs font-semibold text-neutral-600">সাবটাইটেল<input className={`${input} mt-0.5 w-full`} placeholder="ছোট লাইন" value={dealForm.subtitle} onChange={(e) => setDealForm({ ...dealForm, subtitle: e.target.value })} /></label>
@@ -1181,13 +1235,24 @@ export default function AdminPanel() {
                 )}
               </div>
 
+              {dealDisabledReasons.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {dealDisabledReasons.map((r) => (
+                    <span key={r} className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">⚠ {r}</span>
+                  ))}
+                </div>
+              )}
               <button
-                className={`${btn} mt-3`}
-                disabled={busy || !dealForm.title.trim() || !(Number(dealForm.discountValue) > 0) || dealForm.selectedIds.length === 0}
+                className={`${btn} mt-2 w-full sm:w-auto`}
+                disabled={busy || dealDisabledReasons.length > 0}
                 onClick={() => void saveDeal()}
-              >{editingDealId ? 'ডিল আপডেট করুন' : 'ডিল তৈরি করুন'}</button>
-              {dealForm.selectedIds.length === 0 && <p className="mt-1 text-xs text-neutral-400">কমপক্ষে ১টি পণ্য নির্বাচন করুন।</p>}
+              >{busy ? 'সেভ হচ্ছে…' : editingDealId ? 'ডিল আপডেট করুন' : 'ডিল তৈরি করুন'}</button>
             </div>
+          )}
+
+          {/* সফল সেভের পর ফর্ম বন্ধ হয় — সাফল্য-বার্তা লিস্টের উপরে দেখা যায় (ফর্মের ভিতরে থাকলে বন্ধ হয়ে যায়) */}
+          {!showDealForm && dealMsg && (
+            <p className={`rounded-lg px-3 py-2 text-sm font-semibold ${dealMsg.ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`} role="status">{dealMsg.ok ? '✔ ' : '⚠ '}{dealMsg.text}</p>
           )}
 
           {/* চালু ডিল লিস্ট */}
@@ -2017,12 +2082,21 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">জোনের বাইরে ডেলিভারি চার্জ (৳)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.outsideCharge} onChange={(e) => setGrow('delivery', 'outsideCharge', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
                   <label className="text-xs font-semibold text-neutral-600">জোনের বাইরে সর্বনিম্ন অর্ডার (৳) — ০ = নেই<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.outsideMinOrder} onChange={(e) => setGrow('delivery', 'outsideMinOrder', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
                   <label className="text-xs font-semibold text-neutral-600">লেবেল (যেমন: ঢাকার বাইরে)<input className={`${input} mt-0.5 w-full`} value={growth.delivery.outsideLabel} onChange={(e) => setGrow('delivery', 'outsideLabel', e.target.value.slice(0, 60))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ফ্রি ডেলিভারি সর্বনিম্ন কেনাকাটা (৳) — ০ = বন্ধ<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.freeDeliveryMinTk} onChange={(e) => setGrow('delivery', 'freeDeliveryMinTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ফ্রি ডেলিভারি সর্বনিম্ন টোকেন-কামাই (টাকা-মান) — ০ = বন্ধ<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.freeDeliveryMinTokens} onChange={(e) => setGrow('delivery', 'freeDeliveryMinTokens', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
                 </div>
               </section>
 
               {/* ৫. হোম সেকশন শিরোনাম */}
               <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
                 <p className="text-sm font-bold text-neutral-800">৫. হোম সেকশন শিরোনাম</p>
+                <div className="rounded-lg border border-amber-200 bg-amber-50/50 p-3">
+                  <p className="mb-2 text-xs font-bold text-amber-800">স্লোগান — হোমের উপরের সবুজ-পটি + হেডার + ফুটারে দেখা যায়</p>
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <label className="text-xs font-semibold text-neutral-600">স্লোগান ১ (মূল)<input className={`${input} mt-0.5 w-full`} value={growth.taglines.primary} onChange={(e) => setGrow('taglines', 'primary', e.target.value.slice(0, 120))} /></label>
+                    <label className="text-xs font-semibold text-neutral-600">স্লোগান ২ (সাব)<input className={`${input} mt-0.5 w-full`} value={growth.taglines.secondary} onChange={(e) => setGrow('taglines', 'secondary', e.target.value.slice(0, 120))} /></label>
+                  </div>
+                </div>
                 <div className="grid gap-2 md:grid-cols-2">
                   <label className="text-xs font-semibold text-neutral-600">ফ্ল্যাশ ডিল টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.flashTitle} onChange={(e) => setGrow('headings', 'flashTitle', e.target.value)} /></label>
                   <label className="text-xs font-semibold text-neutral-600">বেস্ট সেলার টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.bestTitle} onChange={(e) => setGrow('headings', 'bestTitle', e.target.value)} /></label>
