@@ -10,6 +10,7 @@
  * অফার শুধু নির্বাচিত পণ্যেই — স্টোরফ্রন্ট/অর্ডার-হুক activeDealMap() থেকে প্রয়োগ করে।
  */
 import { prisma } from '@/lib/prisma'
+import { Prisma } from '@/generated/prisma/client'
 import { AppError, fail, ok, readJson, str, oneOf } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
 import { newId } from '@/lib/id'
@@ -43,26 +44,31 @@ interface DealBody {
   productIds?: unknown
 }
 
-async function resolveItems(dealId: string, productIds: unknown, now: Date): Promise<number> {
+async function resolveItems(dealId: string, productIds: unknown, now: Date, tx?: Prisma.TransactionClient): Promise<number> {
+  const db = tx ?? prisma
   // productIds দেওয়া থাকলে (খালি [] হলেও) আইটেম পুরোপুরি replace হয়
   if (!Array.isArray(productIds)) return 0
   const ids = [...new Set(productIds.filter((x): x is string => typeof x === 'string'))]
   if (ids.length > 100) throw new AppError(400, 'VALIDATION', 'সর্বোচ্চ ১০০ পণ্য নির্বাচন করা যায়')
   if (ids.length) {
-    const found = await prisma.product.findMany({
+    const found = await db.product.findMany({
       where: { id: { in: ids } },
       select: { id: true },
     })
     const valid = new Set(found.map((f) => f.id))
     const rows = ids.filter((id) => valid.has(id))
-    await prisma.flashDealItem.deleteMany({ where: { dealId } })
-    for (const productId of rows) {
-      await prisma.flashDealItem.create({ data: { id: newId(), dealId, productId, createdAt: now } })
+    await db.flashDealItem.deleteMany({ where: { dealId } })
+    // আগে এক-এক করে awaited create হতো — মাঝপথে ফেল হলে আধা-আইটেম রয়ে যেত;
+    // createMany এক কুয়েরিতে সব লেখে (ট্রানজেকশনে থাকলে পুরোটা রোলব্যাক হয়)
+    if (rows.length) {
+      await db.flashDealItem.createMany({
+        data: rows.map((productId) => ({ id: newId(), dealId, productId, createdAt: now })),
+      })
     }
     return rows.length
   }
   // খালি [] — সব আইটেম সরিয়ে দেয় (ডিল থাকলেও পণ্য নেই → স্টোরফ্রন্টে দেখাবে না)
-  await prisma.flashDealItem.deleteMany({ where: { dealId } })
+  await db.flashDealItem.deleteMany({ where: { dealId } })
   return 0
 }
 
@@ -97,30 +103,34 @@ export const POST = withUser(async ({ req, user }) => {
       throw new AppError(400, 'VALIDATION', 'শুরুর সময় শেষের সময়ের আগে হতে হবে')
     }
 
-    const deal = await prisma.flashDeal.create({
-      data: {
-        id: newId(),
-        title,
-        subtitle: str(body.subtitle, { field: 'সাবটাইটেল', max: 120 }) ?? null,
-        note: str(body.note, { field: 'নোট', max: 200 }) ?? null,
-        gift: str(body.gift, { field: 'গিফট', max: 120 }) ?? null,
-        message: str(body.message, { field: 'মেসেজ', max: 200 }) ?? null,
-        discountType: discountType as never,
-        discountValue,
-        freeDelivery: !!body.freeDelivery,
-        tokenOnly: !!body.tokenOnly,
-        startsAt,
-        endsAt,
-        isActive: body.isActive !== undefined ? !!body.isActive : true,
-        createdAt: now,
-        updatedAt: now,
-      },
-    })
-    const items = await resolveItems(deal.id, body.productIds, now)
+    // ডিল + আইটেম এক ট্রানজেকশনে — আগে ডিল তৈরি হয়ে আইটেম-ফেল হলে পণ্য-শূন্য
+    // 'প্রেত' ডিল রয়ে যেত (মালিকের 'ডিল তৈরি হচ্ছে না' ভানের আরেক কারণ)
+    const items = await prisma.$transaction(async (tx) => {
+      const deal = await tx.flashDeal.create({
+        data: {
+          id: newId(),
+          title,
+          subtitle: str(body.subtitle, { field: 'সাবটাইটেল', max: 120 }) ?? null,
+          note: str(body.note, { field: 'নোট', max: 200 }) ?? null,
+          gift: str(body.gift, { field: 'গিফট', max: 120 }) ?? null,
+          message: str(body.message, { field: 'মেসেজ', max: 200 }) ?? null,
+          discountType: discountType as never,
+          discountValue,
+          freeDelivery: !!body.freeDelivery,
+          tokenOnly: !!body.tokenOnly,
+          startsAt,
+          endsAt,
+          isActive: body.isActive !== undefined ? !!body.isActive : true,
+          createdAt: now,
+          updatedAt: now,
+        },
+      })
+      return resolveItems(deal.id, body.productIds, now, tx).then((n) => ({ deal, n }))
+    }, { timeout: 20_000, maxWait: 10_000 })
 
-    auditDeal(user.id, 'DEAL_CREATE', deal.id)
+    auditDeal(user.id, 'DEAL_CREATE', items.deal.id)
     revalidateCatalog()
-    return ok({ deal: { ...deal, _items: items } }, 201)
+    return ok({ deal: { ...items.deal, _items: items.n } }, 201)
   } catch (e) {
     return fail(e)
   }

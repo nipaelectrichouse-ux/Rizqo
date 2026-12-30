@@ -110,15 +110,12 @@ export async function POST(req: Request): Promise<Response> {
     const session = await createSession({ userId: user.id, deviceId, deviceName, platform })
     audit({ action: 'LOGIN', actorId: user.id, ip, deviceId, entityType: 'DeviceSession', entityId: session.sessionId })
 
-    const wallet = await prisma.walletAccount.findUnique({ where: { userId: user.id } })
+    // (ওয়ালেট-সিস্টেম বাদ — প্রতি লগইনে walletAccount কুয়েরি আর হয় না)
     return ok({
       token: session.token,
       expiresAt: session.expiresAt,
       deviceId,
       user: publicUser(user),
-      wallet: wallet
-        ? { balance: wallet.balance, pendingBalance: wallet.pendingBalance, totalEarned: wallet.totalEarned }
-        : null,
       // ক্লায়েন্ট এই হ্যাশ নিজের টোকেন যাচাইয়ের কাজে নয় — শুধু ডিবাগ
       tokenFingerprint: hashToken(session.token).slice(0, 8),
     })

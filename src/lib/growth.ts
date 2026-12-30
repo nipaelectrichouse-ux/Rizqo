@@ -55,7 +55,8 @@ export interface GrowthConfig {
     outsideLabel: string
     /** ফ্রি-ডেলিভারি সর্বনিম্ন কামাই (৳) — টাকার-সাবটোটাল এর সমান/বেশি হলে ডেলিভারি ফ্রি; ০ = বন্ধ */
     freeDeliveryMinTk: number
-    /** ফ্রি-ডেলিভারি সর্বনিম্ন টোকেন-কামাই — টোকেন-পণ্যের টাকা-মান এর সমান/বেশি হলে ফ্রি; ০ = বন্ধ */
+    /** ফ্রি-ডেলিভারি সর্বনিম্ন টোকেন-কামাই — টোকেন-ডিলের ক্লোন-লাইনে কাটা টোকেন এর সমান/বেশি
+     *  হলে ফ্রি (টোকেন-এককেই মেপা — X টোকেন খরচ হলেই হলো); ০ = বন্ধ */
     freeDeliveryMinTokens: number
   }
   /** হোমের সোশ্যাল-প্রুফ স্ট্রিপ — লাইভ ডাটাবেজ কাউন্ট */
@@ -125,7 +126,8 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     enabled: true,
     headline: '🎁 আপনি যা যা পাচ্ছেন (অফার স্ট্যাক)',
     codLine: 'ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে OTP যাচাই করে টাকা (অগ্রিম ঝুঁকি শূন্য)',
-    returnLine: '৭ দিনের সহজ রিটার্ন গ্যারান্টি — সমস্যা হলে টাকা ফেরত',
+    // মালিকের অনুরোধে রিটার্ন-লাইন বাদ — ফাঁকা মানে এই লাইন রেন্ডারই হয় না
+    returnLine: '',
     walletLine: 'প্রতিটি অর্ডারে রিজকো টোকেন জমে — পরের চেকআউটে টাকায় বদলান',
     stockThreshold: 50,
     stockMessage: '⚡ আজকের এই মুল্যে মাত্র {count} পিস বাকি — স্টক শেষ হলে দাম বাজার রেটে ফিরে যেতে পারে',
@@ -165,8 +167,8 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     items: [
       { icon: '📦', title: 'পাইকারি দাম', desc: 'গোডাউন থেকে সরাসরি' },
       { icon: '💵', title: 'ক্যাশ অন ডেলিভারি', desc: 'পণ্য হাতে পেয়ে টাকা' },
-      { icon: '↩️', title: '৭ দিনে রিটার্ন', desc: 'সহজ রিটার্ন পলিসি' },
       { icon: '🔐', title: 'OTP ডেলিভারি', desc: 'নিরাপদ হ্যান্ডওভার' },
+      { icon: '📞', title: 'হেল্পডেস্ক সাপোর্ট', desc: 'ফোনে যেকোনো সমস্যায়' },
     ],
   },
   headings: {
@@ -180,7 +182,8 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     enabled: true,
     perOrderPoints: 20,
     per100TkPoints: 10,
-    pointsPerTaka: 10,
+    // ১ টাকা = ১ টোকেন — মালিকের নিয়ম (আগের ডিফল্ট ১০ ছিল, ERP থেকে বদলানো যায়)
+    pointsPerTaka: 1,
     minRedeemPoints: 100,
     maxRedeemPct: 50,
     earnedNote: '🎁 এই অর্ডারে আপনি {points} রিজকো টোকেন পেয়েছেন — পরের অর্ডারে টাকায় বদলান!',
@@ -198,7 +201,7 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     subtitle: 'সীমিত সময়ের সেরা ছাড় — শেষ হওয়ার আগেই কিনে ফেলুন',
   },
   taglines: {
-    primary: 'রিযকের ভাণ্ডার, সবকিছু কম দামে',
+    primary: 'রিজকের ভাণ্ডার, সবকিছু কম দামে',
     secondary: 'রিজকো ভান্ডারে সবকিছু পাইকারি দামে',
   },
 }
@@ -341,19 +344,36 @@ export async function getGrowth(): Promise<GrowthConfig> {
   cacheTag('growth')
   cacheLife({ stale: 30, revalidate: 120, expire: 600 })
   const rows = await prisma.growthSetting.findMany({ where: { key: { in: [...SECTIONS] } } })
-  const byKey = new Map(rows.map((r) => [r.key, r.value]))
+  const byKey = new Map(rows.map((r) => [r.key, r.value as Record<string, unknown>]))
+  const merged = <K extends GrowthSectionKey>(key: K): GrowthConfig[K] =>
+    ({ ...GROWTH_DEFAULTS[key], ...(byKey.get(key) ?? {}) }) as GrowthConfig[K]
+  // মালিকের অনুরোধে '৭ দিনে সহজ রিটার্ন' ব্যাজ পুরোপুরি বাদ + খালি আইটেম ঝেঁটে বাদ —
+  // পুরনো DB-রো-তে লেগে থাকলেও এখন আর কোথাও দেখা যাবে না
+  const trust = merged('trustBadges')
+  const trustClean = {
+    ...trust,
+    items: trust.items.filter((t) => t.title.trim() && !t.title.includes('রিটার্ন')),
+  }
+  const footer = merged('footer')
+  const offer = merged('offerStack')
+  const taglines = merged('taglines')
+  // বানান-ভুল 'রিযকের' (য-আগে) পুরনো DB-রো-তে থাকলেও শুদ্ধ করে দেখাই
+  const taglinesClean = {
+    ...taglines,
+    primary: taglines.primary === 'রিযকের ভাণ্ডার, সবকিছু কম দামে' ? 'রিজকের ভাণ্ডার, সবকিছু কম দামে' : taglines.primary,
+  }
   return {
-    offerStack: { ...GROWTH_DEFAULTS.offerStack, ...(byKey.get('offerStack') as Partial<GrowthConfig['offerStack']> | undefined) },
-    referral: { ...GROWTH_DEFAULTS.referral, ...(byKey.get('referral') as Partial<GrowthConfig['referral']> | undefined) },
-    footer: { ...GROWTH_DEFAULTS.footer, ...(byKey.get('footer') as Partial<GrowthConfig['footer']> | undefined) },
-    delivery: { ...GROWTH_DEFAULTS.delivery, ...(byKey.get('delivery') as Partial<GrowthConfig['delivery']> | undefined) },
-    socialProofStrip: { ...GROWTH_DEFAULTS.socialProofStrip, ...(byKey.get('socialProofStrip') as Partial<GrowthConfig['socialProofStrip']> | undefined) },
-    trustBadges: { ...GROWTH_DEFAULTS.trustBadges, ...(byKey.get('trustBadges') as Partial<GrowthConfig['trustBadges']> | undefined) },
-    headings: { ...GROWTH_DEFAULTS.headings, ...(byKey.get('headings') as Partial<GrowthConfig['headings']> | undefined) },
-    points: { ...GROWTH_DEFAULTS.points, ...(byKey.get('points') as Partial<GrowthConfig['points']> | undefined) },
-    signup: { ...GROWTH_DEFAULTS.signup, ...(byKey.get('signup') as Partial<GrowthConfig['signup']> | undefined) },
-    flash: { ...GROWTH_DEFAULTS.flash, ...(byKey.get('flash') as Partial<GrowthConfig['flash']> | undefined) },
-    taglines: { ...GROWTH_DEFAULTS.taglines, ...(byKey.get('taglines') as Partial<GrowthConfig['taglines']> | undefined) },
+    offerStack: { ...offer, returnLine: offer.returnLine.includes('রিটার্ন') ? '' : offer.returnLine },
+    referral: merged('referral'),
+    footer: { ...footer, badges: footer.badges.filter((b) => !b.includes('রিটার্ন')) },
+    delivery: merged('delivery'),
+    socialProofStrip: merged('socialProofStrip'),
+    trustBadges: trustClean,
+    headings: merged('headings'),
+    points: merged('points'),
+    signup: merged('signup'),
+    flash: merged('flash'),
+    taglines: taglinesClean,
   } satisfies GrowthConfig
 }
 

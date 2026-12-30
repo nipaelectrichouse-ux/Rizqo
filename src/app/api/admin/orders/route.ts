@@ -11,6 +11,7 @@ import { AppError, fail, ok, readJson, str } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
 import { audit } from '@/lib/audit'
 import { maskPhone } from '@/lib/phone'
+import { newOtp } from '@/lib/id'
 import type { OrderStatus } from '@/generated/prisma/client'
 
 export const GET = withUser(async ({ req, user }) => {
@@ -58,16 +59,16 @@ export const GET = withUser(async ({ req, user }) => {
           location: o.location ? { ...o.location, receiverPhone: o.location.receiverPhone ? maskPhone(o.location.receiverPhone) : o.location.receiverPhone } : o.location,
         }))
 
-    // রাইডারের কাছে ডেলিভারি OTP/চেষ্টা-সংখ্যা কখনো যাবে না — কাস্টমারই একমাত্র
-    // OTP-ধারী; নইলে devtools থেকে রাইডার কোড পড়ে proof-of-delivery ভেঙে ফেলত
-    const OTP_FIELDS = ['deliveryOtp', 'otpAttempts', 'otpVerifiedAt'] as const
-    const safe = user.role === 'rider'
-      ? masked.map((o) => {
-          const copy = { ...o } as Record<string, unknown>
-          for (const f of OTP_FIELDS) delete copy[f]
-          return copy
-        })
-      : masked
+    // ডেলিভারি OTP শুধু কাস্টমারেরই — ERP লিস্টে কাউকেই (রাইডার বা স্টাফ) যাবে না।
+    // আগে শুধু role==='rider'-এ কাটা হতো — স্টাফের devtools থেকে OTP পড়া সম্ভব ছিল।
+    // (otpAttempts লিস্টেই থাকে — 'OTP ভুল ×N' চিপের জন্য দরকার; লিস্ট-রিজেন
+    // দরকার হলে POST regenOtp অ্যাকশন)
+    const safe = masked.map((o) => {
+      const copy = { ...o } as Record<string, unknown>
+      delete copy.deliveryOtp
+      delete copy.otpVerifiedAt
+      return copy
+    })
 
     return ok({ orders: safe, serverTime: new Date().toISOString() })
   } catch (e) {
@@ -76,24 +77,35 @@ export const GET = withUser(async ({ req, user }) => {
 }, { minRank: 40 })
 
 /**
- * POST /api/admin/orders — অ্যাডমিন অ্যাকশন: OTP-লক রিসেট (rank≥80)।
- * ভুল OTP ৫ বার হলে অর্ডার চিরকাল আটকে থাকত (ডেডলক) — এখন অ্যাডমিন
- * প্যানেল থেকে otpAttempts=0 করা যাবে, প্রতিবার AuditLog-সহ।
+ * POST /api/admin/orders — অ্যাডমিন অ্যাকশন (rank≥80):
+ *  - resetOtp: ভুল-চেষ্টা গণনা শূন্য (৫-বার-লক খোলা)
+ *  - regenOtp: নতুন OTP জেনারেট (লিক/লস্ট OTP রোটেট) — কাস্টমার sync-pull-এ নতুন কোড পাবে
+ * দুটোই প্রতিবার AuditLog-সহ; updatedAt বাড়ে তাই ডেল্টা-পোলিং সাথে সাথে ধরে।
  */
 export const POST = withUser(async ({ req, user }) => {
   try {
     const body = await readJson<{ action?: string; orderId?: string }>(req)
-    if (body.action !== 'resetOtp') throw new AppError(400, 'VALIDATION', 'অজানা action')
+    if (body.action !== 'resetOtp' && body.action !== 'regenOtp') throw new AppError(400, 'VALIDATION', 'অজানা action')
     const orderId = str(body.orderId, { field: 'অর্ডার আইডি', required: true, max: 40 })
     const order = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true, status: true, otpAttempts: true } })
     if (!order) throw new AppError(404, 'NOT_FOUND', 'অর্ডার পাওয়া যায়নি')
-    if ((order.otpAttempts ?? 0) === 0) return ok({ order, alreadyClean: true })
+    if (body.action === 'resetOtp' && (order.otpAttempts ?? 0) === 0) return ok({ order, alreadyClean: true })
     const updated = await prisma.order.update({
       where: { id: orderId },
-      data: { otpAttempts: 0, updatedAt: new Date() },
+      data: {
+        otpAttempts: 0,
+        ...(body.action === 'regenOtp' ? { deliveryOtp: newOtp() } : {}),
+        updatedAt: new Date(),
+      },
       select: { id: true, otpAttempts: true, status: true },
     })
-    audit({ action: 'OTP_RESET', actorId: user.id, entityType: 'Order', entityId: orderId, meta: { before: order.otpAttempts ?? 0, status: order.status } })
+    audit({
+      action: body.action === 'regenOtp' ? 'OTP_REGEN' : 'OTP_RESET',
+      actorId: user.id,
+      entityType: 'Order',
+      entityId: orderId,
+      meta: { before: order.otpAttempts ?? 0, status: order.status },
+    })
     return ok({ order: updated })
   } catch (e) {
     return fail(e)

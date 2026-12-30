@@ -54,7 +54,7 @@ export default function RiderApp() {
   const lastPush = useRef(0)
   const ordersRef = useRef<RiderOrder[]>([]) // লোকাল তালিকার মিরর — ডেল্টা মার্জ এখান থেকেই
   const sinceRef = useRef<string>('') // ডেল্টা ওয়াটারমার্ক — শুধু বদলানো অর্ডার আসে
-  const activeCountRef = useRef(0)
+  const activeCountRef = useRef<number | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -84,9 +84,10 @@ export default function RiderApp() {
         return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.createdAt ?? '').localeCompare(String(a.updatedAt ?? a.createdAt ?? ''))).slice(0, 20)
       })
 
-      // নতুন অ্যাসাইন হলে বাজাও (ভিব্রেশন+বীপ) — গণনা merged লোকাল তালিকা থেকে (ডেল্টা রো-তে ভুল বীপ নয়)
+      // নতুন অ্যাসাইন হলে বাজাও (ভিব্রেশন+বীপ) — গণনা merged লোকাল তালিকা থেকে (ডেল্টা রো-তে ভুল বীপ নয়);
+      // প্রথম লোডে (activeCountRef null) বীপ হয় না — আগে পেজ খুললেই পুরনো অ্যাসাইনমেন্টে বীপ বাজত
       const active = merged.filter((o) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.status)).length
-      if (active > activeCountRef.current && activeCountRef.current >= 0) {
+      if (activeCountRef.current !== null && active > activeCountRef.current) {
         try { navigator.vibrate?.([200, 100, 200]) } catch { /* সাপোর্ট নেই */ }
         try {
           const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -117,6 +118,13 @@ export default function RiderApp() {
     if (authStatus === 'guest') router.push('/login')
   }, [authStatus])
 
+  // রোল-গার্ড — কাস্টমার/অন্য রোল /rider খুললে হোমে ফেরত (আগে API-403 দেখে 'লোড ব্যর্থ' দেখাত)
+  useEffect(() => {
+    if (authStatus === 'authenticated' && user && user.role !== 'rider' && user.role !== 'super_admin') {
+      router.replace('/')
+    }
+  }, [authStatus, user, router])
+
   // লাইভ — সিঙ্কে বদলানো ডেটা এলেই অটো-রিফ্রেশ (অ্যাডমিন অ্যাসাইন করলে সাথে সাথে দেখা যাবে)
   useLiveSync(() => { void load() }, 5000, [load])
 
@@ -128,6 +136,10 @@ export default function RiderApp() {
 
   // ─── GPS ট্র্যাকার (consent টগল; অ্যাক্টিভ অর্ডার থাকলে অর্ডার আইডি যুক্ত) ────
   const activeOrder = orders.find((o) => ['ASSIGNED', 'PICKED_UP', 'ON_THE_WAY'].includes(o.status))
+  // স্টেল-ক্লোজার ফিক্স — watchPosition কলব্যাক রেন্ডার-টাইমের activeOrder ধরে রাখত
+  // (অর্ডার ডেলিভার্ড/রি-অ্যাসাইন হলেও পুরনো/ভুল orderId-তে ব্রেডক্রাম্ব যেত); ref দিয়ে লাইভ মান পড়ি
+  const activeOrderRef = useRef<{ id: string | null }>({ id: null })
+  useEffect(() => { activeOrderRef.current = { id: activeOrder?.id ?? null } }, [activeOrder])
 
   const toggleTracking = async () => {
     if (tracking) {
@@ -151,7 +163,7 @@ export default function RiderApp() {
           rowId: row.id as string,
           row: {
             id: row.id,
-            orderId: activeOrder?.id ?? null,
+            orderId: activeOrderRef.current.id,
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
             accuracy: pos.coords.accuracy ?? null,
@@ -174,12 +186,12 @@ export default function RiderApp() {
     let note: string | undefined
     if (next === 'FAILED') {
       note = window.prompt('ডেলিভারি ব্যর্থ কেন?', 'কাস্টমার পাওয়া যাচ্ছেন না') ?? undefined
-      if (note === undefined) return
+      if (note === undefined || !note.trim()) return // খালি কারণে ব্যর্থ মার্ক হয় না
     }
     setBusy(true)
     try {
       await apiFetch(`/api/orders/${orderId}/status`, { body: { status: next, ...(otpVal ? { otp: otpVal } : {}), ...(note ? { note } : {}) } })
-      setMsg(`${STATUS_BN[next] ?? next} ✔`)
+      setMsg(next === 'FAILED' ? 'ডেলিভারি ব্যর্থ মার্ক হয়েছে — অ্যাডমিন রি-ট্রাই/ফেরত স্থির করবে' : `${STATUS_BN[next] ?? next} ✔`)
       setOtpFor(null)
       setOtp('')
       await load()

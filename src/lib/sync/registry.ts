@@ -257,22 +257,6 @@ const orderTimelines: TableRule = {
   pullLimit: 500,
 }
 
-const walletAccounts: TableRule = {
-  model: 'walletAccount',
-  cursorField: 'updatedAt',
-  ownerFields: ['userId'],
-  pullFields: ['userId', 'balance', 'pendingBalance', 'totalEarned'],
-  pullLimit: 1,
-}
-
-const walletTxns: TableRule = {
-  model: 'walletTxn',
-  cursorField: 'updatedAt',
-  ownerVia: [{ relation: 'account', field: 'userId' }],
-  pullFields: ['accountId', 'type', 'status', 'amount', 'orderId', 'referralId', 'unlockAt', 'unlockedAt', 'note', 'createdAt'],
-  pullLimit: 300,
-}
-
 const savingsLogs: TableRule = {
   model: 'savingsLog',
   cursorField: 'createdAt',
@@ -361,8 +345,6 @@ export const REGISTRY: Record<string, TableRule> = {
   orders,
   order_items: orderItems,
   order_timelines: orderTimelines,
-  wallet_accounts: walletAccounts,
-  wallet_txns: walletTxns,
   savings_logs: savingsLogs,
   point_txns: pointTxns,
   referrals,

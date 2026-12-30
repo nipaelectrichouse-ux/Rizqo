@@ -73,8 +73,6 @@ export function publicUser(u: User): Record<string, unknown> {
     referralCode: u.referralCode,
     referredByUserId: u.referredByUserId,
     zoneId: u.zoneId,
-    creditLimit: u.creditLimit,
-    dueBalance: u.dueBalance,
     totalSaved: u.totalSaved,
     savingsStreak: u.savingsStreak,
     pointsBalance: u.pointsBalance,

@@ -14,13 +14,17 @@ import { homeData } from '@/lib/catalog'
 import { getGrowth } from '@/lib/growth'
 import { BannerCarousel } from '@/components/shop/BannerCarousel'
 import { ProductCard, ProductRow } from '@/components/shop/ProductCard'
+import { Countdown } from '@/components/shop/Countdown'
 import { bnNum } from '@/lib/format'
 import { BnTime } from '@/components/shop/BnTime'
 
-export const metadata = {
-  title: 'রিজকো — রিযকের ভাণ্ডার, সবকিছু কম দামে | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি',
-  description:
-    'রিজকো ভান্ডারে সবকিছু পাইকারি দামে — ইলেকট্রিক্যাল, হার্ডওয়্যার ও গৃহস্থালি পণ্য। রিযকের ভাণ্ডার, সবকিছু কম দামে। ক্যাশ অন ডেলিভারি, ৭ দিনে রিটার্ন, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।',
+// SEO স্লোগান ERP থেকে (অ্যাডমিন বদলালে এখানেও বদলায়) — রিটার্ন-দাবি বাদ (মালিকের অনুরোধে)
+export async function generateMetadata() {
+  const g = await getGrowth()
+  return {
+    title: `রিজকো — ${g.taglines.primary} | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি`,
+    description: `${g.taglines.secondary} — ইলেকট্রিক্যাল, হার্ডওয়্যার ও গৃহস্থালি পণ্য। ক্যাশ অন ডেলিভারি, ডেলিভারিতে OTP যাচাই, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।`,
+  }
 }
 
 export default async function HomePage() {
@@ -99,7 +103,7 @@ export default async function HomePage() {
           </div>
           <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
             <p className="text-xs font-bold text-teal-700">🛍️ টোকেনে কেনাকাটা</p>
-            <p className="mt-0.5 text-xs text-neutral-600">টোকেন-অনলি পণ্য টোকেন দিয়েই কিনুন — টাকা লাগবে না ({bnNum(growth.points.minRedeemPoints)}+ টোকেন বদলানো যায়)</p>
+            <p className="mt-0.5 text-xs text-neutral-600">টোকেন-ডিলের ক্লোন-পণ্য টোকেন দিয়েই কিনুন — টাকা লাগবে না ({bnNum(growth.points.minRedeemPoints)}+ টোকেন বদলানো যায়)</p>
           </div>
         </div>
       </section>
@@ -130,14 +134,18 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ফ্ল্যাশ-ডিল — অ্যাডমিন-নির্মিত ক্যাম্পেইন থাকলে প্রথম সেকশন; নইলে আগের ছাড়-গ্রিড
+      {/* ফ্ল্যাশ-ডিল — অ্যাডমিন-নির্মিত ক্যাম্পেইন থাকলে প্রথম সেকশন (বড় লাইভ কাউন্টডাউনসহ —
+          মালিকের অনুরোধে ফিরে এসেছে); নইলে আগের ছাড়-গ্রিড
           (ERP-এর flash.enabled সুইচ এখন সত্যিই কাজ করে — আগে ডেড-টগল ছিল) */}
       {growth.flash.enabled && (firstDeal ? (
         <section className="overflow-hidden rounded-xl border border-orange-200 shadow-sm">
           <div className="bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-extrabold text-white">⚡ {firstDeal.title}</h2>
-              {firstDeal.endsAt && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white">শেষ: <BnTime iso={firstDeal.endsAt} /></span>}
+              {/* বড় লাইভ কাউন্টডাউন — হোমে স্পষ্ট দেখা যায় (dark chip-এ মুড়ানো) */}
+              <div className="rounded-xl bg-black/25 px-3 py-1.5 ring-1 ring-white/25">
+                <Countdown endsAt={firstDeal.endsAt ?? flashEnd} size="xl" />
+              </div>
             </div>
             {firstDeal.subtitle && <p className="mt-0.5 text-xs text-orange-100">{firstDeal.subtitle}</p>}
             <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -154,7 +162,8 @@ export default async function HomePage() {
           </div>
           <div className="grid grid-cols-2 gap-2.5 bg-white p-3 sm:grid-cols-3 lg:grid-cols-6">
             {firstDeal.products.slice(0, 6).map((p) => (
-              <ProductCard key={p.id} p={p} tokenRate={tokenRate} />
+              // টোকেন-ডিলের সেকশন = ক্লোন-ফর্ম (টোকেন-দাম, শুধু টোকেনে কেনা যায়)
+              <ProductCard key={p.id} p={p} tokenRate={tokenRate} tokenForm={firstDeal.tokenOnly} />
             ))}
           </div>
           <div className="bg-white px-3 pb-3 text-right">
@@ -166,7 +175,9 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex items-center gap-3">
               <h2 className="text-lg font-extrabold text-white">{growth.headings.flashTitle}</h2>
-              {flashEnd && <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white">শেষ: <BnTime iso={flashEnd} /></span>}
+              <div className="rounded-xl bg-black/25 px-3 py-1.5 ring-1 ring-white/25">
+                <Countdown endsAt={flashEnd} size="xl" />
+              </div>
             </div>
             <Link href="/flash-sale" className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">সব দেখুন →</Link>
           </div>

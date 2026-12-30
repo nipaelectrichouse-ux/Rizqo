@@ -25,12 +25,6 @@ export interface PublicUser {
   createdAt: string
 }
 
-export interface WalletInfo {
-  balance: string
-  pendingBalance: string
-  totalEarned: string
-}
-
 interface LoginPayload {
   phone: string
   password: string
@@ -46,7 +40,6 @@ interface RegisterPayload {
 interface AuthState {
   status: 'loading' | 'guest' | 'authenticated'
   user: PublicUser | null
-  wallet: WalletInfo | null
   error: string | null
   busy: boolean
 
@@ -75,7 +68,6 @@ function localLogout(): void {
 export const useAuthStore = create<AuthState>()((set, get) => ({
   status: 'loading',
   user: null,
-  wallet: null,
   error: null,
   busy: false,
 
@@ -86,7 +78,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         getMeta<PublicUser>('session_user'),
       ])
       if (token && user) {
-        set({ status: 'authenticated', user, wallet: null })
+        set({ status: 'authenticated', user })
         void get().refresh()
       } else {
         set({ status: 'guest' })
@@ -100,7 +92,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ busy: true, error: null })
     try {
       const deviceId = await getDeviceId()
-      const res = await apiFetch<{ ok: true; token: string; expiresAt: string; deviceId: string; user: PublicUser; wallet: WalletInfo | null }>(
+      const res = await apiFetch<{ ok: true; token: string; expiresAt: string; deviceId: string; user: PublicUser }>(
         '/api/auth/login',
         { auth: false, body: { phone, password, deviceId, platform: 'WEB' } },
       )
@@ -109,7 +101,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         setMeta('session_user', res.user),
         setMeta('device_id', res.deviceId),
       ])
-      set({ status: 'authenticated', user: res.user, wallet: res.wallet, busy: false })
+      set({ status: 'authenticated', user: res.user, busy: false })
       const { scheduleSync } = await import('@/lib/sync/client')
       scheduleSync(0)
       return true
@@ -123,7 +115,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     set({ busy: true, error: null })
     try {
       const deviceId = await getDeviceId()
-      const res = await apiFetch<{ ok: true; token: string; deviceId: string; user: PublicUser; wallet: WalletInfo | null }>(
+      const res = await apiFetch<{ ok: true; token: string; deviceId: string; user: PublicUser }>(
         '/api/auth/register',
         { auth: false, body: { name, phone, password, referralCode, deviceId, platform: 'WEB', deviceName: 'ওয়েব ব্রাউজার' } },
       )
@@ -132,7 +124,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         setMeta('session_user', res.user),
         setMeta('device_id', res.deviceId),
       ])
-      set({ status: 'authenticated', user: res.user, wallet: res.wallet, busy: false })
+      set({ status: 'authenticated', user: res.user, busy: false })
       const { scheduleSync } = await import('@/lib/sync/client')
       scheduleSync(0)
       return true
@@ -150,13 +142,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       /* অফলাইন — ঠিক আছে */
     }
     localLogout()
-    set({ status: 'guest', user: null, wallet: null, error: null })
+    set({ status: 'guest', user: null, error: null })
   },
 
   refresh: async () => {
     try {
-      const res = await apiFetch<{ ok: true; user: PublicUser; wallet: WalletInfo | null }>('/api/auth/me')
-      set({ user: res.user, wallet: res.wallet, status: 'authenticated' })
+      const res = await apiFetch<{ ok: true; user: PublicUser }>('/api/auth/me')
+      set({ user: res.user, status: 'authenticated' })
       await setMeta('session_user', res.user)
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) get().sessionExpired()
@@ -167,7 +159,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   sessionExpired: () => {
     if (get().status === 'guest') return
     localLogout()
-    set({ status: 'guest', user: null, wallet: null, error: 'সেশন শেষ — আবার লগইন করুন' })
+    set({ status: 'guest', user: null, error: 'সেশন শেষ — আবার লগইন করুন' })
   },
 
   clearError: () => set({ error: null }),

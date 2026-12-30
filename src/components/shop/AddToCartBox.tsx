@@ -5,10 +5,12 @@
  * ভ্যারিয়েন্ট বাছাই + পরিমাণ + কার্টে যোগ + এখনই কিনুন + উইশলিস্ট + প্রাইস-ওয়াচ।
  * দাম সার্ভার-ট্রাস্টেড — এখানে প্রিভিউ, চূড়ান্ত হিসাব অর্ডার হুকে।
  *
- * টোকেন-অনলি পণ্য (p.tokenOnly) — টাকা লুকিয়ে টোকেন-দাম: ১ টাকা = tokenRate টোকেন।
- * রেট পেজ-আরএসসি পাঠায় না (product/[slug] সম্পাদনাযোগ্য নয়), তাই পাবলিক /api/growth
- * একবার ফেচ করে — লোড না হওয়া পর্যন্ত ডিফল্ট ১০। ভ্যারিয়েন্ট/কারেন্ট-প্রাইস র-বেস
- * (ডিল-ছাড় যোগ নেই), তাই p.deal থাকলে dealUnitPrice দিয়ে ডিল-দামে সমন্বিত করে।
+ * ক্লোন-সিস্টেম (স্টক এক, রুপ ২টা) — চালু টোকেন-ডিল থাকলে (p.deal.tokenOnly) ক্রেতা
+ * ফর্ম বাছে:
+ *  - 💰 অরিজিনাল (রুপ ১): টাকায়, স্বাভাবিক দামে (ডিল-ছাড় নেই — ছাড়টা ক্লোনে)
+ *  - 🎟 ক্লোন (রুপ ২): শুধু টোকেনে, ডিল-দাম × rate টোকেন (১ টাকা = tokenRate টোকেন)
+ * রেট পেজ-আরএসসি থেকে শুরু হয় (SSR-এ ভুল টোকেন-দাম ঝলকায় না), /api/growth রিফাইন করে।
+ * ডিল শেষ হলে (p.deal চলে যাবে) ফর্ম-বাছাই অটো গায়েব — আবার সাধারণ বাই-বক্স।
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -20,6 +22,7 @@ import { taka, tokenAmt, dealUnitPrice } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
 import { insertRemote } from '@/lib/sync/outbox'
 import { getDb, type SyncRow } from '@/lib/db'
+import { Countdown } from '@/components/shop/Countdown'
 import type { ProductDetailVM } from '@/lib/catalog'
 
 export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM; initialTokenRate?: number }) {
@@ -28,12 +31,16 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
   const wish = useWishlistStore()
   const { status, user } = useAuthStore()
 
+  // চালু টোকেন-ডিল = ক্লোন-ফর্ম উপলব্ধ (ডিল শেষ হলে ডাটা থেকেই চলে যায় — ক্লোন গায়েব)
+  const tokenDeal = p.deal?.tokenOnly ? p.deal : null
+
   const [variantId, setVariantId] = useState<string>(p.variants[0]?.id ?? '')
   const [qty, setQty] = useState(1)
   const [watching, setWatching] = useState(false)
   const [adding, setAdding] = useState(false)
-  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন; সার্ভার থেকে প্রাপ্ত ভ্যালু দিয়েই শুরু
-  // (আগে সবসময় ১০ দিয়ে শুরু হয়ে fetch-এ বদলাত — ভুল টোকেন-দাম ১ ফ্রেম ঝলকাত)
+  /** ফর্ম-বাছাই — false = অরিজিনাল (টাকায়), true = ক্লোন (টোকেনে); টোকেন-ডিল না থাকলে সবসময় টাকা */
+  const [payWithTokens, setPayWithTokens] = useState(false)
+  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন; সার্ভার-প্রপ দিয়েই শুরু (ভুল ঝলক নেই)
   const [tokenRate, setTokenRate] = useState(initialTokenRate)
   // প্রাইস-ওয়াচ স্টেট — Dexie (অফলাইন-ফার্স্ট, সিঙ্কে সার্ভারে যায়)
   useEffect(() => {
@@ -42,31 +49,35 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
     }).catch(() => undefined)
   }, [p.id])
 
-  // রেট ফেচ — টোকেন-অনলি + ডিল-পণ্য দুটোতেই দরকার (ডিল-পণ্যে ডিল-দামে পাইকারি-মূল্য দেখায়)
+  // রেট রিফাইন — ক্লোন-ফর্ম (টোকেন-ডিল) থাকলে দরকার
   useEffect(() => {
-    if (!p.tokenOnly && !p.deal) return
+    if (!tokenDeal) return
     let alive = true
     fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { points?: { pointsPerTaka?: number } } }) => {
       const rate = Number(j?.growth?.points?.pointsPerTaka)
       if (alive && Number.isFinite(rate) && rate >= 1) setTokenRate(Math.trunc(rate))
     }).catch(() => undefined)
     return () => { alive = false }
-  }, [p.tokenOnly, p.deal])
+  }, [tokenDeal])
 
   const variant = useMemo(() => p.variants.find((v) => v.id === variantId) ?? null, [p.variants, variantId])
   // র-বেস — ভ্যারিয়েন্ট দাম বা কারেন্ট-প্রাইস (কোনোটাই ডিল-ছাড়িত নয়)
   const basePrice = variant ? variant.price : p.currentPrice
-  // ডিল-পণ্য (টোকেন বা টাকা — সব) 'যা দিতে হবে' ডিল-দামে সমন্বিত — সার্ভার যেভাবে করে
-  // (order.ts:187-189 সব ডিল-পণ্যে dealUnitPrice দেয়); আগে শুধু টোকেন-পণ্যে হতো →
-  // কার্ট-প্রিভিউ সার্ভার-বিলের চেয়ে বেশি দেখাত
-  const unitPrice = p.deal ? dealUnitPrice(basePrice, p.deal) : basePrice
+  const payingWithTokens = Boolean(tokenDeal && payWithTokens)
+  // নির্বাচিত ফর্মের দাম — ক্লোন(টোকেন): ডিল-দাম; অরিজিনাল(টাকা): টোকেন-ডিলে স্বাভাবিক দাম, টাকা-ডিলে ডিল-দাম
+  const unitPrice = tokenDeal
+    ? (payingWithTokens ? dealUnitPrice(basePrice, tokenDeal) : basePrice)
+    : (p.deal ? dealUnitPrice(basePrice, p.deal) : basePrice)
+  const tokenCost = tokensFor(unitPrice, qty, tokenRate)
   const retail = p.retailPrice > 0 ? p.retailPrice : unitPrice
   const save = Math.max(0, retail - unitPrice) * qty
   const stockLeft = variant ? variant.stockQty : (p.stockLeft ?? null)
   const outOfStock = !p.stockUnlimited && stockLeft != null && stockLeft <= 0
+  const tokenShort = payingWithTokens && status === 'authenticated' && user ? tokenCost > user.pointsBalance : false
 
   const addToCart = async (): Promise<boolean> => {
     if (outOfStock) { toast('স্টক শেষ — দুঃখিত', 'err'); return false }
+    if (tokenShort) { toast('টোকেন ব্যালেন্স যথেষ্ট নয়', 'err'); return false }
     setAdding(true)
     try {
       await cart.add({
@@ -77,11 +88,11 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
         unitPrice,
         retailPrice: p.retailPrice,
         quantity: qty,
-        tokenOnly: p.tokenOnly,
+        tokenOnly: payingWithTokens,
         dealFreeDelivery: p.deal?.freeDelivery ?? false,
       })
       void enqueueIntent('ADD_TO_CART', p.id)
-      toast(`${p.title} কার্টে যোগ হয়েছে`)
+      toast(`${p.title} কার্টে যোগ হয়েছে${payingWithTokens ? ' (টোকেন-ফর্ম)' : ''}`)
       return true
     } catch {
       toast('কার্টে যোগ ব্যর্থ', 'err')
@@ -131,13 +142,18 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
 
   return (
     <div className="space-y-3">
-      {/* চালু ডিল — অ্যাডমিন ক্যাম্পেইনের অফার/নোট/গিফট/মেসেজ */}
+      {/* চালু ডিল — অ্যাডমিন ক্যাম্পেইনের অফার/নোট/গিফট/মেসেজ + লাইভ কাউন্টডাউন */}
       {p.deal && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <p className="text-xs font-extrabold text-amber-800">⚡ {p.deal.title}</p>
             {p.deal.freeDelivery && (
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">🚚 ফ্রি ডেলিভারি</span>
+            )}
+            {p.deal.endsAt && (
+              <span className="ml-auto rounded-lg bg-gradient-to-r from-orange-600 to-red-500 px-2.5 py-1">
+                <Countdown endsAt={p.deal.endsAt} size="md" />
+              </span>
             )}
           </div>
           {p.deal.note && <p className="mt-0.5 text-[11px] text-neutral-600">📝 {p.deal.note}</p>}
@@ -146,20 +162,39 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
         </div>
       )}
 
-      {/* টোকেন-দাম — টোকেন-অনলি পণ্যে টাকা নেই, শুধু টোকেন */}
-      {p.tokenOnly && (
-        <div className="rounded-xl bg-teal-50/70 p-3 ring-1 ring-teal-100">
-          <p className="text-2xl font-extrabold text-teal-700">🎟 {tokenAmt(unitPrice * tokenRate)}</p>
-          <p className="mt-0.5 text-xs font-semibold text-teal-600">৳ দাম নেই — শুধু টোকেনে</p>
-          {status === 'authenticated' && user && (
+      {/* ক্লোন-ফর্ম বাছাই — চালু টোকেন-ডিল থাকলে: অরিজিনাল(টাকা) বনাম ক্লোন(টোকেন) */}
+      {tokenDeal && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setPayWithTokens(false)}
+              className={`rounded-lg border-2 px-2.5 py-2 text-left transition ${!payWithTokens ? 'border-orange-500 bg-orange-50' : 'border-neutral-200 bg-white'}`}
+            >
+              <p className={`text-[11px] font-extrabold ${!payWithTokens ? 'text-orange-600' : 'text-neutral-500'}`}>💰 অরিজিনাল — টাকায়</p>
+              <p className="mt-0.5 text-sm font-bold text-teal-700">{taka(basePrice)}</p>
+              <p className="text-[10px] text-neutral-400">স্বাভাবিক দাম (ডিল-ছাড় নেই)</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPayWithTokens(true)}
+              className={`rounded-lg border-2 px-2.5 py-2 text-left transition ${payWithTokens ? 'border-teal-600 bg-teal-100/70' : 'border-neutral-200 bg-white'}`}
+            >
+              <p className={`text-[11px] font-extrabold ${payWithTokens ? 'text-teal-700' : 'text-neutral-500'}`}>🎟 ক্লোন — টোকেনে</p>
+              <p className="mt-0.5 text-sm font-bold text-teal-700">{tokenAmt(dealUnitPrice(basePrice, tokenDeal) * tokenRate)}</p>
+              <p className="text-[10px] text-neutral-400">ডিল-দাম · শুধু টোকেনে</p>
+            </button>
+          </div>
+          {payingWithTokens && status === 'authenticated' && user && (
             <div className="mt-2">
               <p className="text-xs font-bold text-teal-800">
-                🎟 এই পণ্যটি শুধু রিজকো টোকেনে কেনা যাবে — আপনার টোকেন: {user.pointsBalance.toLocaleString('bn-BD')}
+                আপনার টোকেন: {user.pointsBalance.toLocaleString('bn-BD')} — দরকার {tokenAmt(tokenCost * qty)}
               </p>
-              {user.pointsBalance < unitPrice * tokenRate * qty && (
-                <p className="mt-0.5 text-[11px] font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয়</p>
-              )}
+              {tokenShort && <p className="mt-0.5 text-[11px] font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয়</p>}
             </div>
+          )}
+          {payingWithTokens && status !== 'authenticated' && (
+            <p className="mt-2 text-[11px] font-semibold text-teal-700">টোকেনে কিনতে লগইন করুন</p>
           )}
         </div>
       )}
@@ -172,6 +207,7 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
             {p.variants.map((v) => {
               const sel = v.id === variantId
               const soldOut = !p.stockUnlimited && v.stockQty <= 0
+              const vToken = tokenDeal ? tokenAmt(dealUnitPrice(v.price, tokenDeal) * tokenRate) : null
               return (
                 <button
                   key={v.id}
@@ -180,11 +216,8 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
                   className={`rounded-lg border px-3 py-2 text-left text-sm transition ${sel ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-neutral-200 text-neutral-700 hover:border-teal-400'} ${soldOut ? 'cursor-not-allowed opacity-50' : ''}`}
                 >
                   <span className="font-semibold">{v.unitName}</span>
-                  {p.tokenOnly ? (
-                    <span className="ml-1.5 text-xs">🎟 {tokenAmt((p.deal ? dealUnitPrice(v.price, p.deal) : v.price) * tokenRate)}</span>
-                  ) : (
-                    <span className="ml-1.5 text-xs">{taka(v.price)}</span>
-                  )}
+                  <span className="ml-1.5 text-xs">{taka(v.price)}</span>
+                  {vToken && <span className="ml-1 text-[10px] text-teal-600">· 🎟 {vToken}</span>}
                   {soldOut && <span className="ml-1 text-[10px] text-red-500">(শেষ)</span>}
                 </button>
               )
@@ -202,6 +235,7 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
               ? `✔ স্টকে আছে (${stockLeft.toLocaleString('bn-BD')} পিস)`
               : '✖ স্টক শেষ'
             : '✔ অর্ডারের ভিত্তিতে সরবরাহ'}
+        {tokenDeal && <span className="ml-1 text-teal-600">· স্টক দুই ফর্মে একই — যে-ফর্মে কিনুন, এক স্টক থেকেই কমে</span>}
       </p>
 
       {/* পরিমাণ */}
@@ -215,9 +249,7 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
         {qty > 1 && (
           <span className="text-sm text-neutral-500">
             মোট:{' '}
-            <b className="text-teal-700">
-              {p.tokenOnly ? `🎟 ${tokenAmt(unitPrice * tokenRate * qty)}` : taka(unitPrice * qty)}
-            </b>
+            <b className="text-teal-700">{payingWithTokens ? `🎟 ${tokenAmt(tokenCost)}` : taka(unitPrice * qty)}</b>
           </span>
         )}
       </div>
@@ -226,17 +258,17 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
       <div className="flex flex-col gap-2 sm:flex-row">
         <button
           onClick={() => void addToCart()}
-          disabled={outOfStock || adding}
+          disabled={outOfStock || adding || tokenShort}
           className="flex-1 rounded-lg border-2 border-orange-500 bg-orange-50 py-3 text-sm font-bold text-orange-600 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"
         >
           🛒 কার্টে যোগ করুন
         </button>
         <button
           onClick={() => void buyNow()}
-          disabled={outOfStock || adding}
+          disabled={outOfStock || adding || tokenShort}
           className="flex-1 rounded-lg bg-orange-500 py-3 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          এখনই কিনুন — {p.tokenOnly ? `🎟 ${tokenAmt(unitPrice * tokenRate * qty)}` : taka(unitPrice * qty)}
+          এখনই কিনুন — {payingWithTokens ? `🎟 ${tokenAmt(tokenCost)}` : taka(unitPrice * qty)}
         </button>
         <button
           onClick={() => void toggleWish()}
@@ -255,11 +287,16 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
         {watching ? '✔ দাম কমলে জানানো চালু — বন্ধ করতে চাপুন' : '🔔 দাম কমলে জানান'}
       </button>
 
-      {save > 0 && !p.tokenOnly && (
+      {save > 0 && !payingWithTokens && (
         <p className="rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold text-green-800">
           বাজার দামের তুলনায় এই অর্ডারে সাশ্রয় <b>{taka(save)}</b> — সাশ্রয়টা আপনার প্রোফাইলে জমা হবে
         </p>
       )}
     </div>
   )
+}
+
+/** টোকেন-কস্ট — সার্ভারের মতোই প্রতি-লাইন ceil (order.ts-এর tokensForTk) */
+function tokensFor(unitPriceTk: number, qty: number, rate: number): number {
+  return Math.ceil(Math.max(0, unitPriceTk * qty) * Math.max(1, rate))
 }

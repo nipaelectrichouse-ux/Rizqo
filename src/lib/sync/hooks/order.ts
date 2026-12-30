@@ -30,6 +30,9 @@ interface RawItem {
   productId?: unknown
   variantId?: unknown
   quantity?: unknown
+  /** ক্লোন-ফর্ম (রুপ ২) — true হলে এই লাইন টোকেনে কাটা হবে; যাচাই: পণ্যটি চালু
+   *  টোকেন-ডিলে থাকতে হবে। false/absent = অরিজিনাল-ফর্ম (টাকায়)। */
+  paidWithTokens?: unknown
 }
 
 interface RawOrderRow {
@@ -134,32 +137,40 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       stockMode: string
       variantStock: number | null
       deliveryGroup: string
-      tokenOnly: boolean // এই লাইন টোকেনেই কেটে নেওয়া হবে (টাকার বিলে আসবে না)
+      tokenOnly: boolean // ক্লোন-ফর্ম লাইন — টোকেনেই কাটা হবে (টাকার বিলে আসবে না)
       freeDeliveryDeal: boolean // ডিলে ফ্রি-ডেলিভারি টগল থাকলে অর্ডারের ডেলিভারি ফ্রি
-      tokensPaid: number // এই লাইনে কাটা টোকেন (growth rate × দাম × qty)
+      tokensPaid: number // ক্লোন-লাইনে কাটা টোকেন (growth rate × ডিল-দাম × qty)
     }
     const resolved: Resolved[] = []
     const seen = new Set<string>()
-    let subtotal = new Prisma.Decimal(0) // শুধু টাকায় পেমেন্ট হবে — টোকেন-অনলি লাইন এখানে নেই
-    let tokenSubtotal = new Prisma.Decimal(0) // টোকেন-অনলি লাইনের টাকা-সমতুল্য
+    let subtotal = new Prisma.Decimal(0) // টাকায় পেমেন্ট হবে — ক্লোন(টোকেন)-লাইন এখানে নেই
     let savingsTotal = new Prisma.Decimal(0)
-    // চালু ফ্ল্যাশ ডিল — নির্বাচিত পণ্যেই ডিল-দাম/ফ্রি-ডেলিভারি/টোকেন-অনলি প্রযোজ্য
+    let tokensCost = 0 // ক্লোন-লাইনে কাটা মোট টোকেন
+    // চালু ফ্ল্যাশ ডিল — নির্বাচিত পণ্যেই ডিল-দাম/ফ্রি-ডেলিভারি/টোকেন-অনলি প্রযোজ্য।
+    // ক্লোন-সিস্টেম: টোকেন-ডিলের পণ্যের ২টা রুপ — (১) অরিজিনাল: টাকায়, স্বাভাবিক দামে
+    // (ডিল-ছাড় নেই), (২) ক্লোন: শুধু টোকেনে, ডিল-দামে। ডিল শেষ হলে ক্লোন অটো-গায়েব।
     const dealMap = await activeDealMap()
+    // গ্রোথ-কনফিগ আগেই আনি — টোকেন-রেট আইটেম-লুপেই লাগে (ক্লোন-লাইনের tokensPaid)
+    const growthCfg = await getGrowth()
+    const tokenRate = Math.max(1, growthCfg.points.pointsPerTaka)
 
     // প্রথমে সব আইটেম ভ্যালিডেট + productId সংগ্রহ — তারপর এক কুয়েরিতে সব প্রোডাক্ট
     // (আগে প্রতি আইটেমে ১টি করে sequential কুয়েরি ছিল — ৫০ আইটেমে ৫০ রাউন্ড-ট্রিপ,
     // TiDB-তে ২-৫ সেকেন্ড লাগত — অর্ডার-সিঙ্ক ধীর হওয়ার আসল কারণগুলোর একটা)
-    interface PendingItem { productId: string; variantId: string | null; qty: number }
+    interface PendingItem { productId: string; variantId: string | null; qty: number; tokenForm: boolean }
     const pending: PendingItem[] = []
     for (const it of raw.items as RawItem[]) {
       const qty = Math.trunc(Number(it.quantity))
       if (!Number.isFinite(qty) || qty < 1 || qty > 999) return { ...base, message: 'পরিমাণ ১-৯৯৯ হতে হবে' }
       const productId = typeof it.productId === 'string' ? it.productId : ''
       const variantId = typeof it.variantId === 'string' && isValidId(it.variantId) ? it.variantId : null
-      const key = `${productId}:${variantId ?? '-'}`
+      const tokenForm = it.paidWithTokens === true
+      // একই পণ্যের অরিজিনাল(টাকা)-ফর্ম ও ক্লোন(টোকেন)-ফর্ম দুটোই এক অর্ডারে থাকতে পারে —
+      // কী-তে ফর্মও ধরা হয়, নইলে দ্বিতীয় ফর্মটা 'একই আইটেম দুইবার' রিজেক্ট খায়
+      const key = `${productId}:${variantId ?? '-'}:${tokenForm ? 'T' : 'K'}`
       if (seen.has(key)) return { ...base, message: 'একই আইটেম দুইবার — পরিমাণ বাড়ান' }
       seen.add(key)
-      pending.push({ productId, variantId, qty })
+      pending.push({ productId, variantId, qty, tokenForm })
     }
     const productIds = [...new Set(pending.map((p) => p.productId))]
     const products = await prisma.product.findMany({
@@ -168,7 +179,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     })
     const productMap = new Map(products.map((p) => [p.id, p]))
 
-    for (const { productId, variantId, qty } of pending) {
+    for (const { productId, variantId, qty, tokenForm: wantsTokens } of pending) {
       const product = productMap.get(productId)
       if (!product || !product.isActive) return { ...base, message: 'কিছু প্রোডাক্ট এখন পাওয়া যাচ্ছে না' }
       if (product.stockMode === 'DEMAND_ONLY') {
@@ -183,19 +194,28 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       if (variantId && !variant) return { ...base, message: 'ভ্যারিয়েন্ট পাওয়া যায়নি' }
       if (variant && !variant.isActive) return { ...base, message: `${product.title} — এই প্যাক বন্ধ` }
 
-      // ডিল-দাম — চালু ডিলে নির্বাচিত পণ্য হলে PERCENT/FLAT ছাড় প্রযোজ্য (ভ্যারিয়েন্ট-দামেও)
+      // দাম-নিয়ম (সার্ভার-ট্রাস্টেড):
+      //  - টাকা-ডিল (tokenOnly=false) → ডিল-দামে টাকায় (আগের মতো)
+      //  - টোকেন-ডিল + ক্লায়েন্ট ক্লোন-ফর্ম চেয়েছে → ডিল-দাম, লাইনটা শুধু টোকেনে কাটা হবে
+      //  - টোকেন-ডিল + টাকা-ফর্ম → অরিজিনাল স্বাভাবিক দামে (ডিল-ছাড় শুধু ক্লোনে)
+      //  - ডিল নেই → স্বাভাবিক দাম (product.tokenOnly লেগেসি ফ্ল্যাগ আর কিছু চালায় না)
       let unitPrice = variant ? variant.price : product.currentPrice
       const deal = dealMap.get(productId)
-      if (deal) unitPrice = new Prisma.Decimal(dealUnitPrice(Number(unitPrice), deal))
+      const tokenLine = (deal?.tokenOnly ?? false) && wantsTokens
+      if (deal && (!deal.tokenOnly || tokenLine)) {
+        unitPrice = new Prisma.Decimal(dealUnitPrice(Number(unitPrice), deal))
+      }
       const retail = product.retailPrice
       const savings = retail.gt(unitPrice) ? retail.sub(unitPrice).mul(qty) : new Prisma.Decimal(0)
-      const tokenOnly = product.tokenOnly || (deal?.tokenOnly ?? false)
-      if (tokenOnly) {
-        // টোকেন-অনলি লাইন — টাকার সাবটোটালে আসবে না, নিচে growth-rate টোকেনে কাটা হবে
-        tokenSubtotal = tokenSubtotal.add(unitPrice.mul(qty))
-      } else {
-        subtotal = subtotal.add(unitPrice.mul(qty))
+      const lineTokens = tokenLine ? tokensForTk(Number(unitPrice) * qty, tokenRate) : 0
+      if (tokenLine) {
+        // ক্লোন-লাইন — টাকার সাবটোটালে আসবে না; শুধু টোকেনে (সিস্টেম বন্ধ থাকলে রিজেক্ট)
+        if (!growthCfg.points.enabled) {
+          return { ...base, message: 'টোকেন-ডিল এখন কিনা যাচ্ছে না — টোকেন সিস্টেম বন্ধ আছে' }
+        }
+        tokensCost += lineTokens
       }
+      subtotal = subtotal.add(unitPrice.mul(qty))
       savingsTotal = savingsTotal.add(savings)
 
       resolved.push({
@@ -210,15 +230,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         stockMode: product.stockMode,
         variantStock: variant ? variant.stockQty : (product.stockMode === 'TRACKED' ? product.stockQty : null),
         deliveryGroup: product.category.deliveryGroup,
-        tokenOnly,
+        tokenOnly: tokenLine,
         freeDeliveryDeal: deal?.freeDelivery ?? false,
-        tokensPaid: 0, // growthCfg লোড হওয়ার পরে নিচে হিসাব হয়
+        tokensPaid: lineTokens,
       })
     }
 
     // ─── জোন + ডেলিভারি চার্জ (অটো-ম্যাচিং সহ) ────────────────────────────────────
-    // গ্রোথ-কনফিগ এখানেই আনি — জোনের-বাইরের কাস্টম চার্জ + পয়েন্ট-কনফিগ দুটোতেই লাগে
-    const growthCfg = await getGrowth()
+    // (growthCfg উপরেই আনা হয়েছে — ক্লোন-লাইনের টোকেন-রেটের জন্য)
     const activeZones = await prisma.zone.findMany({ where: { isActive: true } })
     // প্রায়োরিটি: (১) চেকআউট থেকে বাছা জোন → (২) ঠিকানা-পিনের অটো-ম্যাচ → (৩) ইউজারের অ্যাসাইন জোন
     const rawZoneId = typeof raw.zoneId === 'string' && isValidId(raw.zoneId) ? raw.zoneId : null
@@ -255,12 +274,12 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       deliveryChargeBase = new Prisma.Decimal(0)
     }
     // ফ্রি-ডেলিভারি সর্বনিম্ন কামাই (ERP হরমোজি-ট্যাব → ডেলিভারি) —
-    // টাকার-সাবটোটাল ≥ X ৳ অথবা টোকেন-পণ্যের টাকা-মান ≥ X টাকা (যেটুকু টোকেনে কাটা হবে) হলে ডেলিভারি ফ্রি
+    // টাকার-সাবটোটাল ≥ X ৳ অথবা ক্লোন-লাইনে কাটা টোকেন ≥ X টোকেন (টোকেন-এককেই মেপা) হলে ফ্রি
     const fdm = growthCfg.delivery
     if (
       deliveryChargeBase.gt(0)
       && ((fdm.freeDeliveryMinTk > 0 && subtotal.gte(fdm.freeDeliveryMinTk))
-        || (fdm.freeDeliveryMinTokens > 0 && tokenSubtotal.gte(fdm.freeDeliveryMinTokens)))
+        || (fdm.freeDeliveryMinTokens > 0 && tokensCost >= fdm.freeDeliveryMinTokens))
     ) {
       deliveryChargeBase = new Prisma.Decimal(0)
     }
@@ -305,20 +324,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       couponUsageLimit = coupon.usageLimit
     }
 
-    // ─── টোকেন-অনলি পণ্যের টোকেন-কস্ট (১ টাকা = growth rate টোকেন) ─────
-    // ডিস্কাউন্টের পরের দাম × rate — টোকেন ছাড়া এই লাইন কেনা যাবে না।
-    let tokensCost = 0
-    if (tokenSubtotal.gt(0) && !growthCfg.points.enabled) {
-      return { ...base, message: 'টোকেন-অনলি পণ্য এখন কিনা যাচ্ছে না — টোকেন সিস্টেম বন্ধ আছে' }
-    }
-    if (tokenSubtotal.gt(0) && growthCfg.points.enabled) {
-      const rate = Math.max(1, growthCfg.points.pointsPerTaka)
-      for (const r of resolved) {
-        if (!r.tokenOnly) continue
-        r.tokensPaid = tokensForTk(Number(r.unitPrice) * r.quantity, rate)
-        tokensCost += r.tokensPaid
-      }
-    }
+    // ─── (টোকেন-কস্ট আইটেম-লুপেই হিসাব হয় — tokensCost উপরে জমে) ────
 
     // ─── রিজকো টোকেন রিডেম্পশন (Hormozi loyalty — সার্ভার-ট্রাস্টেড) ────────────
     // ক্লায়েন্ট শুধু ইচ্ছামতো টোকেন পাঠায়; ব্যালেন্স/মিনিমাম/ক্যাপ/কনভার্সন সব

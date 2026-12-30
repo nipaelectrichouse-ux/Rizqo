@@ -16,7 +16,7 @@ import { StarRating } from '@/components/shop/StarRating'
 import { ReviewSection } from '@/components/shop/ReviewSection'
 import { QuestionSection } from '@/components/shop/QuestionSection'
 import { ProductRow } from '@/components/shop/ProductCard'
-import { taka, soldLabel, bnNum, tokenAmt } from '@/lib/format'
+import { taka, soldLabel, bnNum, tokenAmt, dealUnitPrice } from '@/lib/format'
 import { BnTime } from '@/components/shop/BnTime'
 
 // ULTRA-FAST: প্রোডাক্ট ডাটা ক্যাশড — প্রথম ভিজিটে এজ-ক্যাশে জমে, পরের ক্লিকে তাত্ক্ষণিক
@@ -120,35 +120,33 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </div>
           </div>
 
-          {/* দাম ব্লক — টোকেন-অনলি পণ্যে টাকা লুকিয়ে টোকেন-দাম (ডিলের নিয়ম: টোকেন-ডিলের পণ্য ৳ দেখাবে না) */}
+          {/* দাম ব্লক — অরিজিনাল-ফর্ম সবসময় টাকায় (টোকেন-ডিল চললেও স্বাভাবিক দাম);
+              ক্লোন-ফর্ম চালু থাকলে (p.deal.tokenOnly) নিচে টোকেন-অফার প্যানেল */}
           <div className="rounded-xl bg-neutral-50 p-4">
-            {p.tokenOnly ? (
-              <>
-                <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="text-3xl font-extrabold text-teal-700">🎟 {tokenAmt(p.price * tokenRate)}</span>
-                  {p.deal && (
-                    <span className="rounded-md bg-amber-100 px-2 py-0.5 text-sm font-bold text-amber-700">🎟 টোকেনে কেনা যাবে শুধু</span>
-                  )}
-                </div>
-                <p className="mt-1 text-sm font-semibold text-teal-600">৳ দাম নেই — এই পণ্যটি শুধু টোকেনে কেনা যাবে (১৳ = {bnNum(tokenRate)} টোকেন)</p>
-              </>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="text-3xl font-extrabold text-teal-700">{taka(p.price)}</span>
-                  {p.saveAmount > 0 && (
-                    <>
-                      <span className="text-lg text-neutral-400 line-through">{taka(p.retailPrice)}</span>
-                      <span className="rounded-md bg-green-600 px-2 py-0.5 text-sm font-bold text-white">-{p.discountPct.toLocaleString('bn-BD')}%</span>
-                    </>
-                  )}
-                </div>
-                {p.saveAmount > 0 && (
-                  <p className="mt-1 text-sm font-semibold text-green-700">
-                    বাজার দামের তুলনায় সাশ্রয় {taka(p.saveAmount)} — যত বেশি নেবেন, তত সাশ্রয়
-                  </p>
-                )}
-              </>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="text-3xl font-extrabold text-teal-700">{taka(p.price)}</span>
+              {p.saveAmount > 0 && (
+                <>
+                  <span className="text-lg text-neutral-400 line-through">{taka(p.retailPrice)}</span>
+                  <span className="rounded-md bg-green-600 px-2 py-0.5 text-sm font-bold text-white">-{p.discountPct.toLocaleString('bn-BD')}%</span>
+                </>
+              )}
+            </div>
+            {p.saveAmount > 0 && (
+              <p className="mt-1 text-sm font-semibold text-green-700">
+                বাজার দামের তুলনায় সাশ্রয় {taka(p.saveAmount)} — যত বেশি নেবেন, তত সাশ্রয়
+              </p>
+            )}
+            {/* ক্লোন-অফার — চালু টোকেন-ডিল থাকলে ডিল-দামে টোকেন-ফর্মও কেনা যায় (বাই-বক্সে ফর্ম-বাছাই) */}
+            {p.deal?.tokenOnly && (
+              <div className="mt-2 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2">
+                <p className="text-xs font-bold text-teal-800">
+                  🎟 এই পণ্যের <b>ক্লোন-অফার</b> চলছে — টোকেনে কিনলে মাত্র{' '}
+                  <b className="text-teal-700">{tokenAmt(dealUnitPrice(p.currentPrice, p.deal) * tokenRate)}</b>{' '}
+                  (১৳ = {bnNum(tokenRate)} টোকেন, ডিল-দামে)
+                </p>
+                <p className="mt-0.5 text-[11px] text-teal-600">নিচের বাই-বক্সে &apos;🎟 ক্লোন — টোকেনে&apos; বেছে নিন · ডিল শেষ হলে ক্লোন-অফার অটো-গায়েব</p>
+              </div>
             )}
             {p.lastPriceChange && (
               <p className="mt-1.5 text-xs text-neutral-500">
@@ -178,18 +176,22 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <ul className="mt-2 space-y-1.5 text-sm">
                 <li className="flex items-start gap-2">
                   <span className="text-green-600">✔</span>
-                  <span>{p.tokenOnly
-                    ? <><b>🎟 {tokenAmt(p.price * tokenRate)}</b> টোকেন-অনলি পাইকারি দাম — টোকেন ব্যালেন্স থাকলেই কেনা যাবে</>
-                    : <><b>{taka(p.price)}</b> পাইকারি দাম{p.saveAmount > 0 ? <> — বাজার দাম {taka(p.retailPrice)} থেকে <b className="text-green-700">{taka(p.saveAmount)} সাশ্রয় ({bnNum(p.discountPct)}%)</b></> : ''}</>}</span>
+                  <span>
+                    {p.deal?.tokenOnly
+                      ? <><b>🎟 {tokenAmt(dealUnitPrice(p.currentPrice, p.deal) * tokenRate)}</b> ক্লোন-অফার টোকেন-দাম — টোকেন ব্যালেন্স থাকলেই ডিল-দামে কেনা যাবে</>
+                      : <><b>{taka(p.price)}</b> পাইকারি দাম{p.saveAmount > 0 ? <> — বাজার দাম {taka(p.retailPrice)} থেকে <b className="text-green-700">{taka(p.saveAmount)} সাশ্রয় ({bnNum(p.discountPct)}%)</b></> : ''}</>}
+                  </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-green-600">✔</span>
                   <span>{os.codLine}</span>
                 </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-green-600">✔</span>
-                  <span>{os.returnLine}</span>
-                </li>
+                {os.returnLine.trim() && (
+                  <li className="flex items-start gap-2">
+                    <span className="text-green-600">✔</span>
+                    <span>{os.returnLine}</span>
+                  </li>
+                )}
                 <li className="flex items-start gap-2">
                   <span className="text-green-600">✔</span>
                   <span>

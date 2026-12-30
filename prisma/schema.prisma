@@ -637,6 +637,10 @@ model Order {
   otpVerifiedAt DateTime?
   deliveredAt   DateTime?
 
+  // FAILED/RETURNED ট্রানজিশনের কারণ (রাইডার/স্টাফ-লেখা) — অ্যাডমিন রি-ট্রাই/রিটার্ন
+  // সিদ্ধান্ত নেওয়ার সময় প্রথম চোখেই দেখে; OrderTimeline-এও থাকে কিন্তু লিস্টে সস্তায় আসে না
+  statusNote    String?   @db.VarChar(300)
+
   // অর্ডারের সময়ের ঠিকানা-স্ন্যাপশট — কাস্টমার পরে সেভ-করা ঠিকানা মুছলেও
   // পুরনো অর্ডারের ডেলিভারি তথ্য (রাইডার/অ্যাডমিন) হারাবে না
   shippingAddress String? @db.Text

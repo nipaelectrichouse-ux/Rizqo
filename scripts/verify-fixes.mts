@@ -36,26 +36,27 @@ async function api(path: string, opts: { method?: string; body?: unknown; token?
 async function main() {
   console.log(`━━ রিজকো ফিক্স-ভেরিফিকেশন — ${BASE} ━━`)
 
-  const walletOf = (j: Record<string, unknown>): number => Math.trunc(Number((j as { wallet?: { balance?: unknown } }).wallet?.balance ?? 0))
+  /** টোকেন-ভিত্তিক — রেজিস্টার সাড়ের pointsBalance (ওয়ালেট-সিস্টেম বাদ) */
+const tokensOf = (j: Record<string, unknown>): number => Math.trunc(Number((j as { user?: { pointsBalance?: unknown } }).user?.pointsBalance ?? 0))
 
   // ─── ১. রেফারেল ছাড়া জয়েন = ০ টাকা ─────────────────────────────────────────
   const aPhone = `019${Math.floor(10000000 + Math.random() * 89999999)}`
   const a = await api('/api/auth/register', { body: { name: 'সাধারণ গ্রাহক', phone: aPhone, password: 'test12345', deviceId: 'vf-a' } })
   t('রেফারেল ছাড়া রেজিস্টার', a.status === 201)
-  const aWallet = walletOf(a.json)
-  t('রেফারেল ছাড়া জয়েনে ওয়ালেট = ০ টাকা', aWallet === 0, `(আসলে ${aWallet})`)
+  const aTokens = tokensOf(a.json)
+  t('রেফারেল ছাড়া জয়েনে টোকেন = ০', aTokens === 0, `(আসলে ${aTokens})`)
   const aToken = (a.json as { token?: string }).token
   const aRefCode = (a.json as { user?: { referralCode?: string } }).user?.referralCode ?? ''
   if (!aToken || !aRefCode) { console.log('  ✖ রেজিস্টার সাড়ে টোকেন/কোড নেই'); process.exit(1) }
 
   // ─── ২. রেফারেল কোড দিয়ে জয়েন = টাকা উপহার ─────────────────────────────────
   const growth = await api('/api/growth')
-  const welcomeGiftTk = Math.trunc(Number(((growth.json as { growth?: { signup?: { welcomeGiftTk?: number } } }).growth?.signup?.welcomeGiftTk) ?? 50))
+  const welcomeGiftPoints = Math.trunc(Number(((growth.json as { growth?: { signup?: { welcomeGiftPoints?: number } } }).growth?.signup?.welcomeGiftPoints) ?? 50))
   const bPhone = `019${Math.floor(10000000 + Math.random() * 89999999)}`
   const b = await api('/api/auth/register', { body: { name: 'রেফারেল গ্রাহক', phone: bPhone, password: 'test12345', deviceId: 'vf-b', referralCode: aRefCode } })
   t('রেফারেল কোডসহ রেজিস্টার', b.status === 201)
-  const bWallet = walletOf(b.json)
-  t('কোড দিয়ে জয়েনে ওয়ালেটে টাকা উপহার', bWallet === welcomeGiftTk, `(আসলে ${bWallet}, কনফিগ ${welcomeGiftTk})`)
+  const bTokens = tokensOf(b.json)
+  t('কোড দিয়ে জয়েনে টোকেন উপহার', bTokens === welcomeGiftPoints, `(আসলে ${bTokens}, কনফিগ ${welcomeGiftPoints})`)
   const bToken = (b.json as { token?: string }).token
   const bId = (b.json as { user?: { id?: string } }).user?.id ?? ''
   if (!bToken) { console.log('  ✖ রেফারেল রেজিস্টার সাড়ে টোকেন নেই'); process.exit(1) }
@@ -107,7 +108,7 @@ async function main() {
   t('অর্ডার পুশ applied', oRes?.status === 'applied', oRes?.status === 'applied' ? '' : `→ ${oRes?.status} ${oRes?.message ?? ''}`)
   const sr = oRes?.serverRow as { orderNo?: string; subtotal?: string; total?: string; pointsEarned?: number } | undefined
   const realNo = String(sr?.orderNo ?? '')
-  t('আসল orderNo বসেছে (local-pending নয়)', /^RZQ-\d{6}-\d{4}$/.test(realNo), `→ ${realNo}`)
+  t('আসল orderNo বসেছে (local-pending নয়)', /^RZQ-\d{6}-[A-Z0-9]{6}$/.test(realNo), `→ ${realNo}`)
   t('সার্ভার-ট্রাস্টেড সাবটোটাল', Math.trunc(Number(sr?.subtotal ?? -1)) === expectedSub, `(আসলে ${sr?.subtotal}, প্রত্যাশা ${expectedSub})`)
   t('পয়েন্ট অর্জিত (প্রতি-অর্ডার বোনাস)', Math.trunc(Number(sr?.pointsEarned ?? 0)) > 0, `→ ${sr?.pointsEarned}`)
 

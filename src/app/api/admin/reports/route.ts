@@ -80,6 +80,10 @@ export const GET = withUser(async ({ req }) => {
 
     // দৈনিক সেলস-চার্ট — রেভিনিউ (ডেলিভারি) + অর্ডার-সংখ্যা (বাতিল বাদ), অ্যাডমিন-বাছাই রেঞ্জ
     // আগে take:2000 ক্যাপে ব্যস্ত দিনে চুপচাপ কাটত; এখন 5000 + দুই-সিরিজ
+    // দিন-বাকেটিং Asia/Dhaka (UTC+6) — আগে toISOString() (UTC) ছিল, বিকাল ৬টার পরের
+    // বাংলাদেশি অর্ডার ভুল দিনে চলে যেত
+    const DHAKA_OFFSET_MS = 6 * 3600_000
+    const dhakaDay = (d: Date): string => new Date(d.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10)
     const [delivered, allOrders] = await Promise.all([
       prisma.order.findMany({
         where: { status: 'DELIVERED', deliveredAt: { gte: dRange } },
@@ -94,14 +98,14 @@ export const GET = withUser(async ({ req }) => {
     ])
     const dailyMap = new Map<string, number>()
     const dailyOrders = new Map<string, number>()
-    for (let i = range - 1; i >= 0; i--) dailyMap.set(new Date(now - i * DAY).toISOString().slice(0, 10), 0)
-    for (let i = range - 1; i >= 0; i--) dailyOrders.set(new Date(now - i * DAY).toISOString().slice(0, 10), 0)
+    for (let i = range - 1; i >= 0; i--) dailyMap.set(dhakaDay(new Date(now - i * DAY)), 0)
+    for (let i = range - 1; i >= 0; i--) dailyOrders.set(dhakaDay(new Date(now - i * DAY)), 0)
     for (const o of delivered) {
-      const key = (o.deliveredAt ?? o.createdAt).toISOString().slice(0, 10)
+      const key = dhakaDay(o.deliveredAt ?? o.createdAt)
       if (dailyMap.has(key)) dailyMap.set(key, (dailyMap.get(key) ?? 0) + Number(o.total))
     }
     for (const o of allOrders) {
-      const key = o.createdAt.toISOString().slice(0, 10)
+      const key = dhakaDay(o.createdAt)
       if (dailyOrders.has(key)) dailyOrders.set(key, (dailyOrders.get(key) ?? 0) + 1)
     }
     const dailySales = [...dailyMap.entries()].map(([date, revenue]) => ({ date, revenue, orders: dailyOrders.get(date) ?? 0 }))

@@ -116,8 +116,9 @@ function ImageManager({ images, onChange }: { images: string[]; onChange: (imgs:
 
 interface AdminOrder {
   id: string; orderNo: string; status: string; total: string; savingsAmount: string; paymentMethod: string
-  customerId: string; riderId: string | null; deliveryOtp?: string | null; updatedAt?: string
+  customerId: string; riderId: string | null; updatedAt?: string
   otpAttempts?: number
+  statusNote?: string | null // FAILED/RETURNED কারণ — লিস্টে সরাসরি দেখায়
   customer?: { name?: string; phone?: string }
   rider?: { name?: string; phone?: string } | null
   location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
@@ -178,7 +179,7 @@ interface AuditRow {
 interface PriceHistEntry { id: string; previousPrice?: string | null; price: string; reason?: string | null; changedAt: string }
 interface CategoryRow { id: string; name: string; slug: string; deliveryGroup: string; sortOrder: number; isActive: boolean; productCount?: number }
 interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; lat?: number | null; lng?: number | null; radiusKm?: number | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
-interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; pointsBalance?: number; createdAt: string; walletAccount?: { balance: string }; password?: string | null }
+interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; pointsBalance?: number; createdAt: string }
 interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
 interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
 /** ফ্ল্যাশ ডিল — /api/admin/deals (Decimal ঘরগুলো JSON-এ string হয়ে আসে — Number() করে দেখাতে হয়) */
@@ -256,7 +257,7 @@ export default function AdminPanel() {
   const [showProdForm, setShowProdForm] = useState(false)
   // প্রোডাক্ট পূর্ণ-এডিট মোডাল — দাম+ফ্লোর+সিলিং একসাথে এক PATCH-এ যায় (সার্ভার সামঞ্জস্য যাচাই করে)
   const [editProd, setEditProd] = useState<AdminProduct | null>(null)
-  const [editProdForm, setEditProdForm] = useState({ title: '', brand: '', categoryId: '', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', tokenOnly: false })
+  const [editProdForm, setEditProdForm] = useState({ title: '', brand: '', categoryId: '', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '' })
   // ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার
   const [deals, setDeals] = useState<DealRow[]>([])
   const [showDealForm, setShowDealForm] = useState(false)
@@ -264,6 +265,7 @@ export default function AdminPanel() {
   const [dealSearch, setDealSearch] = useState('')
   const [dealCat, setDealCat] = useState('')
   const [dealForm, setDealForm] = useState({ title: '', subtitle: '', note: '', gift: '', message: '', discountType: 'PERCENT', discountValue: '', freeDelivery: false, tokenOnly: false, startsAt: '', endsAt: '', isActive: true, selectedIds: [] as string[] })
+  const [dealLoadErr, setDealLoadErr] = useState<string | null>(null)
   // ডিল-ফর্মের নিজস্ব ইনলাইন মেসেজ — গ্লোবাল টোস্ট পেজের উপরে থাকে, মোবাইলে ফর্মের ভিতরে
   // থাকা অবস্থায় দেখা যায় না (ব্যবহারকারী 'ডিল তৈরি হচ্ছে না' ভাবে) — তাই ফর্মের ভিতরেই দেখাই
   const [dealMsg, setDealMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -279,6 +281,8 @@ export default function AdminPanel() {
   const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
   // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
   const [showPass, setShowPass] = useState<Record<string, boolean>>({})
+  // রিভিল করা পাসওয়ার্ড — প্রতি-কল অডিটেড revealPassword action থেকে আসে (লিস্টে বাল্ক-প্লেইনটেক্সট নেই)
+  const [revealedPw, setRevealedPw] = useState<Record<string, string>>({})
   const [passEdit, setPassEdit] = useState<{ id: string; value: string } | null>(null)
   const [pointsEdit, setPointsEdit] = useState<{ id: string; value: string } | null>(null)
   const [editUser, setEditUser] = useState<{ id: string; name: string; phone: string } | null>(null)
@@ -338,11 +342,15 @@ export default function AdminPanel() {
   }, [authStatus])
 
   const transition = async (orderId: string, nextStatus: string, riderId?: string) => {
-    // ব্যর্থ মার্ক করতে কারণ নাও — টাইমলাইনে থাকে, পরে বোঝা যায় কী হয়েছিল
+    // ব্যর্থ/ফেরত মার্ক করতে কারণ নাও — statusNote-এ থাকে, অ্যাডমিন লিস্টেই দেখা যায়
     let note: string | undefined
     if (nextStatus === 'FAILED') {
       note = window.prompt('ডেলিভারি ব্যর্থ কেন? (যেমন: কাস্টমার পাওয়া যাচ্ছেন না)', 'কাস্টমার পাওয়া যাচ্ছেন না') ?? undefined
       if (note === undefined) return // ক্যান্সেল = না মার্ক করা
+    }
+    if (nextStatus === 'RETURNED') {
+      note = window.prompt('ফেরত নেওয়ার কারণ? (যেমন: পণ্য ভাঙা / কাস্টমার নিতে রাজি না)', 'কাস্টমার নিতে রাজি না') ?? undefined
+      if (note === undefined) return
     }
     setBusy(true)
     try {
@@ -357,12 +365,14 @@ export default function AdminPanel() {
     setTimeout(() => setMsg(null), 2500)
   }
 
-  /** OTP-লক রিসেট (rank≥80) — ভুল ৫ বারের পরে অর্ডার আর ডেলিভার হতো না */
-  const resetOtp = async (orderId: string) => {
+  /** OTP রিসেট/রিজেন (rank≥80) — ভুল ৫ বারের লক খোলা বা নতুন কোড দেওয়া */
+  const otpAction = async (orderId: string, action: 'resetOtp' | 'regenOtp') => {
     setBusy(true)
     try {
-      await apiFetch('/api/admin/orders', { method: 'POST', body: { action: 'resetOtp', orderId } })
-      setMsg('OTP চেষ্টা-সংখ্যা রিসেট হয়েছে ✔ — রাইডার আবার OTP দিতে পারবে')
+      await apiFetch('/api/admin/orders', { method: 'POST', body: { action, orderId } })
+      setMsg(action === 'regenOtp'
+        ? 'নতুন OTP জেনারেট হয়েছে ✔ — কাস্টমার অর্ডার-পেজে নতুন কোড দেখবে'
+        : 'OTP চেষ্টা-সংখ্যা রিসেট হয়েছে ✔ — রাইডার আবার OTP দিতে পারবে')
       await load()
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
@@ -471,7 +481,10 @@ export default function AdminPanel() {
   }, [])
 
   const loadDeals = useCallback(async () => {
-    try { const r = await apiFetch<{ deals: DealRow[] }>('/api/admin/deals'); setDeals(r.deals ?? []) } catch { /* নগণ্য */ }
+    try { const r = await apiFetch<{ deals: DealRow[] }>('/api/admin/deals'); setDeals(r.deals ?? []); setDealLoadErr(null) } catch (e) {
+      // লোড-ব্যর্থতা চুপচাপ গিলে ফেললে 'ডিল তৈরি হয়নি' ভান হয় — লিস্টে স্পষ্ট এরর দেখাই
+      setDealLoadErr(e instanceof ApiError ? e.message : 'ডিল-লিস্ট লোড ব্যর্থ — ইন্টারনেট দেখুন')
+    }
   }, [])
 
   const loadGrowth = useCallback(async () => {
@@ -791,7 +804,6 @@ export default function AdminPanel() {
       floorPrice: p.floorPrice != null ? String(p.floorPrice) : '',
       ceilingPrice: p.ceilingPrice != null ? String(p.ceilingPrice) : '',
       description: p.description ?? '',
-      tokenOnly: !!p.tokenOnly,
     })
   }
 
@@ -812,7 +824,6 @@ export default function AdminPanel() {
           floorPrice: editProdForm.floorPrice ? Number(editProdForm.floorPrice) : null,
           ceilingPrice: editProdForm.ceilingPrice ? Number(editProdForm.ceilingPrice) : null,
           description: editProdForm.description,
-          tokenOnly: editProdForm.tokenOnly,
         },
       })
       setMsg('প্রোডাক্ট আপডেট হয়েছে')
@@ -825,17 +836,8 @@ export default function AdminPanel() {
     setTimeout(() => setMsg(null), 3000)
   }
 
-  /** টোকেন-অনলি কুইক-টগল — টেবিল সারির 🎟 বাটন */
-  const toggleTokenOnly = async (p: AdminProduct): Promise<void> => {
-    try {
-      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: p.id, tokenOnly: !p.tokenOnly } })
-      setMsg(p.tokenOnly ? 'টোকেন-অনলি বন্ধ হয়েছে — এখন টাকার দাম দেখাবে' : 'টোকেন-অনলি চালু হয়েছে — এখন শুধু টোকেন দাম দেখাবে')
-      await load()
-    } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
-    }
-    setTimeout(() => setMsg(null), 3000)
-  }
+  /** (প্রোডাক্ট-লেভেল টোকেন-টগল বাদ — ক্লোন-সিস্টেম: টোকেন-বিক্রি এখন শুধুই টোকেন-ডিল
+   *  থেকে আসে — 'ফ্ল্যাশ ডিল' ট্যাবে ডিল তৈরির সময় 🎟 টগল করলেই হয়) */
 
   /** প্রোডাক্ট সফট-ডিলিট — rank≥60 (staff_sales-এ 403 আসবে — সার্ভার মেসেজই দেখাই) */
   const deleteProduct = async (p: AdminProduct): Promise<void> => {
@@ -942,19 +944,29 @@ export default function AdminPanel() {
                     <span className="rounded bg-neutral-100 px-2 py-1 text-xs text-neutral-500">রাইডার অ্যাপ থেকে চলবে</span>
                   )}
                   {o.status === 'FAILED' && (
-                    <span className="rounded bg-red-50 px-2 py-1 text-xs font-semibold text-red-600">ডেলিভারি ব্যর্থ — আবার রাইডার দিন বা স্টকে ফেরতান</span>
+                    <span className="rounded bg-red-50 px-2 py-1 text-xs font-semibold text-red-600">
+                      ডেলিভারি ব্যর্থ{o.statusNote ? ` — কারণ: ${o.statusNote}` : ''} — আবার রাইডার দিন বা স্টকে ফেরতান
+                    </span>
                   )}
-                  {/* OTP-লক রিসেট — যে-কোনো চলমান স্ট্যাটাসে ভুল OTP থাকলে দেখায় (আগে শুধু ON_THE_WAY-তে ছিল) */}
+                  {o.status === 'RETURNED' && o.statusNote && (
+                    <span className="rounded bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700">ফেরত কারণ: {o.statusNote}</span>
+                  )}
+                  {/* OTP-লক রিসেট/রিজেন — যে-কোনো চলমান স্ট্যাটাসে ভুল OTP থাকলে দেখায় */}
                   {!['DELIVERED', 'CANCELLED', 'RETURNED'].includes(o.status) && (o.otpAttempts ?? 0) > 0 && (
-                    <button className="rounded border border-red-400 bg-red-50 px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-100" disabled={busy} onClick={() => void resetOtp(o.id)}>
-                      OTP ভুল ×{(o.otpAttempts ?? 0).toLocaleString('bn-BD')} — রিসেট করুন
-                    </button>
+                    <>
+                      <button className="rounded border border-red-400 bg-red-50 px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-100" disabled={busy} onClick={() => void otpAction(o.id, 'resetOtp')}>
+                        OTP ভুল ×{(o.otpAttempts ?? 0).toLocaleString('bn-BD')} — রিসেট করুন
+                      </button>
+                      <button className="rounded border border-teal-400 bg-teal-50 px-2 py-1 text-xs font-bold text-teal-700 hover:bg-teal-100" disabled={busy} onClick={() => void otpAction(o.id, 'regenOtp')}>
+                        নতুন OTP দিন (কাস্টমার নতুন কোড পাবে)
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
               {assigning === o.id && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg bg-neutral-50 p-2.5">
-                  <select className={input} value={riderPick} onChange={(e) => setRiderPick(e.target.value)}>
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 p-2.5">
+                  <select className={`${input} min-w-0 flex-1 sm:flex-none`} value={riderPick} onChange={(e) => setRiderPick(e.target.value)}>
                     <option value="">রাইডার নির্বাচন…</option>
                     {riders.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.phone})</option>)}
                   </select>
@@ -1068,12 +1080,6 @@ export default function AdminPanel() {
                   </td>
                   <td className="p-3">
                     <div className="flex flex-wrap gap-1.5">
-                      <button
-                        onClick={() => void toggleTokenOnly(p)}
-                        title="টোকেন-অনলি টগল"
-                        aria-label="টোকেন-অনলি টগল"
-                        className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${p.tokenOnly ? 'border-teal-600 bg-teal-600 text-white hover:bg-teal-700' : 'border-neutral-300 bg-white text-neutral-400 hover:bg-neutral-100'}`}
-                      >🎟</button>
                       <button className={btn2} onClick={() => setPriceEdit({ id: p.id, value: String(p.currentPrice) })}>দাম বদল</button>
                       <button className={btn2} onClick={() => void openHistory(p)}>ইতিহাস</button>
                       <button className={btn2} onClick={() => {
@@ -1134,10 +1140,7 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">সিলিং (সর্বোচ্চ)<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.ceilingPrice} onChange={(e) => setEditProdForm({ ...editProdForm, ceilingPrice: e.target.value })} /></label>
                   <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">বর্ণনা<textarea className={`${input} mt-0.5 w-full`} rows={3} value={editProdForm.description} onChange={(e) => setEditProdForm({ ...editProdForm, description: e.target.value })} /></label>
                 </div>
-                <label className="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 text-xs text-neutral-700">
-                  <input type="checkbox" checked={editProdForm.tokenOnly} onChange={(e) => setEditProdForm((f) => ({ ...f, tokenOnly: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-amber-600" />
-                  <span><b>🎟 টোকেন-অনলি কেনা</b> — টাকা লুকিয়ে টোকেন দাম দেখাবে (১ টাকা = N টোকেন)</span>
-                </label>
+                <p className="mt-2 rounded-lg bg-teal-50/60 px-2.5 py-2 text-[11px] text-teal-700">🎟 টোকেনে-বিক্রি এখন ডিল-স্কোপড — &apos;ফ্ল্যাশ ডিল&apos; ট্যাবে ডিল বানিয়ে <b>টোকেন-ডিল</b> টগল করলেই নির্বাচিত পণ্যের ক্লোন টোকেন-দামে চলবে (ডিল শেষ হলে ক্লোন অটো-গায়েব)।</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className={btn} disabled={busy || !editProdForm.title || !editProdForm.currentPrice} onClick={() => void saveEditProd()}>সেভ করুন</button>
                   <button className={btn2} onClick={() => setEditProd(null)}>বাতিল</button>
@@ -1154,8 +1157,11 @@ export default function AdminPanel() {
       {/* ⚡ ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার (নতুন ডিল তৈরি/সম্পাদনা + পণ্য-পিকার + চালু লিস্ট) */}
       {tab === 'deals' && (
         <div className="space-y-3">
+          {dealLoadErr && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700" role="alert">⚠ {dealLoadErr} — ডিল তৈরি হলেও লিস্ট না-দেখালে এটাই কারণ হতে পারে</p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-neutral-500">ফ্ল্যাশ ডিল ক্যাম্পেইন — নির্বাচিত পণ্যে ছাড়/ফ্রি-ডেলিভারি/টোকেন-অনলি অফার; ডিল-পেজে দেখা যাবে।</p>
+            <p className="text-sm text-neutral-500">ফ্ল্যাশ ডিল ক্যাম্পেইন — নির্বাচিত পণ্যে ছাড়/ফ্রি-ডেলিভারি অফার; টোকেন-ডিল চালু করলে পণ্যের <b>ক্লোন</b> টোকেন-দামে ডিল-পেজে চলবে (অরিজিনাল স্বাভাবিক টাকায়-দামে সাইটেই থাকবে)।</p>
             <button className={btn} onClick={() => { if (!showDealForm) { resetDealForm(); setDealMsg(null) } setShowDealForm(!showDealForm) }}>{showDealForm ? 'ফর্ম বন্ধ' : '+ নতুন ডিল'}</button>
           </div>
 
@@ -1183,7 +1189,8 @@ export default function AdminPanel() {
               </div>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-neutral-700">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={dealForm.freeDelivery} onChange={(e) => setDealForm((f) => ({ ...f, freeDelivery: e.target.checked }))} className="h-4 w-4 accent-teal-600" /> 🚚 ফ্রি ডেলিভারি (ডিলের পণ্যে)</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" checked={dealForm.tokenOnly} onChange={(e) => setDealForm((f) => ({ ...f, tokenOnly: e.target.checked }))} className="h-4 w-4 accent-amber-600" /> 🎟 টোকেনে কেনা যাবে শুধু (টাকা লুকাবে)</label>
+                <label className="flex items-center gap-1.5" title="নির্বাচিত পণ্যের ক্লোন টোকেন-দামে ডিল-এরিয়ায় চলবে; শুধু টোকেনে কেনা যাবে; অরিজিনাল টাকায়-দামে স্বাভাবিক লিস্টিংয়ে থাকবে; ডিল শেষ হলে ক্লোন গায়েব">
+                  <input type="checkbox" checked={dealForm.tokenOnly} onChange={(e) => setDealForm((f) => ({ ...f, tokenOnly: e.target.checked }))} className="h-4 w-4 accent-amber-600" /> 🎟 টোকেন-ডিল (ক্লোন) — নির্বাচিত পণ্যের ক্লোন শুধু টোকেনে কেনা যাবে</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={dealForm.isActive} onChange={(e) => setDealForm((f) => ({ ...f, isActive: e.target.checked }))} className="h-4 w-4 accent-green-600" /> সাথে সাথে চালু</label>
               </div>
 
@@ -1641,12 +1648,21 @@ export default function AdminPanel() {
                           </div>
                         ) : (
                           <div className="flex items-center gap-1">
-                            <span className="font-mono text-xs">{showPass[u.id] ? (u.password ?? '— (লগইনে ব্যাকফিল হবে)') : '••••••••'}</span>
-                            {u.password && (
-                              <>
-                                <button className="text-xs text-neutral-400 hover:text-neutral-700" title="দেখাও/গোপন" onClick={() => setShowPass((s) => ({ ...s, [u.id]: !s[u.id] }))}>{showPass[u.id] ? '🙈' : '👁'}</button>
-                                <button className="text-xs text-teal-600 hover:underline" title="কপি" onClick={() => { void navigator.clipboard?.writeText(u.password ?? ''); setMsg('পাসওয়ার্ড কপি হয়েছে'); setTimeout(() => setMsg(null), 2000) }}>📋</button>
-                              </>
+                            <span className="font-mono text-xs">{showPass[u.id] ? (revealedPw[u.id] ?? '—') : '••••••••'}</span>
+                            <button
+                              className="text-xs text-neutral-400 hover:text-neutral-700"
+                              title="দেখাও/গোপন (প্রতি রিভিল অডিট হয়)"
+                              onClick={async () => {
+                                if (showPass[u.id]) { setShowPass((s) => ({ ...s, [u.id]: false })); return }
+                                try {
+                                  const r = await apiFetch<{ password: string }>('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'revealPassword' } })
+                                  setRevealedPw((m) => ({ ...m, [u.id]: r.password }))
+                                  setShowPass((s) => ({ ...s, [u.id]: true }))
+                                } catch (er) { setMsg(er instanceof ApiError ? er.message : 'রিভিল ব্যর্থ'); setTimeout(() => setMsg(null), 3000) }
+                              }}
+                            >{showPass[u.id] ? '🙈' : '👁'}</button>
+                            {revealedPw[u.id] && (
+                              <button className="text-xs text-teal-600 hover:underline" title="কপি" onClick={() => { void navigator.clipboard?.writeText(revealedPw[u.id] ?? ''); setMsg('পাসওয়ার্ড কপি হয়েছে'); setTimeout(() => setMsg(null), 2000) }}>📋</button>
                             )}
                             <button className="text-xs text-teal-700 hover:underline" onClick={() => setPassEdit({ id: u.id, value: '' })}>বদল</button>
                           </div>
@@ -1715,7 +1731,7 @@ export default function AdminPanel() {
                 <input className={input} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে)" value={locForm.address} onChange={(e) => setLocForm({ ...locForm, address: e.target.value })} />
               </div>
               <div className="mt-2">
-                <MapPicker lat={locForm.lat} lng={locForm.lng} onChange={(la, ln, opts) => setLocForm((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address }))} height={240} />
+                <MapPicker lat={locForm.lat} lng={locForm.lng} onChange={(la, ln, opts) => setLocForm((prev) => ({ ...prev, lat: la, lng: ln, ...(opts?.forceAddress ? { address: opts.forceAddress } : opts?.autoAddress && !prev.address.trim() ? { address: opts.autoAddress } : {}) }))} height={240} />
               </div>
               <button className={`${btn} mt-2 w-full`} disabled={busy} onClick={() => void saveUserLocation()}>ঠিকানা সেভ করুন (কাস্টমার প্যানেলে দেখাবে)</button>
             </div>
@@ -2045,12 +2061,22 @@ export default function AdminPanel() {
                 </label>
                 <div className="grid gap-2 md:grid-cols-2">
                   {growth.trustBadges.items.map((it, i) => (
-                    <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-neutral-100 bg-neutral-50 p-2 sm:grid-cols-[auto_1fr_1fr] sm:items-center">
+                    <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-neutral-100 bg-neutral-50 p-2 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-center">
                       <input className={`${input} w-12 text-center`} value={it.icon} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], icon: e.target.value.slice(0, 8) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="আইকন" />
                       <input className={`${input} flex-1`} value={it.title} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], title: e.target.value.slice(0, 60) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="টাইটেল" />
                       <input className={`${input} flex-1`} value={it.desc} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], desc: e.target.value.slice(0, 80) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="বর্ণনা" />
+                      {/* প্রতি-আইটেম ডিলিট — আগে টেক্সট ফাঁকা করেই মুছতে হতো */}
+                      <button
+                        className="rounded px-2 py-1 text-xs font-bold text-red-500 hover:bg-red-50"
+                        title="এই ব্যাজ মুছুন"
+                        onClick={() => setGrowth((g) => { if (!g) return g; return { ...g, trustBadges: { ...g.trustBadges, items: g.trustBadges.items.filter((_, j) => j !== i) } } })}
+                      >✕</button>
                     </div>
                   ))}
+                  <button
+                    className="justify-self-start rounded-lg border border-teal-300 px-3 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-50 md:col-span-2"
+                    onClick={() => setGrowth((g) => { if (!g) return g; return { ...g, trustBadges: { ...g.trustBadges, items: [...g.trustBadges.items, { icon: '📦', title: '', desc: '' }] } } })}
+                  >+ নতুন ব্যাজ</button>
                 </div>
               </section>
 

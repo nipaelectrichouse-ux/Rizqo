@@ -167,7 +167,6 @@ export async function POST(req: Request): Promise<Response> {
         expiresAt: session.expiresAt,
         deviceId,
         user: publicUser(user),
-        wallet: null,
       },
       201,
     )

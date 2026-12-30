@@ -3,9 +3,12 @@
 /**
  * রিজকো — প্রোডাক্ট কার্ড (Daraz/Amazon-স্টাইল)
  * ছবি + ছাড় ব্যাজ + রেটিং স্টার + বিক্রি সংখ্যা + বাজার-দাম কাটা + কুইক-অ্যাড।
- * টোকেন-অনলি পণ্য (p.tokenOnly) — টাকা লুকিয়ে টোকেন-দাম (১ টাকা = tokenRate টোকেন);
- * tokenRate যে পেজ থেকে পাওয়া যায় (growth.points.pointsPerTaka) সেখান থেকে পাঠান —
- * না পাঠালে ডিফল্ট ১০।
+ *
+ * ক্লোন-সিস্টেম (স্টক এক, রুপ ২টা):
+ *  - tokenForm=true (ডিল-এরিয়া: flash-sale/হোম ডিল-সেকশন) → ক্লোন-ফর্ম: টাকা লুকিয়ে
+ *    টোকেন-দাম, কুইক-অ্যাড টোকেন-লাইন বানায় (১ টাকা = tokenRate টোকেন)।
+ *  - tokenForm=false (স্বাভাবিক লিস্টিং) → অরিজিনাল-ফর্ম: স্বাভাবিক টাকায়-দাম; চালু
+ *    টোকেন-ডিল থাকলে (p.tokenOffer) '🎟 টোকেনেও পাওয়া যায়' চিপ — টাকায়-কেনায় প্রভাব নেই।
  */
 import Link from 'next/link'
 import { useCartStore } from '@/stores/cart'
@@ -16,10 +19,12 @@ import { taka, soldLabel, catColorOf, tokenAmt } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
 import type { ProductCardVM } from '@/lib/catalog'
 
-export function ProductCard({ p, tokenRate = 10 }: { p: ProductCardVM; tokenRate?: number }) {
+export function ProductCard({ p, tokenRate = 10, tokenForm = false }: { p: ProductCardVM; tokenRate?: number; tokenForm?: boolean }) {
   const cart = useCartStore()
   const wish = useWishlistStore()
   const outOfStock = p.stockLeft === 0 && !p.stockUnlimited
+  // এই কার্ড-ইনস্ট্যান্সের ফর্ম — ডিল-এরিয়ায় টোকেন-ডিলের পণ্য = ক্লোন-ফর্ম (শুধু টোকেনে)
+  const isClone = tokenForm && p.tokenOnly
 
   const quickAdd = async (e: React.MouseEvent): Promise<void> => {
     e.preventDefault()
@@ -34,7 +39,7 @@ export function ProductCard({ p, tokenRate = 10 }: { p: ProductCardVM; tokenRate
         unitPrice: p.price,
         retailPrice: p.retailPrice,
         quantity: 1,
-        tokenOnly: p.tokenOnly,
+        tokenOnly: isClone,
         dealFreeDelivery: p.deal?.freeDelivery ?? false,
       })
       void enqueueIntent('ADD_TO_CART', p.id)
@@ -76,6 +81,9 @@ export function ProductCard({ p, tokenRate = 10 }: { p: ProductCardVM; tokenRate
             -{p.discountPct.toLocaleString('bn-BD')}%
           </span>
         )}
+        {isClone && (
+          <span className="absolute left-1.5 top-1.5 rounded-md bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">🎟 ক্লোন</span>
+        )}
         {/* উইশলিস্ট হার্ট */}
         <button
           onClick={toggleWish}
@@ -94,20 +102,25 @@ export function ProductCard({ p, tokenRate = 10 }: { p: ProductCardVM; tokenRate
       {/* তথ্য */}
       <div className="flex flex-1 flex-col p-2.5">
         <h3 className="line-clamp-2 min-h-[2.2rem] text-[13px] font-semibold leading-snug text-neutral-800">{p.title}</h3>
-        {/* ব্যাজ — টোকেন-অনলি: টোকেন-চিপ; টাকায়-ডিল: ছোট '⚡ ডিল' চিপ */}
-        {p.tokenOnly && (
+        {/* ব্যাজ — ক্লোন-ফর্ম: টোকেন-চিপ; অরিজিনাল-ফর্মে টোকেন-অফার চালু থাকলে
+            'টোকেনেও পাওয়া যায়' চিপ (টাকায়-দাম অপরিবর্তিত); টাকায়-ডিল: '⚡ ডিল' চিপ */}
+        {isClone ? (
           <span className="mt-0.5 inline-block w-fit rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700 ring-1 ring-teal-200">
-            🎟 টোকেনে কেনা
+            🎟 শুধু টোকেনে কেনা যাবে
           </span>
-        )}
-        {p.deal && !p.tokenOnly && (
+        ) : p.tokenOffer ? (
+          <span className="mt-0.5 inline-block w-fit rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700 ring-1 ring-teal-200">
+            🎟 টোকেনেও পাওয়া যায়
+          </span>
+        ) : null}
+        {p.deal && !isClone && !p.tokenOffer && (
           <span className="mt-0.5 inline-block w-fit rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200">
             ⚡ ডিল
           </span>
         )}
         <div className="mt-1 flex items-baseline gap-1.5">
-          {p.tokenOnly ? (
-            // টোকেন-অনলি — টাকা লুকায় (unitPrice টাকায়, রেট দিয়ে টোকেনে; সার্ভার অর্ডারে রূপান্তর করে)
+          {isClone ? (
+            // ক্লোন-ফর্ম — টাকা লুকায় (unitPrice টাকায়, রেট দিয়ে টোকেনে; সার্ভার অর্ডারে রূপান্তর করে)
             <span className="text-[15px] font-bold text-teal-700">🎟 {tokenAmt(p.price * tokenRate)}</span>
           ) : (
             <>
@@ -124,7 +137,7 @@ export function ProductCard({ p, tokenRate = 10 }: { p: ProductCardVM; tokenRate
           )}
         </div>
         <div className="mt-0.5 flex items-center justify-between">
-          {!p.tokenOnly && p.saveAmount > 0 ? (
+          {!isClone && p.saveAmount > 0 ? (
             <p className="text-[11px] font-semibold text-green-700">সাশ্রয় {taka(p.saveAmount)}</p>
           ) : <span />}
           {soldLabel(p.soldCount) && <span className="text-[10px] text-neutral-400">{soldLabel(p.soldCount)}</span>}

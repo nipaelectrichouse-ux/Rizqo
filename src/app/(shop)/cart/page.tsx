@@ -148,9 +148,9 @@ export default function CartPage() {
                     {lineSave > 0 && <p className="mt-0.5 text-xs font-semibold text-green-700">সাশ্রয় {taka(lineSave)}</p>}
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center overflow-hidden rounded-lg border border-neutral-300">
-                        <button onClick={() => void cart.setQty(i.id, i.quantity - 1)} className="h-8 w-8 text-neutral-600 hover:bg-neutral-100" aria-label="কমান">−</button>
+                        <button onClick={() => void cart.setQty(i.id, i.quantity - 1)} className="h-11 w-11 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="কমান">−</button>
                         <span className="w-8 text-center text-sm font-bold">{i.quantity.toLocaleString('bn-BD')}</span>
-                        <button onClick={() => void cart.setQty(i.id, i.quantity + 1)} className="h-8 w-8 text-neutral-600 hover:bg-neutral-100" aria-label="বাড়ান">+</button>
+                        <button onClick={() => void cart.setQty(i.id, i.quantity + 1)} className="h-11 w-11 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="বাড়ান">+</button>
                       </div>
                       <button onClick={() => void cart.remove(i.id)} className="text-xs font-semibold text-red-500 hover:underline">সরান</button>
                     </div>

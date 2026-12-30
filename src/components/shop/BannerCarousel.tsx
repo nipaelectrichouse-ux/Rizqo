@@ -59,9 +59,12 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
           <button onClick={next} aria-label="পরের ব্যানার" className="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-full bg-black/35 px-2 py-3 text-white hover:bg-black/55 md:block">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
           </button>
-          <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
+          {/* ডট — বড় ট্যাপ-টার্গেট (আগে ~৬px ছিল, আঙুলে চাপতেই পারত না) */}
+          <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1">
             {banners.map((_, i) => (
-              <button key={i} onClick={() => setIdx(i)} className={`h-1.5 rounded-full transition-all ${i === idx ? 'w-5 bg-white' : 'w-1.5 bg-white/50'}`} aria-label={`ব্যানার ${i + 1}`} />
+              <button key={i} onClick={() => setIdx(i)} aria-label={`ব্যানার ${i + 1}`} className="flex h-6 items-center px-0.5">
+                <span className={`h-2.5 rounded-full transition-all ${i === idx ? 'w-6 bg-white' : 'w-2.5 bg-white/60'}`} />
+              </button>
             ))}
           </div>
         </>

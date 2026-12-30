@@ -32,7 +32,16 @@ export async function initPushNotifications(): Promise<void> {
         .then((m) => m.runSync())
         .catch(() => {})
     })
-    PushNotifications.addListener('pushNotificationActionPerformed', () => {
+    PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+      // ট্যাপ হলে sync ছাড়াও ডিপ-লিংকে নেভিগেট (সার্ভার deepLink সেট করে —
+      // যেমন /product/{slug}#questions / /orders; আগে ট্যাপে sync-ই হতো, নেভিগেট হতো না)
+      try {
+        const link = (action.notification.data as { deepLink?: string } | undefined)?.deepLink
+        // ইন-অ্যাপ নেভিগেশন — window.location সবচেয়ে নিরাপদ (useRouter hook-নির্ভরতা নেই)
+        if (link && typeof link === 'string' && link.startsWith('/') && link.length < 200) {
+          window.location.assign(link)
+        }
+      } catch { /* লিংক ভাঙলেও অ্যাপ না */ }
       void import('@/lib/sync/client')
         .then((m) => m.runSync())
         .catch(() => {})

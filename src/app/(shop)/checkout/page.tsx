@@ -150,16 +150,19 @@ export default function CheckoutPage() {
     if (status === 'guest') router.replace('/login?next=/checkout')
   }, [status, router])
 
-  const { subtotal, tokenSubtotal, savings, count } = cartTotals(cart.items)
+  const { subtotal, savings, count } = cartTotals(cart.items)
 
   // জোন চার্জ প্রিভিউ — চূড়ান্ত হিসাব সার্ভার করবে (একই নিয়ম: জোনে পড়লে জোনের চার্জ,
   // সব জোনের বাইরে হলে অ্যাডমিন-সেট কাস্টম চার্জ)
   const selZone = zones.find((z) => String(z.id) === zoneId)
   const outsideZone = !selZone
-  // ফ্রি-ডেলিভারি সর্বনিম্ন কামাই (ERP হরমোজি-ট্যাব) — X ৳ টাকা বা X টাকা-মানের টোকেন-পণ্য হলে ফ্রি
+  // ফ্রি-ডেলিভারি সর্বনিম্ন কামাই (ERP হরমোজি-ট্যাব) — X ৳ টাকা বা X টোকেন (ক্লোন-লাইনে কাটা টোকেন,
+  // টোকেন-এককেই — সার্ভারও একই নিয়ম) হলে ফ্রি
   const fdMinTk = Number(deliveryCfg?.freeDeliveryMinTk ?? 0)
   const fdMinTokens = Number(deliveryCfg?.freeDeliveryMinTokens ?? 0)
-  const minSpendFree = (fdMinTk > 0 && subtotal >= fdMinTk) || (fdMinTokens > 0 && tokenSubtotal >= fdMinTokens)
+  // ক্লোন-লাইনে কাটা হবে এমন মোট টোকেন — সার্ভারের মতোই প্রতি-লাইন ceil
+  const tokenTokens = cart.items.filter((i) => i.tokenOnly).reduce((s, i) => s + tokensForTk(i.unitPrice * i.quantity, redeemRate), 0)
+  const minSpendFree = (fdMinTk > 0 && subtotal >= fdMinTk) || (fdMinTokens > 0 && tokenTokens >= fdMinTokens)
   const deliveryPreview = selZone
     ? (minSpendFree || (Number(selZone.freeDeliveryThreshold) > 0 && subtotal >= Number(selZone.freeDeliveryThreshold)) ? 0 : Number(selZone.deliveryCharge))
     : (minSpendFree ? 0 : (deliveryCfg?.outsideCharge ?? 0))
@@ -190,9 +193,11 @@ export default function CheckoutPage() {
   const outsideLabel = deliveryCfg?.outsideLabel ?? 'জোনের বাইরে'
 
   // টোকেন-অনলি পণ্যের জন্য কাটা হবে এমন টোকেন + ব্যালেন্স যথেষ্ট কি না (UX-ওয়ার্নিং; সত্য হিসাব সার্ভার করে)
-  // সার্ভার প্রতি-লাইন ceil করে (order.ts:308) — ক্লায়েন্টও সেভাবেই, নইলে ১-২ টোকেন এমন-এমন রিজেক্ট খায়
-  const tokenTokens = cart.items.filter((i) => i.tokenOnly).reduce((s, i) => s + tokensForTk(i.unitPrice * i.quantity, redeemRate), 0)
   const tokenShort = tokenTokens > 0 && pointsBalance < tokenTokens + redeemPoints
+
+  // ফ্রি-ডেলিভারি প্রগ্রেস — "৳X আর কিনলেই ফ্রি ডেলিভারি" (টাকা বা টোকেন যে-থ্রেশহোল্ডই বাকি থাকুক)
+  const fdTkRemain = fdMinTk > 0 ? Math.max(0, fdMinTk - subtotal) : null
+  const fdTokenRemain = fdMinTokens > 0 ? Math.max(0, fdMinTokens - tokenTokens) : null
 
   const applyCoupon = async (): Promise<void> => {
     if (!couponInput.trim()) return
@@ -248,7 +253,7 @@ export default function CheckoutPage() {
           unitPrice: Number(v?.price ?? p?.currentPrice ?? 0),
           retailPrice: Number(p?.retailPrice ?? 0),
           quantity: Math.max(1, Math.trunc(Number(it.quantity ?? 1))),
-          tokenOnly: Boolean(p?.tokenOnly),
+          // ক্লোন-ফর্ম আর নেই — বাতিল-অর্ডার ফিরত সবসময় অরিজিনাল (টাকা)-ফর্মেই ফিরে
         })
       }
     } catch { /* ফিরত দিতে ব্যর্থ হলেও কার্ট না থাকার অবস্থা থাকে না — নীরব */ }
@@ -266,6 +271,8 @@ export default function CheckoutPage() {
         productId: i.productId,
         variantId: i.variantId || null, // '' হলে null — ভ্যারিয়েন্ট-বিহীন পণ্য
         quantity: i.quantity,
+        // ক্লোন-ফর্ম (রুপ ২) — এই লাইন টোকেনে কাটা হবে; সার্ভার যাচাই করে টোকেন-ডিল চালু কি না
+        paidWithTokens: i.tokenOnly === true,
       }))
       const result = await insertRemote('orders', {
         customerId: user.id, idempotencyKey: idemKey, paymentMethod: payMethod,
@@ -537,6 +544,23 @@ export default function CheckoutPage() {
         {/* সামারি */}
         <aside className="h-fit space-y-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:sticky lg:top-36">
           <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
+          {/* ফ্রি-ডেলিভারি প্রগ্রেস বার — কতটুকু বাকি বোঝায় (ERP থ্রেশহোল্ড: X ৳ বা X টোকেন) */}
+          {!minSpendFree && (fdTkRemain != null || fdTokenRemain != null) && (
+            <div className="rounded-lg border border-green-200 bg-green-50/70 px-3 py-2">
+              <p className="text-xs font-bold text-green-800">
+                {fdTkRemain != null && fdTkRemain > 0 && <>🚚 <b>{taka(fdTkRemain)}</b> আর কিনলেই ফ্রি ডেলিভারি{fdTokenRemain != null && fdTokenRemain > 0 ? ' (বা টোকেনে)' : ''}</>}
+                {fdTkRemain != null && fdTkRemain > 0 && fdTokenRemain != null && fdTokenRemain > 0 && <br />}
+                {fdTokenRemain != null && fdTokenRemain > 0 && <>🎟 আর <b>{tokenAmt(fdTokenRemain)}</b> টোকেন-পণ্য কিনলেই ফ্রি ডেলিভারি</>}
+              </p>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-green-100">
+                <div
+                  className="h-full rounded-full bg-green-500 transition-all"
+                  style={{ width: `${Math.min(100, fdTkRemain != null && fdMinTk > 0 ? (subtotal / fdMinTk) * 100 : fdMinTokens > 0 && tokenTokens > 0 ? (tokenTokens / fdMinTokens) * 100 : 0)}%` }}
+                />
+              </div>
+            </div>
+          )}
+          {minSpendFree && <p className="rounded-lg bg-green-50 px-3 py-1.5 text-xs font-bold text-green-700">🎉 ফ্রি ডেলিভারি আনলক হয়েছে!</p>}
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
             {tokenTokens > 0 && (

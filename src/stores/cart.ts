@@ -16,7 +16,8 @@ export interface CartItem {
   unitPrice: number
   retailPrice: number
   quantity: number
-  /** টোকেন-অনলি পণ্য — টাকায় কেনা যাবে না; অর্ডারে সার্ভার টোকেন কাটে (unitPrice টাকায়-মূল্য) */
+  /** ক্লোন-ফর্ম লাইন — এই লাইনটা টোকেনে কাটা হবে (টোকেন-ডিলের রুপ ২);
+   *  unitPrice = টাকা-মূল্য (সার্ভার rate দিয়ে টোকেনে রূপান্তর করে) */
   tokenOnly?: boolean
   /** চালু ডিল এই পণ্যে ফ্রি-ডেলিভারি দেয় — চেকআউট প্রিভিউতে ডেলিভারি-চার্জ ০ দেখায় */
   dealFreeDelivery?: boolean
@@ -47,10 +48,10 @@ export const useCartStore = create<CartState>()((set, get) => ({
 
   add: async (item) => {
     const db = getDb()
-    // ডিডুপ শর্ত — productId + variantId দুটোই (আগে শুধু variantId ছিল:
-    // ভ্যারিয়েন্ট-বিহীন সব পণ্য variantId='' — অন্য পণ্য যোগ করলে
-    // আগের পণ্যের পরিমাণ বেড়ে যেত, নতুন পণ্য হারিয়ে যেত!)
-    const existing = get().items.find((i) => i.productId === item.productId && i.variantId === item.variantId)
+    // ডিডুপ শর্ত — productId + variantId + ফর্ম (টাকা/টোকেন) তিনটাই:
+    // একই পণ্যের অরিজিনাল(টাকা) ও ক্লোন(টোকেন) লাইন কার্টে পাশাপাশি থাকতে পারে —
+    // ফর্ম না-মিলালে দ্বিতীয় ফর্মটা প্রথমটার পরিমাণ বাড়িয়ে দিত (ফর্ম হারিয়ে যেত)
+    const existing = get().items.find((i) => i.productId === item.productId && i.variantId === item.variantId && Boolean(i.tokenOnly) === Boolean(item.tokenOnly))
     if (existing) {
       await get().setQty(existing.id, existing.quantity + item.quantity)
       return

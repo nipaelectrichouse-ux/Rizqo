@@ -39,9 +39,13 @@ export interface ProductCardVM {
   stockUnlimited: boolean
   categoryName: string | null
   categorySlug: string | null
-  // টোকেন-অনলি কেনা — টাকা লুকিয়ে টোকেন দাম দেখায় (১ টাকা = growth রেট টোকেন)
+  /** ক্লোন-ফর্ম (রুপ ২) — এই VM-ই টোকেন-ডিলের ক্লোন: টাকা লুকিয়ে টোকেন-দাম,
+   *  শুধু টোকেনে কেনা যায়। শুধু ডিল-এরিয়ায় (flash-sale/হোম ডিল-সেকশন) রেন্ডার হয়। */
   tokenOnly: boolean
-  // চালু ফ্ল্যাশ ডিল (price আগেই ডিল-দামে সমন্বিত) — অফার/নোট/গিফট/কাউন্টডাউন দেখায়
+  /** টোকেন-অফার আছে (ক্লোন চালু) কিন্তু এই VM অরিজিনাল-ফর্ম (রুপ ১) — স্বাভাবিক টাকায়
+   *  দাম দেখায় + '🎟 টোকেনেও পাওয়া যায়' চিপ দেখায়। ডিল-টাইমআউটে false হয়ে যায়। */
+  tokenOffer: boolean
+  // চালু ফ্ল্যাশ ডিল — অফার/নোট/গিফট/কাউন্টডাউন দেখায় (টোকেন-ডিলে অরিজিনালে ছাড় লাগে না)
   deal: DealInfo | null
 }
 
@@ -107,9 +111,22 @@ async function ratingMap(productIds: string[]): Promise<Map<string, { avg: numbe
   return map
 }
 
-export function toCardVM(p: ProductRow, rating?: { avg: number; count: number }, deal?: DealInfo | null): ProductCardVM {
+/**
+ * কার্ড-ভিউ-মডেল। ক্লোন-সিস্টেম (স্টক এক, রুপ ২টা):
+ *  - tokenForm=true + চালু টোকেন-ডিল → ক্লোন-ফর্ম: ডিল-দাম → টোকেন, শুধু টোকেনে কেনা যায়।
+ *    শুধু ডিল-এরিয়া (flash-sale সেকশন / হোম ডিল-সেকশন) এটা রেন্ডার করে — ডিল শেষ হলে
+ *    এই ফর্মটা সাইট থেকে অটো-গায়েব (dealMap সময়-জানালা দেখে)।
+ *  - tokenForm=false (ডিফল্ট) → অরিজিনাল-ফর্ম: টাকায় দাম। টোকেন-ডিল চললেও অরিজিনাল
+ *    স্বাভাবিক টাকায়-দামেই দেখায় (ডিল-ছাড় শুধু ক্লোনে), tokenOffer=true চিপ বসে।
+ *    টাকা-ডিল (tokenOnly=false) হলে আগের মতোই ডিল-দামে দেখায়।
+ *  - p.tokenOnly (প্রোডাক্ট-লেভেল লেগেসি ফ্ল্যাগ) এখন আর কোনো দাম/কেনা-নিয়ম চালায় না —
+ *    টোকেন-বিক্রি এখন শুধুই ডিল-স্কোপড।
+ */
+export function toCardVM(p: ProductRow, rating?: { avg: number; count: number }, deal?: DealInfo | null, tokenForm = false): ProductCardVM {
   const base = Number(p.currentPrice)
-  const price = deal ? dealUnitPrice(base, deal) : base
+  const dealIsToken = deal?.tokenOnly === true
+  // ক্লোন-ফর্ম: ডিল-দাম; অরিজিনাল-ফর্মে টোকেন-ডিলের ছাড় লাগে না (টাকা-ডিলে লাগে)
+  const price = deal && (!dealIsToken || tokenForm) ? dealUnitPrice(base, deal) : base
   const retail = Number(p.retailPrice)
   const save = Math.max(0, retail - price)
   const imgs = imagesOf(p)
@@ -137,7 +154,8 @@ export function toCardVM(p: ProductRow, rating?: { avg: number; count: number },
     stockUnlimited: p.stockMode === 'UNLIMITED',
     categoryName: p.category?.nameBn ?? p.category?.name ?? null,
     categorySlug: p.category?.slug ?? null,
-    tokenOnly: p.tokenOnly || (deal?.tokenOnly ?? false),
+    tokenOnly: dealIsToken && tokenForm,
+    tokenOffer: dealIsToken && !tokenForm,
     deal: deal ?? null,
   }
 }
@@ -510,7 +528,9 @@ async function buildFlashSections(): Promise<FlashDealSection[]> {
       startsAt: d.startsAt?.toISOString() ?? null,
       endsAt: d.endsAt?.toISOString() ?? null,
     }
-    sections.push({ ...info, products: rows.map((r) => toCardVM(r, ratings.get(r.id), info)) })
+    // ডিল-এরিয়ায় শুধু ক্লোন-ফর্ম — টোকেন-ডিলের পণ্য এখানে টোকেন-দামে (ক্লোন),
+    // টাকা-ডিলে ডিল-দামে (টাকায়) — অরিজিনাল সবসময় স্বাভাবিক লিস্টিংয়ে থাকে
+    sections.push({ ...info, products: rows.map((r) => toCardVM(r, ratings.get(r.id), info, info.tokenOnly)) })
   }
   return sections.slice(0, 10)
 }
@@ -738,13 +758,16 @@ export async function productReviews(productId: string, page = 1, pageSize = 10,
   }
 }
 
-/** ছবি-সহ রিভিউ — imagesJson (ImgBB URL array) পার্স; ভুল থাকলে খালি */
+/** ছবি-সহ রিভিউ — imagesJson (ImgBB URL array) পার্স; ভুল থাকলে খালি।
+ *  শুধু ImgBB হোস্ট (i.ibb.co) — আগে যেকোনো http(s) URL চলত, স্প্যাম/হটলিংক-ভেক্টর ছিল */
 export function parseReviewImages(raw: unknown): string[] {
   if (typeof raw !== 'string' || !raw.startsWith('[')) return []
   try {
     const arr: unknown = JSON.parse(raw)
     if (!Array.isArray(arr)) return []
-    return arr.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 5)
+    return arr
+      .filter((u): u is string => typeof u === 'string' && /^https:\/\/i\.ibb\.co\//i.test(u))
+      .slice(0, 5)
   } catch { return [] }
 }
 

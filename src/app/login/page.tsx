@@ -67,7 +67,7 @@ function LoginInner() {
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center p-4">
       <div className="mb-6 text-center">
         <h1 className="text-3xl font-bold text-teal-700">রিজকো</h1>
-        <p className="text-sm font-semibold text-neutral-600">রিযকের ভাণ্ডার, সবকিছু কম দামে</p>
+        <p className="text-sm font-semibold text-neutral-600">রিজকের ভাণ্ডার, সবকিছু কম দামে</p>
         <p className="text-xs text-neutral-500">রিজকো ভান্ডারে সবকিছু পাইকারি দামে</p>
       </div>
 

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 import PushInit from "@/components/PushInit";
+import { getGrowth } from "@/lib/growth";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,27 +21,37 @@ const notoBengali = Noto_Sans_Bengali({
   weight: ["400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "রিজকো (Rizqo) — রিযকের ভাণ্ডার, সবকিছু কম দামে | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি",
-    template: "%s | রিজকো",
-  },
-  description:
-    "রিযকের ভাণ্ডার, সবকিছু কম দামে — রিজকো ভান্ডারে সবকিছু পাইকারি দামে। ক্যাশ অন ডেলিভারি, ৭ দিনে রিটার্ন, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।",
-  keywords: ["রিজকো", "Rizqo", "পাইকারি", "ইলেকট্রিক শপ", "অনলাইন শপিং বাংলাদেশ", "LED বাল্ব", "ইলেকট্রিক তার", "হার্ডওয়্যার"],
-  applicationName: "রিজকো",
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
-  },
-  openGraph: {
-    type: "website",
-    siteName: "রিজকো",
-    title: "রিজকো — রিযকের ভাণ্ডার, সবকিছু কম দামে",
-    description: "রিজকো ভান্ডারে সবকিছু পাইকারি দামে — প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।",
-  },
-};
+// SEO স্লোগান ERP (GrowthSetting.taglines) থেকে — অ্যাডমিন বদলালে মেটাডেটাও বদলায়
+// (আগে হার্ডকোড ছিল আর বানান-ভুল 'রিযকের' লেগে থাকত)
+export async function generateMetadata(): Promise<Metadata> {
+  let primary = "রিজকের ভাণ্ডার, সবকিছু কম দামে";
+  let secondary = "রিজকো ভান্ডারে সবকিছু পাইকারি দামে";
+  try {
+    const g = await getGrowth();
+    primary = g.taglines.primary || primary;
+    secondary = g.taglines.secondary || secondary;
+  } catch { /* ডিবি ডাউন হলে ডিফল্ট */ }
+  return {
+    title: {
+      default: `রিজকো (Rizqo) — ${primary} | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি`,
+      template: "%s | রিজকো",
+    },
+    description: `${primary} — ${secondary}। ক্যাশ অন ডেলিভারি, ডেলিভারিতে OTP যাচাই, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।`,
+    keywords: ["রিজকো", "Rizqo", "পাইকারি", "ইলেকট্রিক শপ", "অনলাইন শপিং বাংলাদেশ", "LED বাল্ব", "ইলেকট্রিক তার", "হার্ডওয়্যার"],
+    applicationName: "রিজকো",
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+      apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+    },
+    openGraph: {
+      type: "website",
+      siteName: "রিজকো",
+      title: `রিজকো — ${primary}`,
+      description: `${secondary} — প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।`,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#0d9488", // রিজকো টিল — বিশ্বাস ও সাশ্রয়ের রঙ

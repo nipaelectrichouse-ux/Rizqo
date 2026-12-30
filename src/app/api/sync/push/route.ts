@@ -15,7 +15,7 @@ const MAX_MUTATIONS_PER_BATCH = 100
 
 export const POST = withUser(async ({ req, user, deviceId }) => {
   try {
-    enforceRateLimit(`syncPush:${user.id}`, 120, 60_000, 'সিঙ্ক রিকুয়েস্ট খুব দ্রুত দ্রুত — কিছুক্ষণ থামুন')
+    enforceRateLimit(`syncPush:${user.id}`, 120, 60_000, 'সিঙ্ক রিকুয়েস্ট খুব দ্রুত — কিছুক্ষণ থামুন')
     enforceRateLimit(`syncPushIp:${getIp(req)}`, 240, 60_000, 'সিঙ্ক রিকুয়েস্ট খুব বেশি')
 
     const body = await readJson<SyncPushRequest>(req)

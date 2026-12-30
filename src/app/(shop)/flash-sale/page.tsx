@@ -71,7 +71,8 @@ export default async function FlashSalePage() {
             </div>
             <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-5">
               {s.products.map((p) => (
-                <ProductCard key={p.id} p={p} tokenRate={tokenRate} />
+                // টোকেন-ডিলের সেকশনে ক্লোন-ফর্ম (টোকেন-দাম, শুধু টোকেনে) — অরিজিনাল স্বাভাবিক লিস্টিংয়েই থাকে
+                <ProductCard key={p.id} p={p} tokenRate={tokenRate} tokenForm={s.tokenOnly} />
               ))}
             </div>
           </section>

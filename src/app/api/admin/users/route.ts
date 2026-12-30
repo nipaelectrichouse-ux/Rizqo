@@ -2,7 +2,7 @@
  * রিজকো — /api/admin/users — ইউজার ম্যানেজমেন্ট (ERP)
  *
  * GET   — সব ইউজার লিস্ট: ?search=, ?role=, ?includeBlocked=1, ?take=, ?skip=
- *         (নাম/ফোন সার্চ, wallet balance, dueBalance, zone, referral সহ)
+ *         (নাম/ফোন সার্চ, zone, referral সহ)
  *         rank ≥ 80 (admin/super_admin) হলে `password` ফিল্ডও আসে —
  *         vault (AES-256-GCM) থেকে ডিক্রিপ্ট; পুরনো/ব্যাকফিল-না-হওয়া হলে null।
  * POST  — নতুন ইউজার তৈরি (rank ≥ 80): { name, phone, password, role, zoneId?, creditLimit? }
@@ -48,7 +48,6 @@ const PUBLIC_SELECT = {
   totalSaved: true,
   pointsBalance: true,
   createdAt: true,
-  walletAccount: { select: { balance: true } },
 } as const
 
 export const GET = withUser(async (ctx) => {
@@ -72,18 +71,13 @@ export const GET = withUser(async (ctx) => {
       ]
     }
 
-    const canSeePasswords = ROLE_RANK[ctx.user.role] >= 80
-
+    // প্লেইনটেক্সট পাসওয়ার্ড আর লিস্টে যায় না — আগে প্রতি লিস্ট-লোডে সব ইউজারের
+    // পাসওয়ার্ড ডিক্রিপ্ট হয়ে যেত (অডিট-শূন্য; এক XSS-এই সব অ্যাকাউন্ট লিক)।
+    // এখন প্রতি-ইউজার রিভিল আলাদা অডিটেড action-এ (নিচে PATCH revealPassword)
     const [users, total] = await Promise.all([
       prisma.user.findMany({
         where: where as never,
-        select: {
-          ...PUBLIC_SELECT,
-          // পাসওয়ার্ড রিভিল — শুধু admin/super_admin (§ব্যবসা: মালিক সব দেখবেন)
-          ...(canSeePasswords
-            ? { authIdentities: { where: { provider: 'phone_password' }, select: { secretEnc: true }, take: 1 } }
-            : {}),
-        },
+        select: { ...PUBLIC_SELECT },
         orderBy: { createdAt: 'desc' },
         take,
         skip,
@@ -91,16 +85,7 @@ export const GET = withUser(async (ctx) => {
       prisma.user.count({ where: where as never }),
     ])
 
-    const shaped = users.map((u) => {
-      const row = u as typeof u & { authIdentities?: { secretEnc: string | null }[] }
-      const { authIdentities, ...rest } = row
-      return {
-        ...rest,
-        ...(canSeePasswords ? { password: decryptSecret(authIdentities?.[0]?.secretEnc) } : {}),
-      }
-    })
-
-    return ok({ users: shaped, total, take, skip })
+    return ok({ users, total, take, skip })
   } catch (e) {
     return fail(e)
   }
@@ -205,14 +190,6 @@ export const PATCH = withUser(async (ctx) => {
       return ok({ user })
     }
 
-    if (action === 'setCredit') {
-      const creditLimit = Number(body.creditLimit)
-      if (!Number.isFinite(creditLimit) || creditLimit < 0) throw new AppError(400, 'VALIDATION', 'creditLimit সঠিক সংখ্যা দিন (≥ 0)')
-      const user = await prisma.user.update({ where: { id }, data: { creditLimit, updatedAt: new Date() } })
-      audit({ action: 'USER_SET_CREDIT', actorId: ctx.user.id, entityType: 'user', entityId: id, meta: { creditLimit } })
-      return ok({ user })
-    }
-
     // রিজকো টোকেন ম্যানুয়াল সমন্বয় (+/-) — গিফট/কম্পেনসেশন; লেজারে ADJUST লেখা হয়
     if (action === 'adjustPoints') {
       const points = Math.trunc(Number(body.points))
@@ -220,21 +197,43 @@ export const PATCH = withUser(async (ctx) => {
       const note = str(body.note, { field: 'নোট', max: 120 }) ?? 'অ্যাডমিন সমন্বয়'
       // ডাবল-ক্লিকে ডাবল-ক্রেডিট ঠেকাতে ক্লায়েন্ট থেকে idemKey (≤64 chars) — না দিলে টাইমস্ট্যাম্প ফলব্যাক
       const idemKey = typeof body.idemKey === 'string' ? body.idemKey.slice(0, 64) : ''
-      const cur = await prisma.user.findUnique({ where: { id }, select: { pointsBalance: true } })
-      if (!cur) throw new AppError(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি')
-      const next = cur.pointsBalance + points
-      if (next < 0) throw new AppError(400, 'VALIDATION', `ব্যালেন্স ঋণাত্মক হবে — আছে ${cur.pointsBalance} টোকেন`)
-      const [user] = await prisma.$transaction([
-        prisma.user.update({ where: { id }, data: { pointsBalance: next, updatedAt: new Date() } }),
-        prisma.pointTxn.create({
+      // অ্যাটমিক guarded হিসাব — আগে read-then-write ছিল: কনকারেন্ট অর্ডার-হুকের
+      // টোকেন-কাটা/জমার মাঝখানে পড়লে ওটা চুপচাপ হারিয়ে যেত
+      const now2 = new Date()
+      const user = await prisma.$transaction(async (tx) => {
+        if (points < 0) {
+          const cut = await tx.user.updateMany({
+            where: { id, pointsBalance: { gte: -points } },
+            data: { pointsBalance: { decrement: -points }, updatedAt: now2 },
+          })
+          if (cut.count === 0) throw new AppError(400, 'VALIDATION', 'ব্যালেন্স যথেষ্ট নয় — ঋণাত্মক হবে')
+        } else {
+          await tx.user.update({ where: { id }, data: { pointsBalance: { increment: points }, updatedAt: now2 } })
+        }
+        await tx.pointTxn.create({
           data: {
             id: newId(), userId: id, type: 'ADJUST', points, idempotencyKey: `ptn-adj:${id}:${idemKey || String(Date.now())}`,
-            note, createdAt: new Date(),
+            note, createdAt: now2,
           },
-        }),
-      ])
+        })
+        return tx.user.findUnique({ where: { id } })
+      }, { timeout: 15_000, maxWait: 10_000 })
       audit({ action: 'USER_ADJUST_POINTS', actorId: ctx.user.id, entityType: 'user', entityId: id, meta: { points, note } })
       return ok({ user })
+    }
+
+    // পাসওয়ার্ড রিভিল (rank≥80) — প্রতি-ইউজার, প্রতি-কল অডিটেড (লিস্টে আর বাল্ক-প্লেইনটেক্সট নেই)
+    if (action === 'revealPassword') {
+      if (ROLE_RANK[ctx.user.role] < 80) throw new AppError(403, 'FORBIDDEN', 'পাসওয়ার্ড রিভিলে admin বা super_admin হতে হবে')
+      const identity = await prisma.authIdentity.findFirst({
+        where: { userId: id, provider: 'phone_password' },
+        select: { secretEnc: true },
+      })
+      if (!identity) throw new AppError(404, 'NOT_FOUND', 'লগইন আইডেন্টিটি নেই — পাসওয়ার্ড সেট হয়নি')
+      const password = decryptSecret(identity.secretEnc)
+      if (!password) throw new AppError(404, 'NOT_FOUND', 'পাসওয়ার্ড ভল্টে নেই (পুরনো ইউজার — নতুন পাসওয়ার্ড সেট করুন)')
+      audit({ action: 'USER_REVEAL_PASSWORD', actorId: ctx.user.id, entityType: 'user', entityId: id, meta: { phone: target.phone } })
+      return ok({ password })
     }
 
     if (action === 'assignZone') {
@@ -378,7 +377,7 @@ export const PATCH = withUser(async (ctx) => {
       return ok({ user })
     }
 
-    throw new AppError(400, 'VALIDATION', 'অজানা action — block/unblock/setCredit/adjustPoints/assignZone/edit/setPassword/delete/changeRole একটি হতে হবে')
+    throw new AppError(400, 'VALIDATION', 'অজানা action — block/unblock/adjustPoints/revealPassword/assignZone/edit/setPassword/delete/changeRole একটি হতে হবে')
   } catch (e) {
     return fail(e)
   }

@@ -123,7 +123,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         if (!otp || !otpMatches(otp, order.deliveryOtp)) {
           await prisma.order.update({
             where: { id },
-            data: { otpAttempts: { increment: 1 } },
+            // updatedAt-ও বাড়াতে হয় — sync-pull ও অ্যাডমিন-ডেল্টা উভয়েই updatedAt-কার্সরে
+            // চলে; না-বাড়ালে 'OTP ভুল ×N — রিসেট' চিপ অ্যাডমিনের চোখেই পড়ে না
+            data: { otpAttempts: { increment: 1 }, updatedAt: new Date() },
           })
           audit({ action: 'OTP_VERIFY_FAIL', actorId: user.id, entityType: 'Order', entityId: id, meta: { attempt: (order.otpAttempts ?? 0) + 1 } })
           throw new AppError(400, 'OTP_MISMATCH', 'ভুল OTP — কাস্টমারকে জিজ্ঞেস করুন')
@@ -132,64 +134,33 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         data.deliveredAt = now
       }
 
+      // FAILED/RETURNED-এ কারণ দৃশ্যমান রাখা — অ্যাডমিন রি-ট্রাই/রিটার্ন সিদ্ধান্তে প্রথম চোখেই দেখবে
+      if (to === 'FAILED' || to === 'RETURNED') {
+        data.statusNote = (typeof body.note === 'string' && body.note.trim()
+          ? body.note.trim()
+          : to === 'FAILED' ? 'কাস্টমার পাওয়া যাচ্ছেন না' : 'স্টকে ফেরত আনা হয়েছে').slice(0, 300)
+      }
+
       // ─── CANCELLED/RETURNED: স্টক ফেরত + রিফান্ড ───────────────────────────
-      if (to === 'CANCELLED' || to === 'RETURNED') {
-        for (const item of order.items) {
+      // রি-ট্রাই-সেফ: প্রতিটি আইটেমের RETURN-লেজার আগেই থাকলে দ্বিতীয়বার স্টক-ফেরত হয় না
+      // (আগে: স্টেটাস-আপডেট ফেল হলে স্টক বাড়ে, রিট্রাইতে আবার বাড়ে — ডাবল-রেস্টক)
+      const needsRestock = to === 'CANCELLED' || to === 'RETURNED'
+      let restockItems: typeof order.items = []
+      if (needsRestock) {
+        const doneMovements = await prisma.ledgerMovement.findMany({
+          where: { referenceId: order.id, type: 'RETURN' },
+          select: { productId: true, variantId: true },
+        })
+        const doneKeys = new Set(doneMovements.map((m) => `${m.productId}:${m.variantId ?? '-'}`))
+        restockItems = order.items.filter((item) => {
           const tracked = item.product?.stockMode === 'TRACKED'
-          if (item.variantId && tracked) {
-            data.stockRestock = true
-            await prisma.$transaction(async (tx) => {
-              await tx.ledgerMovement.create({
-                data: {
-                  id: newId(),
-                  type: 'RETURN',
-                  productId: item.productId,
-                  variantId: item.variantId,
-                  quantity: item.quantity,
-                  unitName: item.unitName,
-                  referenceType: 'ORDER',
-                  referenceId: order.id,
-                  note: to === 'CANCELLED' ? 'অর্ডার বাতিল — স্টক ফেরত' : 'অর্ডার রিটার্ন — স্টক ফেরত',
-                  actorId: user.id,
-                  createdAt: now,
-                },
-              })
-              await tx.productVariant.update({
-                where: { id: item.variantId! },
-                data: { stockQty: { increment: item.quantity }, updatedAt: now },
-              })
-            }, { timeout: 30_000, maxWait: 10_000 })
-          } else if (!item.variantId && tracked && (item.product.stockQty ?? 0) > 0) {
-            // ভ্যারিয়েন্ট-বিহীন TRACKED পণ্য — প্রোডাক্ট-লেভেল স্টক ফেরত
-            // (stockQty>0 = পণ্যটি স্টক-ম্যানেজড — সেল-টাইমে কমানো হয়েছিল)
-            await prisma.$transaction(async (tx) => {
-              await tx.ledgerMovement.create({
-                data: {
-                  id: newId(),
-                  type: 'RETURN',
-                  productId: item.productId,
-                  variantId: null,
-                  quantity: item.quantity,
-                  unitName: item.unitName,
-                  referenceType: 'ORDER',
-                  referenceId: order.id,
-                  note: to === 'CANCELLED' ? 'অর্ডার বাতিল — স্টক ফেরত' : 'অর্ডার রিটার্ন — স্টক ফেরত',
-                  actorId: user.id,
-                  createdAt: now,
-                },
-              })
-              await tx.product.update({
-                where: { id: item.productId },
-                data: { stockQty: { increment: item.quantity }, updatedAt: now },
-              })
-            }, { timeout: 30_000, maxWait: 10_000 })
-          }
-          // 'X sold' সোশ্যাল প্রুফ বাতিলে ঠিক থাকবে — মিথ্যা সংখ্যা নয়
-          await prisma.product.updateMany({
-            where: { id: item.productId, soldCount: { gte: item.quantity } },
-            data: { soldCount: { decrement: item.quantity }, updatedAt: now },
-          })
-        }
+          if (!tracked) return false
+          return !doneKeys.has(`${item.productId}:${item.variantId ?? '-'}`)
+        })
+      }
+
+      // ─── CANCELLED/RETURNED-এর সহায়ক বিপরীত-লেনদেন (রি-ট্রাই-সেফ — নিজস্ব idempotency-key) ──
+      if (needsRestock) {
         // বাতিল অর্ডারে কুপন আবার চালু হবে (usageLimit নষ্ট হবে না)
         if (order.couponCode) {
           await prisma.coupon.updateMany({
@@ -197,6 +168,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             data: { usedCount: { decrement: 1 }, updatedAt: now },
           })
         }
+        // (পুরনো WALLET-অর্ডারের লেগেসি রিফান্ড — নতুন অর্ডার সব COD)
         if (order.paymentMethod === 'WALLET') {
           const wallet = await prisma.walletAccount.findUnique({ where: { userId: order.customerId } })
           if (wallet) {
@@ -253,7 +225,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             })
           }, { timeout: 30_000, maxWait: 10_000 })
         }
-        // অর্জিত পয়েন্টও ফেরত — নইলে 'অর্ডার করে পয়েন্ট নিয়ে বাতিল' লুটের ফাঁক থাকত
         const earned = Math.trunc(Number(order.pointsEarned ?? 0))
         if (earned > 0) {
           await prisma.$transaction(async (tx) => {
@@ -275,13 +246,39 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             })
           }, { timeout: 30_000, maxWait: 10_000 })
         }
-        // বাকি খাতা (DUE) সিস্টেম বাদ — পেমেন্ট এখন শুধু COD/WALLET।
-        // পুরনো DUE অর্ডার থাকলেও নতুন কোনো বাকি-হিসাব তৈরি হয় না।
       }
 
-      // ─── আপডেট + টাইমলাইন ──────────────────────────────────────────────────
+      // ─── আপডেট + টাইমলাইন + স্টক-ফেরত — এক ট্রানজেকশনে (আগে স্টক আগে বাড়ত,
+      // পরের ধাপ ফেল হলে স্টেটাস অপরিবর্তিত — রিট্রাইতে আবার স্টক বাড়ত) ──
       delete data.stockRestock
       const updated = await prisma.$transaction(async (tx) => {
+        for (const item of restockItems) {
+          // স্টক-ফেরত — শূন্য-স্টক হোল ফিক্সড (আগে stockQty>0 ছাড়া ফেরত হতো না —
+          // শেষ-ইউনিট বিক্রি বাতিল হলে স্টক চিরকাল হারাত); RETURN-লেজারও লেখা হয়
+          const note = to === 'CANCELLED' ? 'অর্ডার বাতিল — স্টক ফেরত' : 'অর্ডার রিটার্ন — স্টক ফেরত'
+          if (item.variantId) {
+            await tx.ledgerMovement.create({
+              data: { id: newId(), type: 'RETURN', productId: item.productId, variantId: item.variantId, quantity: item.quantity, unitName: item.unitName, referenceType: 'ORDER', referenceId: order.id, note, actorId: user.id, createdAt: now },
+            })
+            await tx.productVariant.update({
+              where: { id: item.variantId },
+              data: { stockQty: { increment: item.quantity }, updatedAt: now },
+            })
+          } else {
+            await tx.ledgerMovement.create({
+              data: { id: newId(), type: 'RETURN', productId: item.productId, variantId: null, quantity: item.quantity, unitName: item.unitName, referenceType: 'ORDER', referenceId: order.id, note, actorId: user.id, createdAt: now },
+            })
+            await tx.product.update({
+              where: { id: item.productId },
+              data: { stockQty: { increment: item.quantity }, updatedAt: now },
+            })
+          }
+          // 'X sold' সোশ্যাল প্রুফ বাতিলে ঠিক থাকবে — মিথ্যা সংখ্যা নয়
+          await tx.product.updateMany({
+            where: { id: item.productId, soldCount: { gte: item.quantity } },
+            data: { soldCount: { decrement: item.quantity }, updatedAt: now },
+          })
+        }
         const o = await tx.order.update({ where: { id }, data: data as never })
         await tx.orderTimeline.create({
           data: {
@@ -297,6 +294,38 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         })
         return o
       }, { timeout: 30_000, maxWait: 10_000 })
+
+      // RETURNED (DELIVERED-এর পরে) → রেফারেল বোনাস ক্ল-ব্যাক — 'ডেলিভার করে ফেরত নিলে'
+      // দুই-পক্ষের বোনাস ধরে রাখা হতো না; এখন বিপরীত PointTxn (রি-ট্রাই-সেফ কী) +
+      // রেফারেল আবার PENDING — পরের সত্যি ডেলিভারিতে আবার আনলক হবে
+      if (to === 'RETURNED' && order.status === 'DELIVERED') {
+        const unlocked = await prisma.referral.findMany({ where: { unlockOrderId: order.id, status: 'UNLOCKED' } })
+        for (const ref of unlocked) {
+          const bonus = Math.max(0, Math.trunc(Number(ref.bonusAmount ?? 0)))
+          if (bonus <= 0) continue
+          await prisma.$transaction(async (tx) => {
+            await tx.referral.update({ where: { id: ref.id }, data: { status: 'PENDING', unlockOrderId: null, updatedAt: now } })
+            for (const who of ['referrer', 'referred'] as const) {
+              await tx.pointTxn.create({
+                data: {
+                  id: newId(),
+                  userId: who === 'referrer' ? ref.referrerId : ref.referredId,
+                  orderId: order.id,
+                  type: 'ADJUST',
+                  points: -bonus,
+                  idempotencyKey: `refbonus-reverse:${ref.id}:${who}`,
+                  note: 'রিটার্ন অর্ডারে রেফারেল বোনাস ফেরত',
+                  createdAt: now,
+                },
+              })
+              await tx.user.updateMany({
+                where: { id: who === 'referrer' ? ref.referrerId : ref.referredId, pointsBalance: { gte: bonus } },
+                data: { pointsBalance: { decrement: bonus }, updatedAt: now },
+              })
+            }
+          }, { timeout: 30_000, maxWait: 10_000 }).catch(() => {}) // ক্ল-ব্যাক ব্যর্থ হলেও রিটার্ন আটকায় না
+        }
+      }
 
       // DELIVERED → রেফারেল আনলক (দ্বিতীয়ার্থ বোনাস — §৫.৯) — টোকেন-ভিত্তিক (ওয়ালেট বাদ)
       if (to === 'DELIVERED') {

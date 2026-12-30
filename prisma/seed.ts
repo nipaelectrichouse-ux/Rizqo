@@ -3,7 +3,7 @@
  *
  * স্পেক অনুযায়ী বেস সিড:
  *   • ১টি Zone (ডেমো — প্রোডাকশনে নিজের জোন বানাবেন)
- *   • ১টি super_admin (ফোন + পাসওয়ার্ড — OTP নেই) + AuthIdentity + Wallet
+ *   • ১টি super_admin (ফোন + পাসওয়ার্ড — OTP নেই) + + AuthIdentity
  *   • ৩টি Category (attributeSchemaJson সহ — ডায়নামিক ভ্যারিয়েন্ট ফর্মের ভিত)
  *
  * SEED_DEMO=true হলে ডেমো প্রোডাক্ট/ভ্যারিয়েন্ট/রেট-বুক/প্রাইস হিস্ট্রিও বসে —
@@ -108,13 +108,6 @@ async function main() {
       createdAt: now(),
       updatedAt: now(),
     },
-  })
-
-  // ওয়ালেট অ্যাকাউন্ট (unified wallet)
-  await prisma.walletAccount.upsert({
-    where: { userId: admin.id },
-    update: {},
-    create: { userId: admin.id, createdAt: now(), updatedAt: now() },
   })
   console.log('✔ super_admin:', adminPhone, '(role: super_admin)')
 

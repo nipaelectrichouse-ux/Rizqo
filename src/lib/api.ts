@@ -32,10 +32,14 @@ export function fail(error: unknown): NextResponse {
   }
   // Prisma unique violation — বাংলা মেসেজে রূপান্তর
   if (typeof error === 'object' && error !== null && 'code' in error) {
-    const e = error as { code?: string; message?: string }
+    const e = error as { code?: string; message?: string; meta?: { target?: unknown } }
     if (e.code === 'P2002') {
+      // কোন-কলামের ডুপ্লিকেট বোঝা যায় না হলে ডিবাগ অসম্ভব ('ডিল তৈরি হচ্ছে না' জাতীয়
+      // অভিযোগের মূল পর্যবেক্ষণ-গর্ত) — target সার্ভার-লগে + ক্লায়েন্ট-details-এ পাঠাই
+      const target = Array.isArray(e.meta?.target) ? e.meta.target.join(', ') : String(e.meta?.target ?? '')
+      console.error('[rizqo] P2002 duplicate on:', target || '(target unknown)', e.message)
       return NextResponse.json(
-        { ok: false, error: { code: 'DUPLICATE', message: 'এই তথ্য আগেই নিবন্ধিত — ডুপ্লিকেট হবে না' } },
+        { ok: false, error: { code: 'DUPLICATE', message: 'এই তথ্য আগেই নিবন্ধিত — ডুপ্লিকেট হবে না', details: target ? { target } : undefined } },
         { status: 409 },
       )
     }

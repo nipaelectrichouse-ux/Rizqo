@@ -76,12 +76,9 @@ class RizqoDb extends Dexie {
   orders!: Table<SyncRow, string>
   order_items!: Table<SyncRow, string>
   order_timelines!: Table<SyncRow, string>
-  wallet_accounts!: Table<SyncRow, string>
-  wallet_txns!: Table<SyncRow, string>
   savings_logs!: Table<SyncRow, string>
   point_txns!: Table<SyncRow, string>
   referrals!: Table<SyncRow, string>
-  due_ledgers!: Table<SyncRow, string>
   notifications!: Table<SyncRow, string>
 
   constructor() {
@@ -115,6 +112,13 @@ class RizqoDb extends Dexie {
     // v3 — রিজকো পয়েন্ট লেজার (Hormozi loyalty): EARN/REDEEM ইতিহাস
     this.version(3).stores({
       point_txns: 'id, userId, orderId, createdAt',
+    })
+    // v4 — ওয়ালেট/বাকি-খাতা সিস্টেম বাদ (টোকেন-ভিত্তিক): স্টোর আর সিঙ্ক হয় না;
+    // null-স্কিমা = স্টোর পুরনো ডেটাসহ থাকে কিন্তু নতুন কিছু লেখা হয় না
+    this.version(4).stores({
+      wallet_accounts: null,
+      wallet_txns: null,
+      due_ledgers: null,
     })
   }
 }

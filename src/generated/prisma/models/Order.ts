@@ -78,6 +78,7 @@ export type OrderMinAggregateOutputType = {
   otpAttempts: number | null
   otpVerifiedAt: Date | null
   deliveredAt: Date | null
+  statusNote: string | null
   shippingAddress: string | null
   shippingLat: number | null
   shippingLng: number | null
@@ -111,6 +112,7 @@ export type OrderMaxAggregateOutputType = {
   otpAttempts: number | null
   otpVerifiedAt: Date | null
   deliveredAt: Date | null
+  statusNote: string | null
   shippingAddress: string | null
   shippingLat: number | null
   shippingLng: number | null
@@ -144,6 +146,7 @@ export type OrderCountAggregateOutputType = {
   otpAttempts: number
   otpVerifiedAt: number
   deliveredAt: number
+  statusNote: number
   shippingAddress: number
   shippingLat: number
   shippingLng: number
@@ -205,6 +208,7 @@ export type OrderMinAggregateInputType = {
   otpAttempts?: true
   otpVerifiedAt?: true
   deliveredAt?: true
+  statusNote?: true
   shippingAddress?: true
   shippingLat?: true
   shippingLng?: true
@@ -238,6 +242,7 @@ export type OrderMaxAggregateInputType = {
   otpAttempts?: true
   otpVerifiedAt?: true
   deliveredAt?: true
+  statusNote?: true
   shippingAddress?: true
   shippingLat?: true
   shippingLng?: true
@@ -271,6 +276,7 @@ export type OrderCountAggregateInputType = {
   otpAttempts?: true
   otpVerifiedAt?: true
   deliveredAt?: true
+  statusNote?: true
   shippingAddress?: true
   shippingLat?: true
   shippingLng?: true
@@ -391,6 +397,7 @@ export type OrderGroupByOutputType = {
   otpAttempts: number
   otpVerifiedAt: Date | null
   deliveredAt: Date | null
+  statusNote: string | null
   shippingAddress: string | null
   shippingLat: number | null
   shippingLng: number | null
@@ -447,6 +454,7 @@ export type OrderWhereInput = {
   otpAttempts?: Prisma.IntFilter<"Order"> | number
   otpVerifiedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  statusNote?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingAddress?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingLat?: Prisma.FloatNullableFilter<"Order"> | number | null
   shippingLng?: Prisma.FloatNullableFilter<"Order"> | number | null
@@ -492,6 +500,7 @@ export type OrderOrderByWithRelationInput = {
   otpAttempts?: Prisma.SortOrder
   otpVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   deliveredAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  statusNote?: Prisma.SortOrderInput | Prisma.SortOrder
   shippingAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   shippingLat?: Prisma.SortOrderInput | Prisma.SortOrder
   shippingLng?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -541,6 +550,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   otpAttempts?: Prisma.IntFilter<"Order"> | number
   otpVerifiedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  statusNote?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingAddress?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingLat?: Prisma.FloatNullableFilter<"Order"> | number | null
   shippingLng?: Prisma.FloatNullableFilter<"Order"> | number | null
@@ -586,6 +596,7 @@ export type OrderOrderByWithAggregationInput = {
   otpAttempts?: Prisma.SortOrder
   otpVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   deliveredAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  statusNote?: Prisma.SortOrderInput | Prisma.SortOrder
   shippingAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   shippingLat?: Prisma.SortOrderInput | Prisma.SortOrder
   shippingLng?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -627,6 +638,7 @@ export type OrderScalarWhereWithAggregatesInput = {
   otpAttempts?: Prisma.IntWithAggregatesFilter<"Order"> | number
   otpVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
   deliveredAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+  statusNote?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   shippingAddress?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   shippingLat?: Prisma.FloatNullableWithAggregatesFilter<"Order"> | number | null
   shippingLng?: Prisma.FloatNullableWithAggregatesFilter<"Order"> | number | null
@@ -656,6 +668,7 @@ export type OrderCreateInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -701,6 +714,7 @@ export type OrderUncheckedCreateInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -738,6 +752,7 @@ export type OrderUpdateInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -783,6 +798,7 @@ export type OrderUncheckedUpdateInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -824,6 +840,7 @@ export type OrderCreateManyInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -853,6 +870,7 @@ export type OrderUpdateManyMutationInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -886,6 +904,7 @@ export type OrderUncheckedUpdateManyInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -935,6 +954,7 @@ export type OrderCountOrderByAggregateInput = {
   otpAttempts?: Prisma.SortOrder
   otpVerifiedAt?: Prisma.SortOrder
   deliveredAt?: Prisma.SortOrder
+  statusNote?: Prisma.SortOrder
   shippingAddress?: Prisma.SortOrder
   shippingLat?: Prisma.SortOrder
   shippingLng?: Prisma.SortOrder
@@ -981,6 +1001,7 @@ export type OrderMaxOrderByAggregateInput = {
   otpAttempts?: Prisma.SortOrder
   otpVerifiedAt?: Prisma.SortOrder
   deliveredAt?: Prisma.SortOrder
+  statusNote?: Prisma.SortOrder
   shippingAddress?: Prisma.SortOrder
   shippingLat?: Prisma.SortOrder
   shippingLng?: Prisma.SortOrder
@@ -1014,6 +1035,7 @@ export type OrderMinOrderByAggregateInput = {
   otpAttempts?: Prisma.SortOrder
   otpVerifiedAt?: Prisma.SortOrder
   deliveredAt?: Prisma.SortOrder
+  statusNote?: Prisma.SortOrder
   shippingAddress?: Prisma.SortOrder
   shippingLat?: Prisma.SortOrder
   shippingLng?: Prisma.SortOrder
@@ -1366,6 +1388,7 @@ export type OrderCreateWithoutCustomerInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1409,6 +1432,7 @@ export type OrderUncheckedCreateWithoutCustomerInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1456,6 +1480,7 @@ export type OrderCreateWithoutRiderInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1499,6 +1524,7 @@ export type OrderUncheckedCreateWithoutRiderInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1569,6 +1595,7 @@ export type OrderScalarWhereInput = {
   otpAttempts?: Prisma.IntFilter<"Order"> | number
   otpVerifiedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  statusNote?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingAddress?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingLat?: Prisma.FloatNullableFilter<"Order"> | number | null
   shippingLng?: Prisma.FloatNullableFilter<"Order"> | number | null
@@ -1614,6 +1641,7 @@ export type OrderCreateWithoutZoneInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1657,6 +1685,7 @@ export type OrderUncheckedCreateWithoutZoneInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1720,6 +1749,7 @@ export type OrderCreateWithoutLocationInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1763,6 +1793,7 @@ export type OrderUncheckedCreateWithoutLocationInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1826,6 +1857,7 @@ export type OrderCreateWithoutItemsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1870,6 +1902,7 @@ export type OrderUncheckedCreateWithoutItemsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -1922,6 +1955,7 @@ export type OrderUpdateWithoutItemsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -1966,6 +2000,7 @@ export type OrderUncheckedUpdateWithoutItemsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2002,6 +2037,7 @@ export type OrderCreateWithoutTimelineInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2046,6 +2082,7 @@ export type OrderUncheckedCreateWithoutTimelineInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2098,6 +2135,7 @@ export type OrderUpdateWithoutTimelineInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2142,6 +2180,7 @@ export type OrderUncheckedUpdateWithoutTimelineInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2178,6 +2217,7 @@ export type OrderCreateWithoutTrackingLogsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2222,6 +2262,7 @@ export type OrderUncheckedCreateWithoutTrackingLogsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2274,6 +2315,7 @@ export type OrderUpdateWithoutTrackingLogsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2318,6 +2360,7 @@ export type OrderUncheckedUpdateWithoutTrackingLogsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2354,6 +2397,7 @@ export type OrderCreateWithoutWalletTxnsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2398,6 +2442,7 @@ export type OrderUncheckedCreateWithoutWalletTxnsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2450,6 +2495,7 @@ export type OrderUpdateWithoutWalletTxnsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2494,6 +2540,7 @@ export type OrderUncheckedUpdateWithoutWalletTxnsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2530,6 +2577,7 @@ export type OrderCreateWithoutUnlockedReferralsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2574,6 +2622,7 @@ export type OrderUncheckedCreateWithoutUnlockedReferralsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2626,6 +2675,7 @@ export type OrderUpdateWithoutUnlockedReferralsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2670,6 +2720,7 @@ export type OrderUncheckedUpdateWithoutUnlockedReferralsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2706,6 +2757,7 @@ export type OrderCreateWithoutDueEntriesInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2750,6 +2802,7 @@ export type OrderUncheckedCreateWithoutDueEntriesInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2802,6 +2855,7 @@ export type OrderUpdateWithoutDueEntriesInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2846,6 +2900,7 @@ export type OrderUncheckedUpdateWithoutDueEntriesInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2882,6 +2937,7 @@ export type OrderCreateWithoutSavingsLogsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2926,6 +2982,7 @@ export type OrderUncheckedCreateWithoutSavingsLogsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -2978,6 +3035,7 @@ export type OrderUpdateWithoutSavingsLogsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3022,6 +3080,7 @@ export type OrderUncheckedUpdateWithoutSavingsLogsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3058,6 +3117,7 @@ export type OrderCreateWithoutPointTxnsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -3102,6 +3162,7 @@ export type OrderUncheckedCreateWithoutPointTxnsInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -3154,6 +3215,7 @@ export type OrderUpdateWithoutPointTxnsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3198,6 +3260,7 @@ export type OrderUncheckedUpdateWithoutPointTxnsInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3237,6 +3300,7 @@ export type OrderCreateManyCustomerInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -3269,6 +3333,7 @@ export type OrderCreateManyRiderInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -3298,6 +3363,7 @@ export type OrderUpdateWithoutCustomerInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3341,6 +3407,7 @@ export type OrderUncheckedUpdateWithoutCustomerInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3381,6 +3448,7 @@ export type OrderUncheckedUpdateManyWithoutCustomerInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3410,6 +3478,7 @@ export type OrderUpdateWithoutRiderInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3453,6 +3522,7 @@ export type OrderUncheckedUpdateWithoutRiderInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3493,6 +3563,7 @@ export type OrderUncheckedUpdateManyWithoutRiderInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3525,6 +3596,7 @@ export type OrderCreateManyZoneInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -3554,6 +3626,7 @@ export type OrderUpdateWithoutZoneInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3597,6 +3670,7 @@ export type OrderUncheckedUpdateWithoutZoneInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3637,6 +3711,7 @@ export type OrderUncheckedUpdateManyWithoutZoneInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3669,6 +3744,7 @@ export type OrderCreateManyLocationInput = {
   otpAttempts?: number
   otpVerifiedAt?: Date | string | null
   deliveredAt?: Date | string | null
+  statusNote?: string | null
   shippingAddress?: string | null
   shippingLat?: number | null
   shippingLng?: number | null
@@ -3698,6 +3774,7 @@ export type OrderUpdateWithoutLocationInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3741,6 +3818,7 @@ export type OrderUncheckedUpdateWithoutLocationInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3781,6 +3859,7 @@ export type OrderUncheckedUpdateManyWithoutLocationInput = {
   otpAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   otpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  statusNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingLat?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   shippingLng?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3908,6 +3987,7 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   otpAttempts?: boolean
   otpVerifiedAt?: boolean
   deliveredAt?: boolean
+  statusNote?: boolean
   shippingAddress?: boolean
   shippingLat?: boolean
   shippingLng?: boolean
@@ -3956,6 +4036,7 @@ export type OrderSelectScalar = {
   otpAttempts?: boolean
   otpVerifiedAt?: boolean
   deliveredAt?: boolean
+  statusNote?: boolean
   shippingAddress?: boolean
   shippingLat?: boolean
   shippingLng?: boolean
@@ -3963,7 +4044,7 @@ export type OrderSelectScalar = {
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "customerId" | "locationId" | "zoneId" | "status" | "deliveryGroup" | "subtotal" | "deliveryCharge" | "total" | "savingsAmount" | "couponCode" | "discountAmount" | "pointsEarned" | "pointsRedeemed" | "paymentMethod" | "idempotencyKey" | "createdOfflineAt" | "syncedAt" | "riderId" | "notes" | "deliveryOtp" | "otpAttempts" | "otpVerifiedAt" | "deliveredAt" | "shippingAddress" | "shippingLat" | "shippingLng" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "customerId" | "locationId" | "zoneId" | "status" | "deliveryGroup" | "subtotal" | "deliveryCharge" | "total" | "savingsAmount" | "couponCode" | "discountAmount" | "pointsEarned" | "pointsRedeemed" | "paymentMethod" | "idempotencyKey" | "createdOfflineAt" | "syncedAt" | "riderId" | "notes" | "deliveryOtp" | "otpAttempts" | "otpVerifiedAt" | "deliveredAt" | "statusNote" | "shippingAddress" | "shippingLat" | "shippingLng" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   customer?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   location?: boolean | Prisma.Order$locationArgs<ExtArgs>
@@ -4022,6 +4103,7 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     otpAttempts: number
     otpVerifiedAt: Date | null
     deliveredAt: Date | null
+    statusNote: string | null
     shippingAddress: string | null
     shippingLat: number | null
     shippingLng: number | null
@@ -4433,6 +4515,7 @@ export interface OrderFieldRefs {
   readonly otpAttempts: Prisma.FieldRef<"Order", 'Int'>
   readonly otpVerifiedAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly deliveredAt: Prisma.FieldRef<"Order", 'DateTime'>
+  readonly statusNote: Prisma.FieldRef<"Order", 'String'>
   readonly shippingAddress: Prisma.FieldRef<"Order", 'String'>
   readonly shippingLat: Prisma.FieldRef<"Order", 'Float'>
   readonly shippingLng: Prisma.FieldRef<"Order", 'Float'>

@@ -388,6 +388,7 @@ export const OrderScalarFieldEnum = {
   otpAttempts: 'otpAttempts',
   otpVerifiedAt: 'otpVerifiedAt',
   deliveredAt: 'deliveredAt',
+  statusNote: 'statusNote',
   shippingAddress: 'shippingAddress',
   shippingLat: 'shippingLat',
   shippingLng: 'shippingLng',
@@ -986,6 +987,7 @@ export const OrderOrderByRelevanceFieldEnum = {
   riderId: 'riderId',
   notes: 'notes',
   deliveryOtp: 'deliveryOtp',
+  statusNote: 'statusNote',
   shippingAddress: 'shippingAddress'
 } as const
 
