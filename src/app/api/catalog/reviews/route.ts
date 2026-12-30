@@ -5,7 +5,7 @@
  *   (এক ইউজার-প্রোডাক্টে একটিই — আবার দিলে আপডেট হয়; কেনা থাকলে
  *    "ভেরিফায়েড ক্রয়" ব্যাজ সার্ভার নিজে বসায়)
  *   images: ImgBB URL array (≤৫) — ছবি প্রথমে /api/upload/review দিয়ে উঠতে হয়
- *   স্প্যাম-রোধ: ইউজার-প্রতি ৬০ সেকেন্ডে ১টি রিভিউ
+ *   স্প্যাম-রোধ: নতুন রিভিউ ইউজার-প্রতি ৬০ সেকেন্ডে ১টি — এডিট লিমিটের বাইরে (দ্রুত এডিট আটকায় না)
  */
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson } from '@/lib/api'
@@ -49,10 +49,6 @@ interface ReviewBody {
 
 export const POST = withUser(async ({ req, user }) => {
   try {
-    // স্প্যাম-রোধ — ইউজার-প্রতি ৬০ সেকেন্ডে ১ রিভিউ (প্রশ্নের মতোই)
-    const rl = rateLimit(`review:${user.id}`, 1, 60_000)
-    if (!rl.ok) throw new AppError(429, 'RATE_LIMIT', `একটু থামুন — ${rl.retryAfterSec} সেকেন্ড পরে আবার রিভিউ দিতে পারবেন`)
-
     const body = await readJson<ReviewBody>(req)
     const productId = typeof body.productId === 'string' ? body.productId.trim() : ''
     const rating = Math.trunc(Number(body.rating))
@@ -82,6 +78,13 @@ export const POST = withUser(async ({ req, user }) => {
       select: { id: true },
     })
 
+    // স্প্যাম-রোধ — ইউজার-প্রতি ৬০ সেকেন্ডে ১টি, শুধু নতুন রিভিউয়ে;
+    // এডিট (existing রো থাকলে) লিমিটের বাইরে — নইলে রিভিউ দেওয়ার পরপরই এডিট করতে 429 খেতে হত
+    if (!existing) {
+      const rl = rateLimit(`review:${user.id}`, 1, 60_000)
+      if (!rl.ok) throw new AppError(429, 'RATE_LIMIT', `একটু থামুন — ${rl.retryAfterSec} সেকেন্ড পরে আবার রিভিউ দিতে পারবেন`)
+    }
+
     const row = existing
       ? await prisma.review.update({
           where: { id: existing.id },
@@ -108,7 +111,7 @@ export const POST = withUser(async ({ req, user }) => {
     // রেসপন্সে ভিউয়ার-সচেতন তালিকা — নিজের লুকানো রিভিউও সাথে সাথে দেখা যাবে
     // (আগে viewerId ছাড়া আসত → লুকানো রিভিউ 'হারিয়ে গেছে' মনে হত)
     const summary = await productReviews(productId, 1, 10, user.id)
-    const myRow = existing ? { id: row.id } : { id: row.id }
+    const myRow = { id: row.id }
     return ok({ review: { id: myRow.id, rating: row.rating }, ...summary, mine: true, updated: Boolean(existing) })
   } catch (e) {
     return fail(e)

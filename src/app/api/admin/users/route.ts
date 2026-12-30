@@ -218,6 +218,8 @@ export const PATCH = withUser(async (ctx) => {
       const points = Math.trunc(Number(body.points))
       if (!Number.isFinite(points) || points === 0) throw new AppError(400, 'VALIDATION', 'points সঠিক পূর্ণসংখ্যা দিন (+ জমাতে / − কাটতে)')
       const note = str(body.note, { field: 'নোট', max: 120 }) ?? 'অ্যাডমিন সমন্বয়'
+      // ডাবল-ক্লিকে ডাবল-ক্রেডিট ঠেকাতে ক্লায়েন্ট থেকে idemKey (≤64 chars) — না দিলে টাইমস্ট্যাম্প ফলব্যাক
+      const idemKey = typeof body.idemKey === 'string' ? body.idemKey.slice(0, 64) : ''
       const cur = await prisma.user.findUnique({ where: { id }, select: { pointsBalance: true } })
       if (!cur) throw new AppError(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি')
       const next = cur.pointsBalance + points
@@ -226,7 +228,7 @@ export const PATCH = withUser(async (ctx) => {
         prisma.user.update({ where: { id }, data: { pointsBalance: next, updatedAt: new Date() } }),
         prisma.pointTxn.create({
           data: {
-            id: newId(), userId: id, type: 'ADJUST', points, idempotencyKey: `ptn-adj:${id}:${Date.now()}`,
+            id: newId(), userId: id, type: 'ADJUST', points, idempotencyKey: `ptn-adj:${id}:${idemKey || String(Date.now())}`,
             note, createdAt: new Date(),
           },
         }),

@@ -33,6 +33,7 @@ export type OrderItemAvgAggregateOutputType = {
   retailPriceSnapshot: runtime.Decimal | null
   savingsAmount: runtime.Decimal | null
   returnedQty: number | null
+  tokensPaid: number | null
 }
 
 export type OrderItemSumAggregateOutputType = {
@@ -42,6 +43,7 @@ export type OrderItemSumAggregateOutputType = {
   retailPriceSnapshot: runtime.Decimal | null
   savingsAmount: runtime.Decimal | null
   returnedQty: number | null
+  tokensPaid: number | null
 }
 
 export type OrderItemMinAggregateOutputType = {
@@ -57,6 +59,8 @@ export type OrderItemMinAggregateOutputType = {
   retailPriceSnapshot: runtime.Decimal | null
   savingsAmount: runtime.Decimal | null
   returnedQty: number | null
+  paidWithTokens: boolean | null
+  tokensPaid: number | null
   createdAt: Date | null
 }
 
@@ -73,6 +77,8 @@ export type OrderItemMaxAggregateOutputType = {
   retailPriceSnapshot: runtime.Decimal | null
   savingsAmount: runtime.Decimal | null
   returnedQty: number | null
+  paidWithTokens: boolean | null
+  tokensPaid: number | null
   createdAt: Date | null
 }
 
@@ -90,6 +96,8 @@ export type OrderItemCountAggregateOutputType = {
   savingsAmount: number
   returnedQty: number
   rateBookSnapshotJson: number
+  paidWithTokens: number
+  tokensPaid: number
   createdAt: number
   _all: number
 }
@@ -102,6 +110,7 @@ export type OrderItemAvgAggregateInputType = {
   retailPriceSnapshot?: true
   savingsAmount?: true
   returnedQty?: true
+  tokensPaid?: true
 }
 
 export type OrderItemSumAggregateInputType = {
@@ -111,6 +120,7 @@ export type OrderItemSumAggregateInputType = {
   retailPriceSnapshot?: true
   savingsAmount?: true
   returnedQty?: true
+  tokensPaid?: true
 }
 
 export type OrderItemMinAggregateInputType = {
@@ -126,6 +136,8 @@ export type OrderItemMinAggregateInputType = {
   retailPriceSnapshot?: true
   savingsAmount?: true
   returnedQty?: true
+  paidWithTokens?: true
+  tokensPaid?: true
   createdAt?: true
 }
 
@@ -142,6 +154,8 @@ export type OrderItemMaxAggregateInputType = {
   retailPriceSnapshot?: true
   savingsAmount?: true
   returnedQty?: true
+  paidWithTokens?: true
+  tokensPaid?: true
   createdAt?: true
 }
 
@@ -159,6 +173,8 @@ export type OrderItemCountAggregateInputType = {
   savingsAmount?: true
   returnedQty?: true
   rateBookSnapshotJson?: true
+  paidWithTokens?: true
+  tokensPaid?: true
   createdAt?: true
   _all?: true
 }
@@ -263,6 +279,8 @@ export type OrderItemGroupByOutputType = {
   savingsAmount: runtime.Decimal
   returnedQty: number
   rateBookSnapshotJson: runtime.JsonValue | null
+  paidWithTokens: boolean
+  tokensPaid: number
   createdAt: Date
   _count: OrderItemCountAggregateOutputType | null
   _avg: OrderItemAvgAggregateOutputType | null
@@ -303,6 +321,8 @@ export type OrderItemWhereInput = {
   savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFilter<"OrderItem"> | number
   rateBookSnapshotJson?: Prisma.JsonNullableFilter<"OrderItem">
+  paidWithTokens?: Prisma.BoolFilter<"OrderItem"> | boolean
+  tokensPaid?: Prisma.IntFilter<"OrderItem"> | number
   createdAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
   order?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
@@ -323,6 +343,8 @@ export type OrderItemOrderByWithRelationInput = {
   savingsAmount?: Prisma.SortOrder
   returnedQty?: Prisma.SortOrder
   rateBookSnapshotJson?: Prisma.SortOrderInput | Prisma.SortOrder
+  paidWithTokens?: Prisma.SortOrder
+  tokensPaid?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   order?: Prisma.OrderOrderByWithRelationInput
   product?: Prisma.ProductOrderByWithRelationInput
@@ -347,6 +369,8 @@ export type OrderItemWhereUniqueInput = Prisma.AtLeast<{
   savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFilter<"OrderItem"> | number
   rateBookSnapshotJson?: Prisma.JsonNullableFilter<"OrderItem">
+  paidWithTokens?: Prisma.BoolFilter<"OrderItem"> | boolean
+  tokensPaid?: Prisma.IntFilter<"OrderItem"> | number
   createdAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
   order?: Prisma.XOR<Prisma.OrderScalarRelationFilter, Prisma.OrderWhereInput>
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
@@ -367,6 +391,8 @@ export type OrderItemOrderByWithAggregationInput = {
   savingsAmount?: Prisma.SortOrder
   returnedQty?: Prisma.SortOrder
   rateBookSnapshotJson?: Prisma.SortOrderInput | Prisma.SortOrder
+  paidWithTokens?: Prisma.SortOrder
+  tokensPaid?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.OrderItemCountOrderByAggregateInput
   _avg?: Prisma.OrderItemAvgOrderByAggregateInput
@@ -392,6 +418,8 @@ export type OrderItemScalarWhereWithAggregatesInput = {
   savingsAmount?: Prisma.DecimalWithAggregatesFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntWithAggregatesFilter<"OrderItem"> | number
   rateBookSnapshotJson?: Prisma.JsonNullableWithAggregatesFilter<"OrderItem">
+  paidWithTokens?: Prisma.BoolWithAggregatesFilter<"OrderItem"> | boolean
+  tokensPaid?: Prisma.IntWithAggregatesFilter<"OrderItem"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"OrderItem"> | Date | string
 }
 
@@ -406,6 +434,8 @@ export type OrderItemCreateInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutItemsInput
   product: Prisma.ProductCreateNestedOneWithoutOrderItemsInput
@@ -426,6 +456,8 @@ export type OrderItemUncheckedCreateInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
 }
 
@@ -440,6 +472,8 @@ export type OrderItemUpdateInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutItemsNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutOrderItemsNestedInput
@@ -460,6 +494,8 @@ export type OrderItemUncheckedUpdateInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -477,6 +513,8 @@ export type OrderItemCreateManyInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
 }
 
@@ -491,6 +529,8 @@ export type OrderItemUpdateManyMutationInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -508,6 +548,8 @@ export type OrderItemUncheckedUpdateManyInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -541,6 +583,8 @@ export type OrderItemCountOrderByAggregateInput = {
   savingsAmount?: Prisma.SortOrder
   returnedQty?: Prisma.SortOrder
   rateBookSnapshotJson?: Prisma.SortOrder
+  paidWithTokens?: Prisma.SortOrder
+  tokensPaid?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -551,6 +595,7 @@ export type OrderItemAvgOrderByAggregateInput = {
   retailPriceSnapshot?: Prisma.SortOrder
   savingsAmount?: Prisma.SortOrder
   returnedQty?: Prisma.SortOrder
+  tokensPaid?: Prisma.SortOrder
 }
 
 export type OrderItemMaxOrderByAggregateInput = {
@@ -566,6 +611,8 @@ export type OrderItemMaxOrderByAggregateInput = {
   retailPriceSnapshot?: Prisma.SortOrder
   savingsAmount?: Prisma.SortOrder
   returnedQty?: Prisma.SortOrder
+  paidWithTokens?: Prisma.SortOrder
+  tokensPaid?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -582,6 +629,8 @@ export type OrderItemMinOrderByAggregateInput = {
   retailPriceSnapshot?: Prisma.SortOrder
   savingsAmount?: Prisma.SortOrder
   returnedQty?: Prisma.SortOrder
+  paidWithTokens?: Prisma.SortOrder
+  tokensPaid?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -592,6 +641,7 @@ export type OrderItemSumOrderByAggregateInput = {
   retailPriceSnapshot?: Prisma.SortOrder
   savingsAmount?: Prisma.SortOrder
   returnedQty?: Prisma.SortOrder
+  tokensPaid?: Prisma.SortOrder
 }
 
 export type OrderItemCreateNestedManyWithoutProductInput = {
@@ -731,6 +781,8 @@ export type OrderItemCreateWithoutProductInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutItemsInput
   variant?: Prisma.ProductVariantCreateNestedOneWithoutOrderItemsInput
@@ -749,6 +801,8 @@ export type OrderItemUncheckedCreateWithoutProductInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
 }
 
@@ -795,6 +849,8 @@ export type OrderItemScalarWhereInput = {
   savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFilter<"OrderItem"> | number
   rateBookSnapshotJson?: Prisma.JsonNullableFilter<"OrderItem">
+  paidWithTokens?: Prisma.BoolFilter<"OrderItem"> | boolean
+  tokensPaid?: Prisma.IntFilter<"OrderItem"> | number
   createdAt?: Prisma.DateTimeFilter<"OrderItem"> | Date | string
 }
 
@@ -809,6 +865,8 @@ export type OrderItemCreateWithoutVariantInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
   order: Prisma.OrderCreateNestedOneWithoutItemsInput
   product: Prisma.ProductCreateNestedOneWithoutOrderItemsInput
@@ -827,6 +885,8 @@ export type OrderItemUncheckedCreateWithoutVariantInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
 }
 
@@ -867,6 +927,8 @@ export type OrderItemCreateWithoutOrderInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
   product: Prisma.ProductCreateNestedOneWithoutOrderItemsInput
   variant?: Prisma.ProductVariantCreateNestedOneWithoutOrderItemsInput
@@ -885,6 +947,8 @@ export type OrderItemUncheckedCreateWithoutOrderInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
 }
 
@@ -927,6 +991,8 @@ export type OrderItemCreateManyProductInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
 }
 
@@ -941,6 +1007,8 @@ export type OrderItemUpdateWithoutProductInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutItemsNestedInput
   variant?: Prisma.ProductVariantUpdateOneWithoutOrderItemsNestedInput
@@ -959,6 +1027,8 @@ export type OrderItemUncheckedUpdateWithoutProductInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -975,6 +1045,8 @@ export type OrderItemUncheckedUpdateManyWithoutProductInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -991,6 +1063,8 @@ export type OrderItemCreateManyVariantInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
 }
 
@@ -1005,6 +1079,8 @@ export type OrderItemUpdateWithoutVariantInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   order?: Prisma.OrderUpdateOneRequiredWithoutItemsNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutOrderItemsNestedInput
@@ -1023,6 +1099,8 @@ export type OrderItemUncheckedUpdateWithoutVariantInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -1039,6 +1117,8 @@ export type OrderItemUncheckedUpdateManyWithoutVariantInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -1055,6 +1135,8 @@ export type OrderItemCreateManyOrderInput = {
   savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: boolean
+  tokensPaid?: number
   createdAt?: Date | string
 }
 
@@ -1069,6 +1151,8 @@ export type OrderItemUpdateWithoutOrderInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   product?: Prisma.ProductUpdateOneRequiredWithoutOrderItemsNestedInput
   variant?: Prisma.ProductVariantUpdateOneWithoutOrderItemsNestedInput
@@ -1087,6 +1171,8 @@ export type OrderItemUncheckedUpdateWithoutOrderInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -1103,6 +1189,8 @@ export type OrderItemUncheckedUpdateManyWithoutOrderInput = {
   savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   returnedQty?: Prisma.IntFieldUpdateOperationsInput | number
   rateBookSnapshotJson?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  paidWithTokens?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tokensPaid?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -1122,6 +1210,8 @@ export type OrderItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   savingsAmount?: boolean
   returnedQty?: boolean
   rateBookSnapshotJson?: boolean
+  paidWithTokens?: boolean
+  tokensPaid?: boolean
   createdAt?: boolean
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
@@ -1144,10 +1234,12 @@ export type OrderItemSelectScalar = {
   savingsAmount?: boolean
   returnedQty?: boolean
   rateBookSnapshotJson?: boolean
+  paidWithTokens?: boolean
+  tokensPaid?: boolean
   createdAt?: boolean
 }
 
-export type OrderItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "productId" | "variantId" | "productNameSnapshot" | "quantity" | "unitName" | "unitPrice" | "lineTotal" | "retailPriceSnapshot" | "savingsAmount" | "returnedQty" | "rateBookSnapshotJson" | "createdAt", ExtArgs["result"]["orderItem"]>
+export type OrderItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "productId" | "variantId" | "productNameSnapshot" | "quantity" | "unitName" | "unitPrice" | "lineTotal" | "retailPriceSnapshot" | "savingsAmount" | "returnedQty" | "rateBookSnapshotJson" | "paidWithTokens" | "tokensPaid" | "createdAt", ExtArgs["result"]["orderItem"]>
 export type OrderItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   order?: boolean | Prisma.OrderDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
@@ -1175,6 +1267,8 @@ export type $OrderItemPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     savingsAmount: runtime.Decimal
     returnedQty: number
     rateBookSnapshotJson: runtime.JsonValue | null
+    paidWithTokens: boolean
+    tokensPaid: number
     createdAt: Date
   }, ExtArgs["result"]["orderItem"]>
   composites: {}
@@ -1561,6 +1655,8 @@ export interface OrderItemFieldRefs {
   readonly savingsAmount: Prisma.FieldRef<"OrderItem", 'Decimal'>
   readonly returnedQty: Prisma.FieldRef<"OrderItem", 'Int'>
   readonly rateBookSnapshotJson: Prisma.FieldRef<"OrderItem", 'Json'>
+  readonly paidWithTokens: Prisma.FieldRef<"OrderItem", 'Boolean'>
+  readonly tokensPaid: Prisma.FieldRef<"OrderItem", 'Int'>
   readonly createdAt: Prisma.FieldRef<"OrderItem", 'DateTime'>
 }
     

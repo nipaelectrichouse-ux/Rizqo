@@ -87,7 +87,9 @@ export const ModelName = {
   Offer: 'Offer',
   Banner: 'Banner',
   Coupon: 'Coupon',
-  GrowthSetting: 'GrowthSetting'
+  GrowthSetting: 'GrowthSetting',
+  FlashDeal: 'FlashDeal',
+  FlashDealItem: 'FlashDealItem'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -250,6 +252,7 @@ export const ProductScalarFieldEnum = {
   brand: 'brand',
   soldCount: 'soldCount',
   stockQty: 'stockQty',
+  tokenOnly: 'tokenOnly',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -409,6 +412,8 @@ export const OrderItemScalarFieldEnum = {
   savingsAmount: 'savingsAmount',
   returnedQty: 'returnedQty',
   rateBookSnapshotJson: 'rateBookSnapshotJson',
+  paidWithTokens: 'paidWithTokens',
+  tokensPaid: 'tokensPaid',
   createdAt: 'createdAt'
 } as const
 
@@ -725,6 +730,37 @@ export const GrowthSettingScalarFieldEnum = {
 } as const
 
 export type GrowthSettingScalarFieldEnum = (typeof GrowthSettingScalarFieldEnum)[keyof typeof GrowthSettingScalarFieldEnum]
+
+
+export const FlashDealScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  subtitle: 'subtitle',
+  note: 'note',
+  gift: 'gift',
+  message: 'message',
+  discountType: 'discountType',
+  discountValue: 'discountValue',
+  freeDelivery: 'freeDelivery',
+  tokenOnly: 'tokenOnly',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FlashDealScalarFieldEnum = (typeof FlashDealScalarFieldEnum)[keyof typeof FlashDealScalarFieldEnum]
+
+
+export const FlashDealItemScalarFieldEnum = {
+  id: 'id',
+  dealId: 'dealId',
+  productId: 'productId',
+  createdAt: 'createdAt'
+} as const
+
+export type FlashDealItemScalarFieldEnum = (typeof FlashDealItemScalarFieldEnum)[keyof typeof FlashDealItemScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1178,4 +1214,26 @@ export const GrowthSettingOrderByRelevanceFieldEnum = {
 } as const
 
 export type GrowthSettingOrderByRelevanceFieldEnum = (typeof GrowthSettingOrderByRelevanceFieldEnum)[keyof typeof GrowthSettingOrderByRelevanceFieldEnum]
+
+
+export const FlashDealOrderByRelevanceFieldEnum = {
+  id: 'id',
+  title: 'title',
+  subtitle: 'subtitle',
+  note: 'note',
+  gift: 'gift',
+  message: 'message',
+  discountType: 'discountType'
+} as const
+
+export type FlashDealOrderByRelevanceFieldEnum = (typeof FlashDealOrderByRelevanceFieldEnum)[keyof typeof FlashDealOrderByRelevanceFieldEnum]
+
+
+export const FlashDealItemOrderByRelevanceFieldEnum = {
+  id: 'id',
+  dealId: 'dealId',
+  productId: 'productId'
+} as const
+
+export type FlashDealItemOrderByRelevanceFieldEnum = (typeof FlashDealItemOrderByRelevanceFieldEnum)[keyof typeof FlashDealItemOrderByRelevanceFieldEnum]
 

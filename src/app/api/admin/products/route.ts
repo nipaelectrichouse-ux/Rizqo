@@ -1,7 +1,8 @@
 /**
  * রিজকো — /api/admin/products (স্টাফ rank≥50)
- * GET  — লিস্ট (স্টক সহ)
- * POST — নতুন প্রোডাক্ট + ভ্যারিয়েন্ট (+ PriceHistory initial)
+ * GET    — লিস্ট (স্টক সহ)
+ * POST   — নতুন প্রোডাক্ট + ভ্যারিয়েন্ট (+ PriceHistory initial)
+ * DELETE — সফট-ডিলিট (isActive:false — অর্ডার/রিভিউ/ওয়ালেট হিস্ট্রি অক্ষত থাকে; rank≥60)
  */
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson, str, oneOf } from '@/lib/api'
@@ -141,4 +142,27 @@ function auditAdmin(actorId: string, action: string, entityId: string): void {
     .create({ data: { action, actorId, entityType: 'Product', entityId, createdAt: new Date() } })
     .catch(() => {})
 }
+
+// DELETE ?id= — সফট-ডিলিট (নন-অ্যাক্টিভ) — অর্ডার/রিভিউ/প্রাইস-হিস্ট্রি ব্যাক-রিলেশন অক্ষত
+export const DELETE = withUser(async ({ req, user }) => {
+  try {
+    const id = new URL(req.url).searchParams.get('id') ?? ''
+    if (!id) throw new AppError(400, 'VALIDATION', 'প্রোডাক্ট id দরকার')
+    const product = await prisma.product.findUnique({ where: { id } })
+    if (!product) throw new AppError(404, 'NOT_FOUND', 'প্রোডাক্ট পাওয়া যায়নি')
+
+    await prisma.product.update({
+      where: { id: product.id },
+      data: { isActive: false, updatedAt: new Date() },
+    })
+    // চালু ফ্ল্যাশ ডিল থেকেও বাদ দিই — ডিলিট করা পণ্য ডিল-পেজে ভুল দেখাবে না
+    await prisma.flashDealItem.deleteMany({ where: { productId: product.id } }).catch(() => {})
+
+    auditAdmin(user.id, 'PRODUCT_DELETE', product.id)
+    revalidateCatalog()
+    return ok({ deleted: true, id: product.id })
+  } catch (e) {
+    return fail(e)
+  }
+}, { minRank: 60 })
 

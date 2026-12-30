@@ -17,7 +17,7 @@ import { insertRemote } from '@/lib/sync/outbox'
 import { enqueueIntent } from '@/lib/sync/intent'
 import { apiFetch, ApiError } from '@/lib/api-client'
 import { newId } from '@/lib/id'
-import { taka } from '@/lib/format'
+import { taka, tokenAmt, tokensForTk } from '@/lib/format'
 import { matchZone } from '@/lib/geo'
 import { toast } from '@/components/shop/Toast'
 import { MapPicker } from '@/components/shop/MapPicker'
@@ -150,7 +150,7 @@ export default function CheckoutPage() {
     if (status === 'guest') router.replace('/login?next=/checkout')
   }, [status, router])
 
-  const { subtotal, savings, count } = cartTotals(cart.items)
+  const { subtotal, tokenSubtotal, savings, count } = cartTotals(cart.items)
 
   // জোন চার্জ প্রিভিউ — চূড়ান্ত হিসাব সার্ভার করবে (একই নিয়ম: জোনে পড়লে জোনের চার্জ,
   // সব জোনের বাইরে হলে অ্যাডমিন-সেট কাস্টম চার্জ)
@@ -179,9 +179,15 @@ export default function CheckoutPage() {
   }
   const pointsDiscount = redeemTakaPreview
 
-  const deliveryFinal = couponInfo?.valid && couponInfo.freeDelivery ? 0 : deliveryPreview
+  // ডিল-ফ্রি-ডেলিভারি — কার্টে অন্তত একটি ডিল-পণ্য থাকলে ডেলিভারি ফ্রি (প্রিভিউ; চূড়ান্ত হিসাব সার্ভার করবে)
+  const dealFreeDelivery = cart.items.some((i) => i.dealFreeDelivery === true)
+  const deliveryFinal = dealFreeDelivery || (couponInfo?.valid && couponInfo.freeDelivery) ? 0 : deliveryPreview
   const grandTotal = Math.max(subtotal + deliveryFinal - couponDiscount - pointsDiscount, 0)
   const outsideLabel = deliveryCfg?.outsideLabel ?? 'জোনের বাইরে'
+
+  // টোকেন-অনলি পণ্যের জন্য কাটা হবে এমন টোকেন + ব্যালেন্স যথেষ্ট কি না (UX-ওয়ার্নিং; সত্য হিসাব সার্ভার করে)
+  const tokenTokens = tokensForTk(tokenSubtotal, redeemRate)
+  const tokenShort = tokenTokens > 0 && pointsBalance < tokenTokens + redeemPoints
 
   const applyCoupon = async (): Promise<void> => {
     if (!couponInput.trim()) return
@@ -237,6 +243,7 @@ export default function CheckoutPage() {
           unitPrice: Number(v?.price ?? p?.currentPrice ?? 0),
           retailPrice: Number(p?.retailPrice ?? 0),
           quantity: Math.max(1, Math.trunc(Number(it.quantity ?? 1))),
+          tokenOnly: Boolean(p?.tokenOnly),
         })
       }
     } catch { /* ফিরত দিতে ব্যর্থ হলেও কার্ট না থাকার অবস্থা থাকে না — নীরব */ }
@@ -421,10 +428,17 @@ export default function CheckoutPage() {
                       ) : <b className="text-neutral-400">{i.productTitle.charAt(0)}</b>}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{i.productTitle}</p>
+                      <p className="truncate text-sm font-medium">
+                        {i.productTitle}
+                        {i.tokenOnly && (
+                          <span className="ml-1.5 inline-block rounded bg-teal-100 px-1.5 py-0.5 align-middle text-[10px] font-bold text-teal-700">🎟 টোকেনে</span>
+                        )}
+                      </p>
                       <p className="text-xs text-neutral-500">{i.unitName} × {i.quantity.toLocaleString('bn-BD')}</p>
                     </div>
-                    <b className="text-sm text-teal-700">{taka(i.unitPrice * i.quantity)}</b>
+                    <b className="text-sm text-teal-700">
+                      {i.tokenOnly ? `🎟 ${tokenAmt(i.unitPrice * redeemRate * i.quantity)}` : taka(i.unitPrice * i.quantity)}
+                    </b>
                   </li>
                 )
               })}
@@ -520,7 +534,11 @@ export default function CheckoutPage() {
           <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
+            {tokenTokens > 0 && (
+              <div className="flex justify-between text-teal-700"><span>🎟 টোকেন-অনলি পণ্য</span><b>{tokenAmt(tokenTokens)}</b></div>
+            )}
             <div className="flex justify-between"><span className="text-neutral-500">ডেলিভারি চার্জ{selZone ? ` (${String(selZone.name)})` : ` (${outsideLabel})`}</span><b>{deliveryFinal === 0 && selZone ? 'ফ্রি 🎉' : taka(deliveryFinal)}</b></div>
+            {dealFreeDelivery && <p className="text-[11px] font-semibold text-green-600">⚡ ডিলে ফ্রি ডেলিভারি</p>}
             {couponDiscount > 0 && <div className="flex justify-between text-green-700"><span>কুপন ({couponInfo?.code})</span><b>-{taka(couponDiscount)}</b></div>}
             {pointsDiscount > 0 && <div className="flex justify-between text-teal-700"><span>টোকেন ছাড় ({redeemPoints.toLocaleString('bn-BD')} টোকেন)</span><b>-{taka(pointsDiscount)}</b></div>}
             <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
@@ -568,13 +586,25 @@ export default function CheckoutPage() {
             </div>
           )}
 
+          {/* টোকেন-অনলি পণ্য — অর্ডারে টোকেন কাটা হবে; ব্যালেন্স কম হলে অর্ডার আটকায় */}
+          {tokenTokens > 0 && (
+            <div className={`rounded-lg border p-2.5 ${tokenShort ? 'border-red-300 bg-red-50' : 'border-teal-200 bg-teal-50/60'}`}>
+              <p className={`text-xs font-bold ${tokenShort ? 'text-red-700' : 'text-teal-800'}`}>
+                🎟 এই অর্ডারে কাটা হবে: {tokenAmt(tokenTokens)} (টোকেন-অনলি পণ্য)
+              </p>
+              <p className="mt-0.5 text-[11px] text-neutral-500">ব্যালেন্স: {pointsBalance.toLocaleString('bn-BD')} টোকেন</p>
+              {tokenShort && <p className="mt-0.5 text-[11px] font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয় — ব্যালেন্স বাড়ান বা টোকেন-অনলি পণ্য সরান</p>}
+            </div>
+          )}
+
           <button
             className="rzq-btn-primary w-full py-3 text-sm disabled:bg-neutral-300"
-            disabled={!cart.items.length || !locId || placing || Boolean(user && !user.isVerified && secQs.length === 0)}
+            disabled={!cart.items.length || !locId || placing || tokenShort || Boolean(user && !user.isVerified && secQs.length === 0)}
             onClick={() => void placeOrder()}
           >
             {placing ? 'অর্ডার হচ্ছে…' : `অর্ডার নিশ্চিত করুন — ${taka(grandTotal)}`}
           </button>
+          {tokenShort && <p className="text-center text-xs font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয় — অর্ডার নিশ্চিত করা যাবে না</p>}
           <p className="text-center text-[11px] text-neutral-400">
             চূড়ান্ত দাম সার্ভার যাচাই করবে · {sync.status === 'offline' ? '⚠ অফলাইন — নেট এলেই সিঙ্ক হবে' : '✔ অনলাইন'}
           </p>

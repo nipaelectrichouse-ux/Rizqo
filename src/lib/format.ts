@@ -100,6 +100,28 @@ export function bannerPositionBn(v: unknown): string {
   return BANNER_POSITION_BN[s] ?? s
 }
 
+/** টোকেন-দাম — "১৪,৮০০ টোকেন" (রিজকো টোকেন-অনলি পণ্যে টাকা লুকায়) */
+export function tokenAmt(n: unknown): string {
+  const v = Math.ceil(Number(n ?? 0))
+  if (!Number.isFinite(v)) return '০ টোকেন'
+  return `${v.toLocaleString('bn-BD')} টোকেন`
+}
+
+/** ডিল-দাম — PERCENT: ভিত্তি × (১ − ভি/১০০); FLAT: ভিত্তি − ফ্ল্যাট ৳ (সর্বনিম্ন ০)
+ *  ক্লায়েন্ট+সার্ভার দুটোতেই একই হিসাব — deals.ts re-export করে */
+export function dealUnitPrice(baseTk: number, d: { discountType: string; discountValue: number }): number {
+  const base = Math.max(0, Number(baseTk) || 0)
+  const v = Math.max(0, Number(d.discountValue) || 0)
+  if (d.discountType === 'PERCENT') return Math.round(base * (100 - Math.min(100, v))) / 100
+  if (d.discountType === 'FLAT') return Math.max(0, Math.round((base - v) * 100) / 100)
+  return base
+}
+
+/** টোকেন দাম — ১ টাকা = rate টোকেন (growth.points.pointsPerTaka), উপরের দিকে রাউন্ড */
+export function tokensForTk(priceTk: number, rate: number): number {
+  return Math.ceil((Math.max(0, Number(priceTk) || 0)) * Math.max(1, rate))
+}
+
 export const CAT_COLORS = [
   'from-teal-500 to-emerald-400', 'from-amber-500 to-orange-400', 'from-rose-500 to-pink-400',
   'from-indigo-500 to-blue-400', 'from-violet-500 to-purple-400', 'from-sky-500 to-cyan-400',

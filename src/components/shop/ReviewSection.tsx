@@ -137,14 +137,24 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
 
   return (
     <section id="review" className="rounded-xl border border-neutral-200 bg-white shadow-sm scroll-mt-32">
-      <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3">
         <h2 className="text-base font-bold">রেটিং ও রিভিউ <span className="text-sm font-normal text-neutral-400">({bnNum(data.total)})</span></h2>
         {status === 'authenticated' ? (
           <button
             onClick={() => setFormOpen((v) => !v)}
             className="rounded-lg border-2 border-orange-500 px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50"
           >
-            {formOpen ? 'বন্ধ করুন' : mine ? 'আমার রিভিউ এডিট করুন' : 'রিভিউ লিখুন'}
+            {formOpen ? 'বন্ধ করুন' : mine ? (
+              <>
+                <span className="sm:hidden">এডিট</span>
+                <span className="hidden sm:inline">আমার রিভিউ এডিট করুন</span>
+              </>
+            ) : (
+              <>
+                <span className="sm:hidden">রিভিউ দিন</span>
+                <span className="hidden sm:inline">রিভিউ লিখুন</span>
+              </>
+            )}
           </button>
         ) : (
           <Link href="/login?next=/products" className="text-xs font-semibold text-teal-700 hover:underline">রিভিউ দিতে লগইন করুন →</Link>
@@ -152,8 +162,8 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
       </div>
 
       {/* সামারি + ফর্ম */}
-      <div className="grid gap-4 p-4 sm:grid-cols-[auto_1fr]">
-        <div className="flex flex-col items-center justify-center rounded-lg bg-neutral-50 px-6 py-4">
+      <div className="grid items-center gap-4 p-4 sm:grid-cols-[auto_1fr]">
+        <div className="flex flex-col items-center justify-center rounded-lg bg-neutral-50 px-4 py-3 sm:px-6 sm:py-4">
           <p className="text-3xl font-extrabold text-amber-500">{data.avg ? data.avg.toLocaleString('bn-BD') : '—'}</p>
           <StarRating rating={data.avg} size={16} />
           <p className="mt-1 text-xs text-neutral-500">{bnNum(data.total)} টি রিভিউ</p>
@@ -174,13 +184,13 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
       {formOpen && status === 'authenticated' && (
         <div className="mx-4 mb-4 rounded-xl border border-teal-200 bg-teal-50/50 p-4">
           <p className="text-sm font-semibold">আপনার রেটিং</p>
-          <div className="mt-1.5 flex gap-1">
+          <div className="-mx-1.5 mt-1.5 flex gap-0.5">
             {[1, 2, 3, 4, 5].map((s) => (
               <button
                 key={s}
                 onClick={() => setRating(s)}
-                className={`text-2xl transition ${s <= rating ? 'text-amber-400' : 'text-neutral-300'}`}
-                aria-label={`${s} স্টার`}
+                className={`p-1.5 text-3xl sm:text-2xl transition ${s <= rating ? 'text-amber-400' : 'text-neutral-300'}`}
+                aria-label={`${bnNum(s)} স্টার`}
               >★</button>
             ))}
           </div>
@@ -189,7 +199,7 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
             onChange={(e) => setComment(e.target.value)}
             placeholder="পণ্যটি কেমন ছিল? ডেলিভারি, মান, দাম — যা জানেন লিখুন…"
             rows={3}
-            className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-teal-500"
+            className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base outline-none focus:border-teal-500"
           />
           {/* ছবি-সহ রিভিউ — বিশ্বাস বাড়ায়: আসল পণ্যের ছবি দিলে অন্য ক্রেতারা নিশ্চিন্তে কেনে */}
           <div className="mt-2">
@@ -200,7 +210,7 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
                   <img src={u} alt="রিভিউ ছবি" className="h-14 w-14 rounded-lg border border-neutral-300 object-cover" />
                   <button
                     onClick={() => setPhotos((p) => p.filter((x) => x !== u))}
-                    className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white"
+                    className="absolute -right-1.5 -top-1.5 flex h-7 w-7 min-h-7 min-w-7 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white"
                     aria-label="ছবি সরান"
                   >✕</button>
                 </span>

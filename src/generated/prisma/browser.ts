@@ -202,3 +202,13 @@ export type Coupon = Prisma.CouponModel
  * 
  */
 export type GrowthSetting = Prisma.GrowthSettingModel
+/**
+ * Model FlashDeal
+ * 
+ */
+export type FlashDeal = Prisma.FlashDealModel
+/**
+ * Model FlashDealItem
+ * 
+ */
+export type FlashDealItem = Prisma.FlashDealItemModel

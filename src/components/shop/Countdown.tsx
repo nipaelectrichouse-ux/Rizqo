@@ -8,11 +8,13 @@
  *  - 'md' — সাইড-কার্ড/হেডারে মাঝারি বক্সড ঘড়ি (ডিফল্ট)
  *  - 'xl' — ফ্ল্যাশ-সেল হিরোর বড়, চোখে-পড়ার মতো ঘড়ি (ঘণ্টা/মিনিট/সেকেন্ড লেবেলসহ,
  *          সেকেন্ড-বক্স পালস অ্যানিমেশন — Daraz-স্টাইল)
+ *  - 'hero' — /flash-sale হিরোর সবচেয়ে বড় ঘড়ি — ৪xl/৬xl ফন্টের বক্স, লেবেল,
+ *          সাদা রিং-ফ্রেম, সেকেন্ড-বক্স লাল+পালস (ইউজার-কমপ্লেইন: ঘড়ি ছোট ছিল)
  */
 import { useEffect, useState, type ReactElement } from 'react'
 import { bnNum } from '@/lib/format'
 
-type Size = 'sm' | 'md' | 'xl'
+type Size = 'sm' | 'md' | 'xl' | 'hero'
 
 export function Countdown({ endsAt, className = '', size = 'md' }: { endsAt: string | null; className?: string; size?: Size }) {
   const [now, setNow] = useState<number | null>(null)
@@ -48,6 +50,29 @@ export function Countdown({ endsAt, className = '', size = 'md' }: { endsAt: str
         <span className="rounded bg-neutral-900/90 px-1.5 py-0.5 text-white">{pad(m)}</span>
         <span>:</span>
         <span className="rounded bg-red-600 px-1.5 py-0.5 text-white">{pad(s)}</span>
+      </span>
+    )
+  }
+
+  // ─── হিরো (flash-sale পেজ) — সবচেয়ে বড়: বক্সড সংখ্যা + লেবেল + সাদা রিং + সেকেন্ড-পালস ───
+  if (size === 'hero') {
+    const box = (v: number, label: string, pulse = false): ReactElement => (
+      <span className="flex flex-col items-center gap-1">
+        <span
+          className={`min-w-[4.5rem] rounded-xl px-2 py-2 text-center text-4xl font-black leading-none text-white tabular-nums shadow-lg sm:min-w-[5.5rem] sm:text-6xl ${pulse ? 'animate-pulse bg-red-600' : 'bg-black/45'}`}
+        >
+          {pad(v)}
+        </span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-white/90 sm:text-xs">{label}</span>
+      </span>
+    )
+    return (
+      <span className={`inline-flex items-start gap-2 rounded-2xl px-3 py-2 ring-1 ring-white/30 sm:gap-2.5 sm:px-4 ${className}`} suppressHydrationWarning>
+        {box(h, 'ঘণ্টা')}
+        <span className="pt-3 text-3xl font-black text-white/80 sm:pt-4 sm:text-5xl">:</span>
+        {box(m, 'মিনিট')}
+        <span className="pt-3 text-3xl font-black text-white/80 sm:pt-4 sm:text-5xl">:</span>
+        {box(s, 'সেকেন্ড', true)}
       </span>
     )
   }

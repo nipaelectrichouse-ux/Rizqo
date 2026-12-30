@@ -17,6 +17,17 @@ export default function WishlistPage() {
   const { status } = useAuthStore()
   const [items, setItems] = useState<ProductCardVM[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [tokenRate, setTokenRate] = useState(10)
+
+  // টোকেন-অনলি পণ্যের সঠিক টোকেন-দামের রেট (ক্যাশড এন্ডপয়েন্ট — প্রায় ফ্রি)
+  useEffect(() => {
+    apiFetch<{ growth?: { points?: { pointsPerTaka?: number } } }>('/api/growth', { timeoutMs: 8000 })
+      .then((g) => {
+        const r = Number(g.growth?.points?.pointsPerTaka)
+        if (Number.isFinite(r) && r >= 1) setTokenRate(r)
+      })
+      .catch(() => {})
+  }, [])
 
   const load = useCallback(async () => {
     try {
@@ -65,7 +76,7 @@ export default function WishlistPage() {
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
           {items.map((p) => (
-            <ProductCard key={p.id} p={p} />
+            <ProductCard key={p.id} p={p} tokenRate={tokenRate} />
           ))}
         </div>
       )}

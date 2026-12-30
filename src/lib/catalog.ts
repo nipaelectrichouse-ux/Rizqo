@@ -13,6 +13,8 @@
 import { prisma } from '@/lib/prisma'
 import { cacheLife, cacheTag } from 'next/cache'
 import type { Prisma } from '@/generated/prisma/client'
+import { activeDealMap, dealAppliesNow, type DealInfo } from './deals'
+import { dealUnitPrice } from './format'
 
 // ─── ভিউ-মডেল ────────────────────────────────────────────────────────────────
 
@@ -37,6 +39,10 @@ export interface ProductCardVM {
   stockUnlimited: boolean
   categoryName: string | null
   categorySlug: string | null
+  // টোকেন-অনলি কেনা — টাকা লুকিয়ে টোকেন দাম দেখায় (১ টাকা = growth রেট টোকেন)
+  tokenOnly: boolean
+  // চালু ফ্ল্যাশ ডিল (price আগেই ডিল-দামে সমন্বিত) — অফার/নোট/গিফট/কাউন্টডাউন দেখায়
+  deal: DealInfo | null
 }
 
 export interface ProductDetailVM extends ProductCardVM {
@@ -61,6 +67,7 @@ const PRODUCT_SELECT = {
   id: true, slug: true, title: true, titleBn: true, brand: true, soldCount: true,
   imagesJson: true, description: true, trustBadges: true,
   basePrice: true, retailPrice: true, currentPrice: true,
+  tokenOnly: true,
   stockMode: true, isActive: true, createdAt: true, updatedAt: true,
   categoryId: true,
   category: { select: { name: true, nameBn: true, slug: true, deliveryGroup: true } },
@@ -100,8 +107,9 @@ async function ratingMap(productIds: string[]): Promise<Map<string, { avg: numbe
   return map
 }
 
-export function toCardVM(p: ProductRow, rating?: { avg: number; count: number }): ProductCardVM {
-  const price = Number(p.currentPrice)
+export function toCardVM(p: ProductRow, rating?: { avg: number; count: number }, deal?: DealInfo | null): ProductCardVM {
+  const base = Number(p.currentPrice)
+  const price = deal ? dealUnitPrice(base, deal) : base
   const retail = Number(p.retailPrice)
   const save = Math.max(0, retail - price)
   const imgs = imagesOf(p)
@@ -129,12 +137,14 @@ export function toCardVM(p: ProductRow, rating?: { avg: number; count: number })
     stockUnlimited: p.stockMode === 'UNLIMITED',
     categoryName: p.category?.nameBn ?? p.category?.name ?? null,
     categorySlug: p.category?.slug ?? null,
+    tokenOnly: p.tokenOnly || (deal?.tokenOnly ?? false),
+    deal: deal ?? null,
   }
 }
 
-export function toDetailVM(p: ProductRow, rating?: { avg: number; count: number }, priceDrops = 0, lastPriceChange: ProductDetailVM['lastPriceChange'] = null): ProductDetailVM {
+export function toDetailVM(p: ProductRow, rating?: { avg: number; count: number }, priceDrops = 0, lastPriceChange: ProductDetailVM['lastPriceChange'] = null, deal?: DealInfo | null): ProductDetailVM {
   return {
-    ...toCardVM(p, rating),
+    ...toCardVM(p, rating, deal),
     description: p.description,
     trustBadges: Array.isArray(p.trustBadges) ? (p.trustBadges as string[]).map(String) : [],
     currentPrice: Number(p.currentPrice),
@@ -275,7 +285,7 @@ async function listProductsCached(
   // আগে ধাপে ধাপে ৪ RTT লাগত, এখন ২ — Vercel(US)→TiDB(SG) লেটেন্সিতে বড় লাভ)
   const facetWhere: Prisma.ProductWhereInput = { ...where }
   delete facetWhere.brand
-  const [ratings, brandRows, bounds] = await Promise.all([
+  const [ratings, brandRows, bounds, dealMap] = await Promise.all([
     ratingMap(rows.map((r) => r.id)),
     prisma.product.groupBy({
       by: ['brand'],
@@ -287,6 +297,7 @@ async function listProductsCached(
       _min: { currentPrice: true },
       _max: { currentPrice: true },
     }),
+    activeDealMap(),
   ])
   const brands = brandRows
     .filter((b) => b.brand)
@@ -310,7 +321,7 @@ async function listProductsCached(
   }
 
   return {
-    items: ordered.map((r) => toCardVM(r, ratings.get(r.id))),
+    items: ordered.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
     total,
     page,
     pageSize,
@@ -359,6 +370,7 @@ async function getProductBySlugCached(slug: string): Promise<ProductDetailVM | n
   })
   if (!p || !p.isActive) return null
   const rating = (await ratingMap([p.id])).get(p.id)
+  const dealMap = await activeDealMap()
 
   const hist = await prisma.priceHistory.findMany({
     where: { productId: p.id },
@@ -376,7 +388,7 @@ async function getProductBySlugCached(slug: string): Promise<ProductDetailVM | n
       }
     : null
 
-  return toDetailVM(p, rating, priceDrops, lastChange)
+  return toDetailVM(p, rating, priceDrops, lastChange, dealMap.get(p.id))
 }
 
 export async function relatedProducts(product: ProductCardVM, limit = 8): Promise<ProductCardVM[]> {
@@ -400,7 +412,8 @@ async function relatedProductsCached(productId: string, categorySlug: string | n
     take: limit,
   })
   const ratings = await ratingMap(rows.map((r) => r.id))
-  return rows.map((r) => toCardVM(r, ratings.get(r.id)))
+  const dealMap = await activeDealMap()
+  return rows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id)))
 }
 
 // ─── হোম-ডাটা ────────────────────────────────────────────────────────────────
@@ -410,6 +423,7 @@ export interface HomeData {
   offers: { id: string; title: string; titleBn: string | null; description: string | null; type: string; value: number | null; endsAt: string | null }[]
   categories: { id: string; name: string; slug: string; productCount: number }[]
   flashDeals: ProductCardVM[]
+  dealSections: FlashDealSection[] // অ্যাডমিন-নির্মিত চালু ডিল (হোমের ফ্ল্যাশ-সেকশনে আগে দেখায়)
   bestSellers: ProductCardVM[]
   newArrivals: ProductCardVM[]
   counts: { products: number; customers: number; orders: number }
@@ -421,10 +435,15 @@ export async function homeData(): Promise<HomeData> {
   return homeDataCached()
 }
 
-/** /flash-sale পেজের ডাটা — সবচেয়ে বেশি ছাড়ের পণ্য (৪৮টি) */
+/** /flash-sale পেজের ডাটা — অ্যাডমিন-নির্মিত চালু ডিল-সেকশন + ইমপ্লিসিট ছাড়-পণ্য (ফলব্যাক) */
+export interface FlashDealSection extends DealInfo {
+  products: ProductCardVM[]
+}
+
 export interface FlashSaleData {
   deals: ProductCardVM[]
   activeProducts: number
+  sections: FlashDealSection[] // অ্যাডমিন 'ফ্ল্যাশ ডিল' ট্যাবে তৈরি ক্যাম্পেইন (প্রায়োরিটি)
 }
 
 export async function flashSaleData(): Promise<FlashSaleData> {
@@ -437,7 +456,7 @@ async function flashSaleDataCached(): Promise<FlashSaleData> {
   cacheTag('home-data')
   cacheLife({ stale: 60, revalidate: 300, expire: 1800 })
 
-  const [rows, activeProducts] = await Promise.all([
+  const [rows, activeProducts, sections] = await Promise.all([
     prisma.product.findMany({
       where: { isActive: true, retailPrice: { gt: 0 } },
       select: PRODUCT_SELECT,
@@ -445,14 +464,55 @@ async function flashSaleDataCached(): Promise<FlashSaleData> {
       take: 180,
     }),
     prisma.product.count({ where: { isActive: true } }),
+    buildFlashSections(),
   ])
   const ratings = await ratingMap(rows.map((r) => r.id))
+  const dealMap = await activeDealMap()
   const deals = rows
-    .map((r) => toCardVM(r, ratings.get(r.id)))
+    .map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id)))
     .filter((c) => c.discountPct > 0)
     .sort((a, b) => b.discountPct - a.discountPct)
     .slice(0, 48)
-  return { deals, activeProducts }
+  return { deals, activeProducts, sections }
+}
+
+/** অ্যাডমিন-নির্মিত চালু ফ্ল্যাশ ডিল-সেকশন — প্রতিটাতে নিজের অফার/নোট/গিফট/কাউন্টডাউন */
+async function buildFlashSections(): Promise<FlashDealSection[]> {
+  const deals = await prisma.flashDeal.findMany({
+    where: { isActive: true },
+    include: { items: { select: { productId: true } } },
+    orderBy: { updatedAt: 'desc' },
+  })
+  const now = new Date()
+  const sections: FlashDealSection[] = []
+  for (const d of deals) {
+    if (!dealAppliesNow(d, now)) continue
+    const ids = d.items.map((i) => i.productId).slice(0, 48)
+    if (!ids.length) continue
+    const rows = await prisma.product.findMany({
+      where: { id: { in: ids }, isActive: true },
+      select: PRODUCT_SELECT,
+    })
+    // অ্যাডমিন নির্বাচনের ক্রম ধরে রাখি
+    rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+    const ratings = await ratingMap(rows.map((r) => r.id))
+    const info: DealInfo = {
+      id: d.id,
+      title: d.title,
+      subtitle: d.subtitle,
+      note: d.note,
+      gift: d.gift,
+      message: d.message,
+      discountType: d.discountType === 'FLAT' ? 'FLAT' : 'PERCENT',
+      discountValue: Number(d.discountValue),
+      freeDelivery: d.freeDelivery,
+      tokenOnly: d.tokenOnly,
+      startsAt: d.startsAt?.toISOString() ?? null,
+      endsAt: d.endsAt?.toISOString() ?? null,
+    }
+    sections.push({ ...info, products: rows.map((r) => toCardVM(r, ratings.get(r.id), info)) })
+  }
+  return sections.slice(0, 10)
 }
 
 async function homeDataCached(): Promise<HomeData> {
@@ -513,9 +573,10 @@ async function homeDataCached(): Promise<HomeData> {
     prisma.order.count({ where: { status: { notIn: ['CANCELLED'] } } }),
   ])
 
-  // ফ্ল্যাশ-ডিল — সবচেয়ে বেশি ছাড় (% হিসাব) প্রথমে
+  // ফ্ল্যাশ-ডিল — সবচেয়ে বেশি ছাড় (% হিসাব) প্রথমে — চালু ডিল-ম্যাপ সাথে আনি
+  const [dealMap, dealSections] = await Promise.all([activeDealMap(), buildFlashSections()])
   const flash = flashRows
-    .map((r) => toCardVM(r))
+    .map((r) => toCardVM(r, undefined, dealMap.get(r.id)))
     .filter((c) => c.discountPct > 0 || c.saveAmount > 0)
     .sort((a, b) => b.discountPct - a.discountPct)
     .slice(0, 12)
@@ -543,8 +604,9 @@ async function homeDataCached(): Promise<HomeData> {
       productCount: c._count.products,
     })),
     flashDeals: flash,
-    bestSellers: bestRows.map((r) => toCardVM(r, ratings.get(r.id))),
-    newArrivals: newRows.map((r) => toCardVM(r, ratings.get(r.id))),
+    dealSections,
+    bestSellers: bestRows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
+    newArrivals: newRows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
     counts: { products: productCount, customers: customerCount, orders: orderCount },
   }
 }

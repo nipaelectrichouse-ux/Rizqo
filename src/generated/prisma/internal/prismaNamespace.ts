@@ -433,7 +433,9 @@ export const ModelName = {
   Offer: 'Offer',
   Banner: 'Banner',
   Coupon: 'Coupon',
-  GrowthSetting: 'GrowthSetting'
+  GrowthSetting: 'GrowthSetting',
+  FlashDeal: 'FlashDeal',
+  FlashDealItem: 'FlashDealItem'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -449,7 +451,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "review" | "productQuestion" | "productAnswer" | "wishlistItem" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "pointTxn" | "offer" | "banner" | "coupon" | "growthSetting"
+    modelProps: "user" | "authIdentity" | "deviceSession" | "deviceToken" | "securityQuestion" | "zone" | "category" | "product" | "productVariant" | "priceHistory" | "review" | "productQuestion" | "productAnswer" | "wishlistItem" | "customerLocation" | "order" | "orderItem" | "orderTimeline" | "trackingLog" | "ledgerMovement" | "walletAccount" | "walletTxn" | "intentEvent" | "demandSignal" | "referral" | "auditLog" | "dueLedger" | "rateBookEntry" | "notification" | "notificationLog" | "priceWatch" | "savingsLog" | "pointTxn" | "offer" | "banner" | "coupon" | "growthSetting" | "flashDeal" | "flashDealItem"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2895,6 +2897,138 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    FlashDeal: {
+      payload: Prisma.$FlashDealPayload<ExtArgs>
+      fields: Prisma.FlashDealFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FlashDealFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FlashDealFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload>
+        }
+        findFirst: {
+          args: Prisma.FlashDealFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FlashDealFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload>
+        }
+        findMany: {
+          args: Prisma.FlashDealFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload>[]
+        }
+        create: {
+          args: Prisma.FlashDealCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload>
+        }
+        createMany: {
+          args: Prisma.FlashDealCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.FlashDealDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload>
+        }
+        update: {
+          args: Prisma.FlashDealUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload>
+        }
+        deleteMany: {
+          args: Prisma.FlashDealDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FlashDealUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.FlashDealUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealPayload>
+        }
+        aggregate: {
+          args: Prisma.FlashDealAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFlashDeal>
+        }
+        groupBy: {
+          args: Prisma.FlashDealGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FlashDealGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FlashDealCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FlashDealCountAggregateOutputType> | number
+        }
+      }
+    }
+    FlashDealItem: {
+      payload: Prisma.$FlashDealItemPayload<ExtArgs>
+      fields: Prisma.FlashDealItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FlashDealItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FlashDealItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload>
+        }
+        findFirst: {
+          args: Prisma.FlashDealItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FlashDealItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload>
+        }
+        findMany: {
+          args: Prisma.FlashDealItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload>[]
+        }
+        create: {
+          args: Prisma.FlashDealItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload>
+        }
+        createMany: {
+          args: Prisma.FlashDealItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.FlashDealItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload>
+        }
+        update: {
+          args: Prisma.FlashDealItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.FlashDealItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FlashDealItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.FlashDealItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlashDealItemPayload>
+        }
+        aggregate: {
+          args: Prisma.FlashDealItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFlashDealItem>
+        }
+        groupBy: {
+          args: Prisma.FlashDealItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FlashDealItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FlashDealItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FlashDealItemCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3078,6 +3212,7 @@ export const ProductScalarFieldEnum = {
   brand: 'brand',
   soldCount: 'soldCount',
   stockQty: 'stockQty',
+  tokenOnly: 'tokenOnly',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -3237,6 +3372,8 @@ export const OrderItemScalarFieldEnum = {
   savingsAmount: 'savingsAmount',
   returnedQty: 'returnedQty',
   rateBookSnapshotJson: 'rateBookSnapshotJson',
+  paidWithTokens: 'paidWithTokens',
+  tokensPaid: 'tokensPaid',
   createdAt: 'createdAt'
 } as const
 
@@ -3553,6 +3690,37 @@ export const GrowthSettingScalarFieldEnum = {
 } as const
 
 export type GrowthSettingScalarFieldEnum = (typeof GrowthSettingScalarFieldEnum)[keyof typeof GrowthSettingScalarFieldEnum]
+
+
+export const FlashDealScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  subtitle: 'subtitle',
+  note: 'note',
+  gift: 'gift',
+  message: 'message',
+  discountType: 'discountType',
+  discountValue: 'discountValue',
+  freeDelivery: 'freeDelivery',
+  tokenOnly: 'tokenOnly',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FlashDealScalarFieldEnum = (typeof FlashDealScalarFieldEnum)[keyof typeof FlashDealScalarFieldEnum]
+
+
+export const FlashDealItemScalarFieldEnum = {
+  id: 'id',
+  dealId: 'dealId',
+  productId: 'productId',
+  createdAt: 'createdAt'
+} as const
+
+export type FlashDealItemScalarFieldEnum = (typeof FlashDealItemScalarFieldEnum)[keyof typeof FlashDealItemScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -4008,6 +4176,28 @@ export const GrowthSettingOrderByRelevanceFieldEnum = {
 export type GrowthSettingOrderByRelevanceFieldEnum = (typeof GrowthSettingOrderByRelevanceFieldEnum)[keyof typeof GrowthSettingOrderByRelevanceFieldEnum]
 
 
+export const FlashDealOrderByRelevanceFieldEnum = {
+  id: 'id',
+  title: 'title',
+  subtitle: 'subtitle',
+  note: 'note',
+  gift: 'gift',
+  message: 'message',
+  discountType: 'discountType'
+} as const
+
+export type FlashDealOrderByRelevanceFieldEnum = (typeof FlashDealOrderByRelevanceFieldEnum)[keyof typeof FlashDealOrderByRelevanceFieldEnum]
+
+
+export const FlashDealItemOrderByRelevanceFieldEnum = {
+  id: 'id',
+  dealId: 'dealId',
+  productId: 'productId'
+} as const
+
+export type FlashDealItemOrderByRelevanceFieldEnum = (typeof FlashDealItemOrderByRelevanceFieldEnum)[keyof typeof FlashDealItemOrderByRelevanceFieldEnum]
+
+
 
 /**
  * Field references
@@ -4383,6 +4573,8 @@ export type GlobalOmitConfig = {
   banner?: Prisma.BannerOmit
   coupon?: Prisma.CouponOmit
   growthSetting?: Prisma.GrowthSettingOmit
+  flashDeal?: Prisma.FlashDealOmit
+  flashDealItem?: Prisma.FlashDealItemOmit
 }
 
 /* Types for Logging */

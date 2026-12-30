@@ -3,17 +3,20 @@
 /**
  * রিজকো — প্রোডাক্ট কার্ড (Daraz/Amazon-স্টাইল)
  * ছবি + ছাড় ব্যাজ + রেটিং স্টার + বিক্রি সংখ্যা + বাজার-দাম কাটা + কুইক-অ্যাড।
+ * টোকেন-অনলি পণ্য (p.tokenOnly) — টাকা লুকিয়ে টোকেন-দাম (১ টাকা = tokenRate টোকেন);
+ * tokenRate যে পেজ থেকে পাওয়া যায় (growth.points.pointsPerTaka) সেখান থেকে পাঠান —
+ * না পাঠালে ডিফল্ট ১০।
  */
 import Link from 'next/link'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { toast } from '@/components/shop/Toast'
 import { StarRating } from '@/components/shop/StarRating'
-import { taka, soldLabel, catColorOf } from '@/lib/format'
+import { taka, soldLabel, catColorOf, tokenAmt } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
 import type { ProductCardVM } from '@/lib/catalog'
 
-export function ProductCard({ p }: { p: ProductCardVM }) {
+export function ProductCard({ p, tokenRate = 10 }: { p: ProductCardVM; tokenRate?: number }) {
   const cart = useCartStore()
   const wish = useWishlistStore()
   const outOfStock = p.stockLeft === 0 && !p.stockUnlimited
@@ -31,6 +34,8 @@ export function ProductCard({ p }: { p: ProductCardVM }) {
         unitPrice: p.price,
         retailPrice: p.retailPrice,
         quantity: 1,
+        tokenOnly: p.tokenOnly,
+        dealFreeDelivery: p.deal?.freeDelivery ?? false,
       })
       void enqueueIntent('ADD_TO_CART', p.id)
       toast(`${p.title} কার্টে যোগ হয়েছে`)
@@ -66,7 +71,7 @@ export function ProductCard({ p }: { p: ProductCardVM }) {
             {p.categoryName && <span className="mt-1 px-3 text-center text-[11px] opacity-90">{p.categoryName}</span>}
           </div>
         )}
-        {p.discountPct > 0 && (
+        {p.discountPct > 0 && !p.tokenOnly && (
           <span className="absolute left-1.5 top-1.5 rounded-md bg-green-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
             -{p.discountPct.toLocaleString('bn-BD')}%
           </span>
@@ -89,9 +94,27 @@ export function ProductCard({ p }: { p: ProductCardVM }) {
       {/* তথ্য */}
       <div className="flex flex-1 flex-col p-2.5">
         <h3 className="line-clamp-2 min-h-[2.2rem] text-[13px] font-semibold leading-snug text-neutral-800">{p.title}</h3>
+        {/* ব্যাজ — টোকেন-অনলি: টোকেন-চিপ; টাকায়-ডিল: ছোট '⚡ ডিল' চিপ */}
+        {p.tokenOnly && (
+          <span className="mt-0.5 inline-block w-fit rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700 ring-1 ring-teal-200">
+            🎟 টোকেনে কেনা
+          </span>
+        )}
+        {p.deal && !p.tokenOnly && (
+          <span className="mt-0.5 inline-block w-fit rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200">
+            ⚡ ডিল
+          </span>
+        )}
         <div className="mt-1 flex items-baseline gap-1.5">
-          <span className="text-[15px] font-bold text-teal-700">{taka(p.price)}</span>
-          {p.saveAmount > 0 && <span className="text-xs text-neutral-400 line-through">{taka(p.retailPrice)}</span>}
+          {p.tokenOnly ? (
+            // টোকেন-অনলি — টাকা লুকায় (unitPrice টাকায়, রেট দিয়ে টোকেনে; সার্ভার অর্ডারে রূপান্তর করে)
+            <span className="text-[15px] font-bold text-teal-700">🎟 {tokenAmt(p.price * tokenRate)}</span>
+          ) : (
+            <>
+              <span className="text-[15px] font-bold text-teal-700">{taka(p.price)}</span>
+              {p.saveAmount > 0 && <span className="text-xs text-neutral-400 line-through">{taka(p.retailPrice)}</span>}
+            </>
+          )}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5">
           {p.reviewCount > 0 ? (
@@ -101,7 +124,7 @@ export function ProductCard({ p }: { p: ProductCardVM }) {
           )}
         </div>
         <div className="mt-0.5 flex items-center justify-between">
-          {p.saveAmount > 0 ? (
+          {!p.tokenOnly && p.saveAmount > 0 ? (
             <p className="text-[11px] font-semibold text-green-700">সাশ্রয় {taka(p.saveAmount)}</p>
           ) : <span />}
           {soldLabel(p.soldCount) && <span className="text-[10px] text-neutral-400">{soldLabel(p.soldCount)}</span>}

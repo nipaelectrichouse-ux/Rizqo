@@ -211,7 +211,7 @@ export default function RiderApp() {
 
       <div className="space-y-3">
         {/* ডেলিভারি হিস্ট্রি টগল */}
-        <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
           <p className="text-sm font-medium">
             ডেলিভারি হিস্ট্রি <span className="text-xs text-neutral-400">— সম্পন্ন {history.filter((h) => h.status === 'DELIVERED').length} · মোট আয়ের অর্ডার ভ্যালু {history.filter((h) => h.status === 'DELIVERED').reduce((s, h) => s + Number(h.total), 0).toLocaleString('bn-BD')} ৳</span>
           </p>
@@ -260,7 +260,7 @@ export default function RiderApp() {
               {o.status === 'PICKED_UP' && <button className={btn} disabled={busy} onClick={() => void transition(o.id, 'ON_THE_WAY')}>রওনা দিয়েছি</button>}
               {o.status === 'ON_THE_WAY' && (
                 otpFor === o.id ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <input className={`${input} w-28 tracking-widest`} placeholder="৬ ডিজিট OTP" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
                     <button className={btn} disabled={busy || otp.length !== 6} onClick={() => void transition(o.id, 'DELIVERED', otp)}>ডেলিভারি সম্পন্ন</button>
                     <button className={btn2} onClick={() => setOtpFor(null)}>বাতিল</button>

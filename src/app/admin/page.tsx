@@ -105,9 +105,9 @@ function ImageManager({ images, onChange }: { images: string[]; onChange: (imgs:
               aria-label="ফিচার্ড করুন">★</button>
           )}
           <div className="mt-0.5 flex items-center justify-center gap-0.5 pb-0.5">
-            <button onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="আগে সরান">◀</button>
-            <button onClick={() => remove(i)} className="px-1 text-[11px] text-red-500" aria-label="ছবি সরান">✕</button>
-            <button onClick={() => move(i, 1)} disabled={i === images.length - 1} className="px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="পরে সরান">▶</button>
+            <button onClick={() => move(i, -1)} disabled={i === 0} className="flex min-h-8 min-w-8 justify-center px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="আগে সরান">◀</button>
+            <button onClick={() => remove(i)} className="flex min-h-8 min-w-8 justify-center px-1 text-[11px] text-red-500" aria-label="ছবি সরান">✕</button>
+            <button onClick={() => move(i, 1)} disabled={i === images.length - 1} className="flex min-h-8 min-w-8 justify-center px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="পরে সরান">▶</button>
           </div>
         </div>
       ))}
@@ -150,6 +150,11 @@ interface AdminProduct {
   stockQty?: number // ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক
   imagesJson?: unknown
   category?: { name?: string }
+  // পূর্ণ-এডিট মোডাল + ডিল পিকার — GET /api/admin/products থেকে আসে
+  categoryId?: string
+  brand?: string | null
+  description?: string | null
+  tokenOnly?: boolean
   variants: { id: string; sku: string; unitName: string; price: string; stockQty: number }[]
 }
 
@@ -177,6 +182,15 @@ interface ZoneRow { id: string; name: string; district?: string | null; upazila?
 interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; pointsBalance?: number; createdAt: string; walletAccount?: { balance: string }; password?: string | null }
 interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
 interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
+/** ফ্ল্যাশ ডিল — /api/admin/deals (Decimal ঘরগুলো JSON-এ string হয়ে আসে — Number() করে দেখাতে হয়) */
+interface DealRow {
+  id: string; title: string; subtitle: string | null; note: string | null; gift: string | null; message: string | null
+  discountType: 'PERCENT' | 'FLAT'; discountValue: string | number
+  freeDelivery: boolean; tokenOnly: boolean
+  startsAt: string | null; endsAt: string | null; isActive: boolean
+  createdAt: string; updatedAt: string
+  items: { id: string; productId: string; product?: { id: string; title: string; currentPrice: string; retailPrice: string; imagesJson: unknown; isActive: boolean } | null }[]
+}
 interface ReportData {
   [key: string]: unknown
   ordersToday: number; orders7d: number; orders30d: number; revenue30d: string; customers: number; riders: number
@@ -193,6 +207,15 @@ const bnTime = (iso: unknown): string => {
   return Number.isNaN(t) ? '' : new Date(t).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
+/** imagesJson (JSON-string বা অ্যারে) থেকে প্রথম http-ছবি — ডিফেনসিভ পার্স (ডিল/পিকার থাম্বনেইল) */
+function firstImg(imagesJson: unknown): string {
+  try {
+    const arr = typeof imagesJson === 'string' ? (JSON.parse(imagesJson) as unknown) : imagesJson
+    if (Array.isArray(arr)) return arr.map(String).find((u) => /^https?:\/\//.test(u)) ?? ''
+  } catch { /* ভাঙা JSON — ফলব্যাক */ }
+  return ''
+}
+
 const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
 const btn2 = 'rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-100'
 const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
@@ -200,7 +223,7 @@ const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
 export default function AdminPanel() {
   const router = useRouter()
   const { status: authStatus, user, logout, init } = useAuthStore()
-  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
+  const [tab, setTab] = useState<'orders' | 'products' | 'deals' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
   const [products, setProducts] = useState<AdminProduct[]>([])
@@ -230,6 +253,16 @@ export default function AdminPanel() {
   // ইনলাইন উত্তর-ড্রাফ্ট (প্রশ্ন-প্রতি)
   const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({})
   const [showProdForm, setShowProdForm] = useState(false)
+  // প্রোডাক্ট পূর্ণ-এডিট মোডাল — দাম+ফ্লোর+সিলিং একসাথে এক PATCH-এ যায় (সার্ভার সামঞ্জস্য যাচাই করে)
+  const [editProd, setEditProd] = useState<AdminProduct | null>(null)
+  const [editProdForm, setEditProdForm] = useState({ title: '', brand: '', categoryId: '', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', tokenOnly: false })
+  // ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার
+  const [deals, setDeals] = useState<DealRow[]>([])
+  const [showDealForm, setShowDealForm] = useState(false)
+  const [editingDealId, setEditingDealId] = useState<string | null>(null)
+  const [dealSearch, setDealSearch] = useState('')
+  const [dealCat, setDealCat] = useState('')
+  const [dealForm, setDealForm] = useState({ title: '', subtitle: '', note: '', gift: '', message: '', discountType: 'PERCENT', discountValue: '', freeDelivery: false, tokenOnly: false, startsAt: '', endsAt: '', isActive: true, selectedIds: [] as string[] })
   const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
   const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', radiusKm: '5', lat: null as number | null, lng: null as number | null })
   // জোন ইনলাইন এডিট — নাম/চার্জ/মিনিমাম/ফ্রি-সীমা/ব্যাসার্ধ টেবিলেই বদলানো যায়
@@ -260,10 +293,11 @@ export default function AdminPanel() {
       // অর্ডার ডেল্টা — প্রথমবার ফুল, পরে শুধু বদলানো অর্ডার (রিয়েল-টাইম পোলিং সস্তা)
       const oq = new URLSearchParams({ take: '100' })
       if (ordersSince.current) oq.set('since', ordersSince.current)
-      const [o, r, p] = await Promise.all([
+      const [o, r, p, d] = await Promise.all([
         apiFetch<{ orders: AdminOrder[]; serverTime?: string }>('/api/admin/orders?' + oq.toString()),
         apiFetch<{ riders: { id: string; name: string; phone: string }[] }>('/api/admin/riders'),
         apiFetch<{ products: AdminProduct[] }>('/api/admin/products'),
+        apiFetch<{ deals: DealRow[] }>('/api/admin/deals'),
       ])
       if (o.serverTime) {
         // ৬ সেকেন্ড সেফটি-মার্জিন — Vercel(US) বনাম TiDB(SG) ঘড়া স্কিউ ঢেকে দিতে, নইলে বদল স্কিপ হয়
@@ -279,6 +313,7 @@ export default function AdminPanel() {
       })
       setRiders(r.riders)
       setProducts(p.products)
+      setDeals(d.deals ?? [])
       // চাহিদা কিউ — sync pull (স্টাফ স্কোপ)
       const pull = await apiFetch<{ tables?: Record<string, { rows?: Record<string, unknown>[] }> }>('/api/sync/pull', { method: 'POST', body: { tables: ['demand_signals'], limit: 100 } })
       setDemands(pull.tables?.demand_signals?.rows?.sort((a, b) => Number(b.score) - Number(a.score)).slice(0, 30) ?? [])
@@ -425,9 +460,119 @@ export default function AdminPanel() {
     try { const r = await apiFetch<{ banners: BannerRow[] }>('/api/admin/banners?includeInactive=1'); setBanners(r.banners ?? []) } catch { /* নগণ্য */ }
   }, [])
 
+  const loadDeals = useCallback(async () => {
+    try { const r = await apiFetch<{ deals: DealRow[] }>('/api/admin/deals'); setDeals(r.deals ?? []) } catch { /* নগণ্য */ }
+  }, [])
+
   const loadGrowth = useCallback(async () => {
     try { const r = await apiFetch<{ growth: GrowthConfig }>('/api/admin/growth'); setGrowth(r.growth) } catch { /* নগণ্য */ }
   }, [])
+
+  // ─── ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার হেল্পার ───
+  const resetDealForm = (): void => {
+    setEditingDealId(null)
+    setDealForm({ title: '', subtitle: '', note: '', gift: '', message: '', discountType: 'PERCENT', discountValue: '', freeDelivery: false, tokenOnly: false, startsAt: '', endsAt: '', isActive: true, selectedIds: [] })
+  }
+
+  /** ডিল পিকারের ফিল্টার্ড প্রোডাক্ট-লিস্ট — সার্চ (নাম/ব্র্যান্ড) + ক্যাটাগরি (ক্লায়েন্ট-সাইড) */
+  const dealPickerProducts = products.filter((p) => {
+    const q = dealSearch.trim().toLowerCase()
+    const okQ = !q || p.title.toLowerCase().includes(q) || (p.brand ?? '').toLowerCase().includes(q)
+    const okC = !dealCat || p.categoryId === dealCat
+    return okQ && okC
+  })
+
+  /** পিকারে পণ্য টগল — সর্বোচ্চ ১০০ (সার্ভার লিমিট) */
+  const toggleDealProduct = (id: string): void => {
+    const has = dealForm.selectedIds.includes(id)
+    if (!has && dealForm.selectedIds.length >= 100) {
+      window.alert('সর্বোচ্চ ১০০টি পণ্য নির্বাচন করা যায়')
+      return
+    }
+    setDealForm((f) => ({ ...f, selectedIds: has ? f.selectedIds.filter((x) => x !== id) : [...f.selectedIds, id] }))
+  }
+
+  const saveDeal = async (): Promise<void> => {
+    if (!dealForm.title.trim() || !(Number(dealForm.discountValue) > 0)) return
+    setBusy(true)
+    try {
+      const payload = {
+        title: dealForm.title.trim(),
+        ...(dealForm.subtitle ? { subtitle: dealForm.subtitle } : {}),
+        ...(dealForm.note ? { note: dealForm.note } : {}),
+        ...(dealForm.gift ? { gift: dealForm.gift } : {}),
+        ...(dealForm.message ? { message: dealForm.message } : {}),
+        discountType: dealForm.discountType,
+        discountValue: Number(dealForm.discountValue),
+        freeDelivery: dealForm.freeDelivery,
+        tokenOnly: dealForm.tokenOnly,
+        ...(dealForm.startsAt ? { startsAt: new Date(dealForm.startsAt).toISOString() } : {}),
+        ...(dealForm.endsAt ? { endsAt: new Date(dealForm.endsAt).toISOString() } : {}),
+        isActive: dealForm.isActive,
+        productIds: dealForm.selectedIds,
+      }
+      if (editingDealId) await apiFetch('/api/admin/deals', { method: 'PATCH', body: { id: editingDealId, ...payload } })
+      else await apiFetch('/api/admin/deals', { body: payload })
+      setMsg(editingDealId ? 'ডিল আপডেট হয়েছে ✔' : 'ফ্ল্যাশ ডিল তৈরি হয়েছে ✔ — ডিল-পেজে দেখা যাবে')
+      resetDealForm()
+      await loadDeals()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setBusy(false)
+    setTimeout(() => setMsg(null), 3000)
+  }
+
+  /** ডিল চালু/বন্ধ — PATCH {id, isActive} */
+  const toggleDeal = async (d: DealRow): Promise<void> => {
+    setBusy(true)
+    try {
+      await apiFetch('/api/admin/deals', { method: 'PATCH', body: { id: d.id, isActive: !d.isActive } })
+      setDeals((rows) => rows.map((x) => (x.id === d.id ? { ...x, isActive: !d.isActive } : x)))
+      setMsg(d.isActive ? 'ডিল বন্ধ হয়েছে' : 'ডিল চালু হয়েছে ✔')
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setBusy(false)
+    setTimeout(() => setMsg(null), 2500)
+  }
+
+  /** ডিল মুছুন — DELETE ?id= (আইটেম-সহ cascade) */
+  const deleteDeal = async (d: DealRow): Promise<void> => {
+    if (!window.confirm(`'${d.title}' ডিলটি মুছবেন? ডিল-পেজ থেকেও সরে যাবে।`)) return
+    setBusy(true)
+    try {
+      await apiFetch(`/api/admin/deals?id=${encodeURIComponent(d.id)}`, { method: 'DELETE' })
+      setMsg('ডিল মুছে ফেলা হয়েছে')
+      await loadDeals()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setBusy(false)
+    setTimeout(() => setMsg(null), 3000)
+  }
+
+  /** ডিল সম্পাদনা — ফর্মে লোড করে ফর্ম-কার্ডে স্ক্রল */
+  const editDeal = (d: DealRow): void => {
+    setEditingDealId(d.id)
+    setShowDealForm(true)
+    setDealForm({
+      title: d.title,
+      subtitle: d.subtitle ?? '',
+      note: d.note ?? '',
+      gift: d.gift ?? '',
+      message: d.message ?? '',
+      discountType: String(d.discountType ?? 'PERCENT'),
+      discountValue: String(Number(d.discountValue ?? 0)),
+      freeDelivery: !!d.freeDelivery,
+      tokenOnly: !!d.tokenOnly,
+      startsAt: d.startsAt ? toLocalInput(d.startsAt) : '',
+      endsAt: d.endsAt ? toLocalInput(d.endsAt) : '',
+      isActive: !!d.isActive,
+      selectedIds: (d.items ?? []).map((it) => it.productId).filter(Boolean),
+    })
+    setTimeout(() => document.getElementById('deal-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
 
   /** গ্রোথ কনফিগ সেভ — সাথে সাথে স্টোরফ্রন্টে বসে যায় (revalidateTag 'growth') */
   const saveGrowth = async (): Promise<void> => {
@@ -451,7 +596,7 @@ export default function AdminPanel() {
 
   const tabLoader: Partial<Record<typeof tab, () => void>> = {
     reports: loadReport, categories: loadCats, users: () => void loadUsers(userSearch, userRole),
-    zones: loadZones, coupons: loadCoupons, banners: loadBanners, growth: loadGrowth,
+    zones: loadZones, coupons: loadCoupons, banners: loadBanners, growth: loadGrowth, deals: loadDeals,
     reviews: () => { loadReviews(); loadQuestions() }, // রিভিউ + প্রশ্ন-উত্তর একসাথে
   }
 
@@ -539,6 +684,7 @@ export default function AdminPanel() {
     else if (t === 'users') void loadUsers(searchRoleRef.current.search, searchRoleRef.current.role)
     else if (t === 'categories') void loadCats()
     else if (t === 'products') void load() // প্রোডাক্ট ট্যাব লাইভ — এই লোডারেই প্রোডাক্ট আসে
+    else if (t === 'deals') void loadDeals() // ফ্ল্যাশ ডিল ট্যাব লাইভ
     else if (t === 'reviews') { loadReviews(); loadQuestions() } // রিভিউ+প্রশ্ন লাইভ
   }, 6000)
 
@@ -609,13 +755,84 @@ export default function AdminPanel() {
     }
   }
 
+  /** প্রোডাক্ট পূর্ণ-এডিট মোডাল খোলা — ফিল্ড প্রি-ফিল */
+  const openEditProd = (p: AdminProduct): void => {
+    setEditProd(p)
+    setEditProdForm({
+      title: p.title,
+      brand: p.brand ?? '',
+      categoryId: p.categoryId ?? '',
+      retailPrice: p.retailPrice != null ? String(p.retailPrice) : '',
+      currentPrice: String(p.currentPrice ?? ''),
+      floorPrice: p.floorPrice != null ? String(p.floorPrice) : '',
+      ceilingPrice: p.ceilingPrice != null ? String(p.ceilingPrice) : '',
+      description: p.description ?? '',
+      tokenOnly: !!p.tokenOnly,
+    })
+  }
+
+  /** প্রোডাক্ট সেভ — দাম+ফ্লোর+সিলিং একসাথে এক PATCH-এ (floor ≤ current ≤ ceiling সার্ভারে যাচাই হয়) */
+  const saveEditProd = async (): Promise<void> => {
+    if (!editProd) return
+    setBusy(true)
+    try {
+      await apiFetch('/api/admin/products/update', {
+        method: 'PATCH',
+        body: {
+          productId: editProd.id,
+          title: editProdForm.title,
+          brand: editProdForm.brand,
+          ...(editProdForm.categoryId ? { categoryId: editProdForm.categoryId } : {}),
+          ...(editProdForm.retailPrice ? { retailPrice: Number(editProdForm.retailPrice) } : {}),
+          currentPrice: Number(editProdForm.currentPrice),
+          floorPrice: editProdForm.floorPrice ? Number(editProdForm.floorPrice) : null,
+          ceilingPrice: editProdForm.ceilingPrice ? Number(editProdForm.ceilingPrice) : null,
+          description: editProdForm.description,
+          tokenOnly: editProdForm.tokenOnly,
+        },
+      })
+      setMsg('প্রোডাক্ট আপডেট হয়েছে')
+      setEditProd(null)
+      await load()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setBusy(false)
+    setTimeout(() => setMsg(null), 3000)
+  }
+
+  /** টোকেন-অনলি কুইক-টগল — টেবিল সারির 🎟 বাটন */
+  const toggleTokenOnly = async (p: AdminProduct): Promise<void> => {
+    try {
+      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: p.id, tokenOnly: !p.tokenOnly } })
+      setMsg(p.tokenOnly ? 'টোকেন-অনলি বন্ধ হয়েছে — এখন টাকার দাম দেখাবে' : 'টোকেন-অনলি চালু হয়েছে — এখন শুধু টোকেন দাম দেখাবে')
+      await load()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setTimeout(() => setMsg(null), 3000)
+  }
+
+  /** প্রোডাক্ট সফট-ডিলিট — rank≥60 (staff_sales-এ 403 আসবে — সার্ভার মেসেজই দেখাই) */
+  const deleteProduct = async (p: AdminProduct): Promise<void> => {
+    if (!window.confirm(`'${p.title}' মুছবেন? লিস্ট থেকে সরে যাবে।`)) return
+    try {
+      await apiFetch(`/api/admin/products?id=${encodeURIComponent(p.id)}`, { method: 'DELETE' })
+      setMsg('প্রোডাক্ট মুছে ফেলা হয়েছে')
+      await load()
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+    }
+    setTimeout(() => setMsg(null), 3000)
+  }
+
   if (authStatus === 'loading' || authStatus === 'guest') {
     return <main className="flex flex-1 items-center justify-center p-8"><p className="animate-pulse text-neutral-500">লোড হচ্ছে…</p></main>
   }
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-16">
-      <header className="mb-3 flex items-center justify-between">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-bold text-teal-700">রিজকো ERP</h1>
           <p className="text-xs text-neutral-500">{user?.name} · {roleBn(user?.role)}</p>
@@ -628,9 +845,9 @@ export default function AdminPanel() {
         </div>
       </header>
 
-      <nav className="mb-4 flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
-        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['growth', 'হরমোজি গ্রোথ'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['audit', 'অডিট']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
+      <nav className="mb-4 flex flex-nowrap gap-1 overflow-x-auto rounded-lg bg-neutral-100 p-1 md:flex-wrap">
+        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['deals', '⚡ ফ্ল্যাশ ডিল'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['growth', 'হরমোজি গ্রোথ'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['audit', 'অডিট']] as const).map(([k, l]) => (
+          <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
         ))}
       </nav>
 
@@ -707,7 +924,7 @@ export default function AdminPanel() {
           {showProdForm && (
             <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
               <p className="mb-2 text-sm font-semibold">নতুন প্রোডাক্ট + ভ্যারিয়েন্ট</p>
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
                 <input className={input} placeholder="প্রোডাক্টের নাম *" value={prodForm.title} onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })} />
                 <input className={input} placeholder="ব্র্যান্ড (যেমন BRB, Walton)" value={prodForm.brand} onChange={(e) => setProdForm({ ...prodForm, brand: e.target.value })} />
                 <select className={input} value={prodForm.categoryId} onChange={(e) => setProdForm({ ...prodForm, categoryId: e.target.value })}>
@@ -771,8 +988,8 @@ export default function AdminPanel() {
               <p className="mt-1.5 text-xs text-neutral-400">SKU ইউনিক হতে হবে। স্টক পরে ওয়্যারহাউজ পেজ থেকেও ঢোকানো যাবে।</p>
             </div>
           )}
-          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+          <table className="min-w-[720px] w-full text-sm">
             <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
               <tr><th className="p-3">প্রোডাক্ট</th><th className="p-3">বাজার</th><th className="p-3">আজকের দাম</th><th className="p-3">সীমা</th><th className="p-3">স্টক</th><th className="p-3"></th></tr>
             </thead>
@@ -799,13 +1016,23 @@ export default function AdminPanel() {
                         )}
                   </td>
                   <td className="p-3">
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        onClick={() => void toggleTokenOnly(p)}
+                        title="টোকেন-অনলি টগল"
+                        aria-label="টোকেন-অনলি টগল"
+                        className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${p.tokenOnly ? 'border-teal-600 bg-teal-600 text-white hover:bg-teal-700' : 'border-neutral-300 bg-white text-neutral-400 hover:bg-neutral-100'}`}
+                      >🎟</button>
                       <button className={btn2} onClick={() => setPriceEdit({ id: p.id, value: String(p.currentPrice) })}>দাম বদল</button>
                       <button className={btn2} onClick={() => void openHistory(p)}>ইতিহাস</button>
                       <button className={btn2} onClick={() => {
                         const imgs = Array.isArray(p.imagesJson) ? (p.imagesJson as unknown[]).map(String).filter((x) => /^https?:\/\//.test(x)) : []
                         setEditImg({ id: p.id, title: p.title, images: imgs })
                       }}>ছবি</button>
+                      <button className={btn2} onClick={() => openEditProd(p)}>✎ সম্পাদনা</button>
+                      {p.isActive && (
+                        <button className={`${btn2} text-red-600`} onClick={() => void deleteProduct(p)}>🗑 ডিলিট</button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -834,7 +1061,181 @@ export default function AdminPanel() {
               <p className="mt-1 text-xs text-neutral-500">যেকোনো ছবিতে ★ চাপলে সেটা ফিচার্ড/কভার হবে — স্টোরফ্রন্ট কার্ডে প্রথমেই দেখা যাবে।</p>
             </div>
           )}
+          {editProd && (
+            <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" onClick={() => setEditProd(null)}>
+              <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="font-bold">✎ প্রোডাক্ট সম্পাদনা — {editProd.title}</h2>
+                  <button onClick={() => setEditProd(null)} className="text-neutral-400">✕</button>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">প্রোডাক্টের নাম *<input className={`${input} mt-0.5 w-full`} value={editProdForm.title} onChange={(e) => setEditProdForm({ ...editProdForm, title: e.target.value })} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ব্র্যান্ড<input className={`${input} mt-0.5 w-full`} placeholder="যেমন BRB, Walton" value={editProdForm.brand} onChange={(e) => setEditProdForm({ ...editProdForm, brand: e.target.value })} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ক্যাটাগরি
+                    <select className={`${input} mt-0.5 w-full`} value={editProdForm.categoryId} onChange={(e) => setEditProdForm({ ...editProdForm, categoryId: e.target.value })}>
+                      <option value="">— নির্বাচন —</option>
+                      {cats.filter((c) => c.isActive).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="text-xs font-semibold text-neutral-600">বাজার দাম (রিটেইল)<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.retailPrice} onChange={(e) => setEditProdForm({ ...editProdForm, retailPrice: e.target.value })} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">আজকের দাম *<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.currentPrice} onChange={(e) => setEditProdForm({ ...editProdForm, currentPrice: e.target.value })} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ফ্লোর (সর্বনিম্ন)<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.floorPrice} onChange={(e) => setEditProdForm({ ...editProdForm, floorPrice: e.target.value })} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">সিলিং (সর্বোচ্চ)<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.ceilingPrice} onChange={(e) => setEditProdForm({ ...editProdForm, ceilingPrice: e.target.value })} /></label>
+                  <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">বর্ণনা<textarea className={`${input} mt-0.5 w-full`} rows={3} value={editProdForm.description} onChange={(e) => setEditProdForm({ ...editProdForm, description: e.target.value })} /></label>
+                </div>
+                <label className="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 text-xs text-neutral-700">
+                  <input type="checkbox" checked={editProdForm.tokenOnly} onChange={(e) => setEditProdForm((f) => ({ ...f, tokenOnly: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-amber-600" />
+                  <span><b>🎟 টোকেন-অনলি কেনা</b> — টাকা লুকিয়ে টোকেন দাম দেখাবে (১ টাকা = N টোকেন)</span>
+                </label>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button className={btn} disabled={busy || !editProdForm.title || !editProdForm.currentPrice} onClick={() => void saveEditProd()}>সেভ করুন</button>
+                  <button className={btn2} onClick={() => setEditProd(null)}>বাতিল</button>
+                </div>
+                <p className="mt-2 text-[11px] text-neutral-400">দাম+ফ্লোর+সিলিং একসাথে সেভ হয় — floor ≤ আজকের দাম ≤ ceiling সার্ভারে যাচাই হয়। দাম কমলে ওয়াচকারীরা পুশ পাবেন।</p>
+              </div>
+            </div>
+          )}
           <p className="border-t border-neutral-100 p-3 text-xs text-neutral-400">দাম কমালে &quot;দাম কমলে জানান&quot; ওয়াচকারীরা স্বয়ংক্রিয় পুশ পাবেন। floor/ceiling সীমা সম্মানিত হয়।</p>
+          </div>
+        </div>
+      )}
+
+      {/* ⚡ ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার (নতুন ডিল তৈরি/সম্পাদনা + পণ্য-পিকার + চালু লিস্ট) */}
+      {tab === 'deals' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-neutral-500">ফ্ল্যাশ ডিল ক্যাম্পেইন — নির্বাচিত পণ্যে ছাড়/ফ্রি-ডেলিভারি/টোকেন-অনলি অফার; ডিল-পেজে দেখা যাবে।</p>
+            <button className={btn} onClick={() => { if (!showDealForm) resetDealForm(); setShowDealForm(!showDealForm) }}>{showDealForm ? 'ফর্ম বন্ধ' : '+ নতুন ডিল'}</button>
+          </div>
+
+          {showDealForm && (
+            <div id="deal-form-card" className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+              <p className="mb-2 text-sm font-semibold">{editingDealId ? '✎ ডিল সম্পাদনা' : 'নতুন ডিল তৈরি'}</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">ডিলের নাম *<input className={`${input} mt-0.5 w-full`} placeholder="যেমন: ঈদ ফ্ল্যাশ ডিল" value={dealForm.title} onChange={(e) => setDealForm({ ...dealForm, title: e.target.value })} /></label>
+                <label className="text-xs font-semibold text-neutral-600">সাবটাইটেল<input className={`${input} mt-0.5 w-full`} placeholder="ছোট লাইন" value={dealForm.subtitle} onChange={(e) => setDealForm({ ...dealForm, subtitle: e.target.value })} /></label>
+                <label className="text-xs font-semibold text-neutral-600">কাস্টম নোট — ডিল-পেজে দেখাবে<input className={`${input} mt-0.5 w-full`} value={dealForm.note} onChange={(e) => setDealForm({ ...dealForm, note: e.target.value })} /></label>
+                <label className="text-xs font-semibold text-neutral-600">গিফট — যেমন &lsquo;সাথে ফ্রি ব্রেসলেট&rsquo;<input className={`${input} mt-0.5 w-full`} value={dealForm.gift} onChange={(e) => setDealForm({ ...dealForm, gift: e.target.value })} /></label>
+                <label className="text-xs font-semibold text-neutral-600">মার্কেটিং মেসেজ<input className={`${input} mt-0.5 w-full`} value={dealForm.message} onChange={(e) => setDealForm({ ...dealForm, message: e.target.value })} /></label>
+                <label className="text-xs font-semibold text-neutral-600">ছাড়ের ধরন
+                  <select className={`${input} mt-0.5 w-full`} value={dealForm.discountType} onChange={(e) => setDealForm({ ...dealForm, discountType: e.target.value })}>
+                    <option value="PERCENT">শতকরা ছাড় (%)</option>
+                    <option value="FLAT">ফ্ল্যাট ছাড় (৳ কমবে)</option>
+                  </select>
+                </label>
+                <label className="text-xs font-semibold text-neutral-600">ছাড়ের মান *<input className={`${input} mt-0.5 w-full`} inputMode="decimal" placeholder={dealForm.discountType === 'PERCENT' ? 'শতকরা ছাড় (%)' : 'ফ্ল্যাট ছাড় (৳ কমবে)'} value={dealForm.discountValue} onChange={(e) => setDealForm({ ...dealForm, discountValue: e.target.value })} /></label>
+                <label className="text-xs font-semibold text-neutral-600">শুরু (ঐচ্ছিক)<input type="datetime-local" className={`${input} mt-0.5 w-full`} value={dealForm.startsAt} onChange={(e) => setDealForm({ ...dealForm, startsAt: e.target.value })} /></label>
+                <label className="text-xs font-semibold text-neutral-600">শেষ (ঐচ্ছিক)<input type="datetime-local" className={`${input} mt-0.5 w-full`} value={dealForm.endsAt} onChange={(e) => setDealForm({ ...dealForm, endsAt: e.target.value })} /></label>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-neutral-700">
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={dealForm.freeDelivery} onChange={(e) => setDealForm((f) => ({ ...f, freeDelivery: e.target.checked }))} className="h-4 w-4 accent-teal-600" /> 🚚 ফ্রি ডেলিভারি (ডিলের পণ্যে)</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={dealForm.tokenOnly} onChange={(e) => setDealForm((f) => ({ ...f, tokenOnly: e.target.checked }))} className="h-4 w-4 accent-amber-600" /> 🎟 টোকেনে কেনা যাবে শুধু (টাকা লুকাবে)</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={dealForm.isActive} onChange={(e) => setDealForm((f) => ({ ...f, isActive: e.target.checked }))} className="h-4 w-4 accent-green-600" /> সাথে সাথে চালু</label>
+              </div>
+
+              {/* পণ্য নির্বাচন — সার্চ + ক্যাটাগরি + চেকবক্স লিস্ট */}
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/50 p-2.5">
+                <p className="mb-2 text-xs font-bold text-amber-800">🛒 পণ্য নির্বাচন — কোন কোন পণ্যে এই ডিল চলবে (সর্বোচ্চ ১০০)</p>
+                <div className="flex flex-wrap gap-2">
+                  <input className={`${input} min-w-0 flex-1`} placeholder="পণ্যের নাম/ব্র্যান্ড সার্চ" value={dealSearch} onChange={(e) => setDealSearch(e.target.value)} />
+                  <select className={input} value={dealCat} onChange={(e) => setDealCat(e.target.value)}>
+                    <option value="">সব ক্যাটাগরি</option>
+                    {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div className="mt-2 max-h-72 divide-y divide-neutral-100 overflow-y-auto rounded-xl border border-neutral-200 bg-white">
+                  {dealPickerProducts.map((p) => {
+                    const img = firstImg(p.imagesJson)
+                    return (
+                      <label key={p.id} className="flex cursor-pointer items-center gap-2 p-2 hover:bg-neutral-50">
+                        <input type="checkbox" checked={dealForm.selectedIds.includes(p.id)} onChange={() => toggleDealProduct(p.id)} className="h-4 w-4 shrink-0 accent-teal-600" />
+                        {img ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={img} alt={p.title} className="h-10 w-10 shrink-0 rounded object-cover" />
+                        ) : (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-neutral-100 text-sm font-bold text-neutral-400">{(p.title || '?').slice(0, 1)}</span>
+                        )}
+                        <span className="min-w-0 flex-1 truncate text-sm">{p.title}</span>
+                        {p.tokenOnly && <span className="rounded bg-amber-100 px-1 py-0.5 text-[10px] font-bold text-amber-700">🎟</span>}
+                        <span className="shrink-0 text-xs font-bold text-teal-700">{taka(p.currentPrice)}</span>
+                      </label>
+                    )
+                  })}
+                  {dealPickerProducts.length === 0 && <p className="p-4 text-center text-xs text-neutral-400">কোনো পণ্য পাওয়া যায়নি</p>}
+                </div>
+                {dealForm.selectedIds.length > 0 && (
+                  <div className="mt-2">
+                    <p className="text-xs font-bold text-teal-700">নির্বাচিত: {bnNum(dealForm.selectedIds.length)}</p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {dealForm.selectedIds.map((id) => {
+                        const p = products.find((x) => x.id === id)
+                        return (
+                          <span key={id} className="flex items-center gap-1 rounded-full bg-teal-100 px-2 py-0.5 text-xs text-teal-800">
+                            {p?.title?.slice(0, 24) ?? id.slice(0, 10)}
+                            <button onClick={() => toggleDealProduct(id)} className="text-teal-600 hover:text-teal-900" aria-label="নির্বাচন সরান">✕</button>
+                          </span>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                className={`${btn} mt-3`}
+                disabled={busy || !dealForm.title.trim() || !(Number(dealForm.discountValue) > 0) || dealForm.selectedIds.length === 0}
+                onClick={() => void saveDeal()}
+              >{editingDealId ? 'ডিল আপডেট করুন' : 'ডিল তৈরি করুন'}</button>
+              {dealForm.selectedIds.length === 0 && <p className="mt-1 text-xs text-neutral-400">কমপক্ষে ১টি পণ্য নির্বাচন করুন।</p>}
+            </div>
+          )}
+
+          {/* চালু ডিল লিস্ট */}
+          <div className="space-y-3">
+            <p className="text-sm font-semibold">চালু ডিল লিস্ট <span className="text-xs font-normal text-neutral-400">({bnNum(deals.length)})</span></p>
+            {deals.map((d) => (
+              <article key={d.id} className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold">
+                      ⚡ {d.title}
+                      <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${d.isActive ? 'bg-green-100 text-green-700' : 'bg-neutral-100 text-neutral-500'}`}>{d.isActive ? 'চালু' : 'বন্ধ'}</span>
+                    </p>
+                    {d.subtitle && <p className="mt-0.5 text-xs text-neutral-500">{d.subtitle}</p>}
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="rounded bg-red-100 px-1.5 py-0.5 font-bold text-red-600">{d.discountType === 'PERCENT' ? `-${Number(d.discountValue)}%` : `-৳${Number(d.discountValue)}`}</span>
+                      {d.freeDelivery && <span className="rounded bg-teal-50 px-1.5 py-0.5 text-teal-700">🚚 ফ্রি ডেলিভারি</span>}
+                      {d.tokenOnly && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">🎟 টোকেন-অনলি</span>}
+                      <span className="text-neutral-600">পণ্য: {bnNum(d.items?.length ?? 0)}ট</span>
+                      {d.endsAt && <span className="text-neutral-400">শেষ: {bnTime(d.endsAt)}</span>}
+                    </div>
+                    {(d.note || d.gift || d.message) && (
+                      <p className="mt-0.5 text-xs text-neutral-400">{[d.gift ? `🎁 ${d.gift}` : '', d.note ?? '', d.message ?? ''].filter(Boolean).join(' · ')}</p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button className={btn} disabled={busy} onClick={() => void toggleDeal(d)}>{d.isActive ? 'বন্ধ' : 'চালু'}</button>
+                    <button className={btn2} onClick={() => editDeal(d)}>✎ সম্পাদনা</button>
+                    <button className={`${btn2} text-red-600`} onClick={() => void deleteDeal(d)}>🗑 মুছুন</button>
+                  </div>
+                </div>
+                {(d.items ?? []).length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(d.items ?? []).slice(0, 6).map((it) => {
+                      const img = firstImg(it.product?.imagesJson)
+                      return img ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={it.id} src={img} alt={it.product?.title ?? ''} className="h-10 w-10 rounded object-cover" />
+                      ) : (
+                        <span key={it.id} className="flex h-10 w-10 items-center justify-center rounded bg-neutral-100 text-xs text-neutral-400">📦</span>
+                      )
+                    })}
+                    {(d.items?.length ?? 0) > 6 && <span className="flex h-10 items-center text-xs text-neutral-400">+{bnNum((d.items?.length ?? 0) - 6)}</span>}
+                  </div>
+                )}
+              </article>
+            ))}
+            {deals.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কোনো ডিল নেই — উপরের &lsquo;+ নতুন ডিল&rsquo; থেকে তৈরি করুন</p>}
           </div>
         </div>
       )}
@@ -969,8 +1370,8 @@ export default function AdminPanel() {
       {tab === 'audit' && (
         <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
           <p className="border-b border-neutral-100 p-3 text-sm font-semibold">অডিট লগ (append-only — কে কী করেছে, কবে)</p>
-          <div className="max-h-[65vh] overflow-y-auto">
-            <table className="w-full text-sm">
+          <div className="max-h-[65vh] overflow-auto">
+            <table className="min-w-[480px] w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
                 <tr><th className="p-3">সময়</th><th className="p-3">কে</th><th className="p-3">কাজ</th><th className="p-3">টার্গেট</th></tr>
               </thead>
@@ -1054,7 +1455,7 @@ export default function AdminPanel() {
         <div className="space-y-3">
           <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
             <p className="mb-2 text-sm font-semibold">নতুন ক্যাটাগরি</p>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
               <input className={input} placeholder="নাম * (যেমন ইলেকট্রিক্যাল)" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} />
               <input className={input} placeholder="slug (খালি = অটো)" value={catForm.slug} onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })} />
               <select className={input} value={catForm.deliveryGroup} onChange={(e) => setCatForm({ ...catForm, deliveryGroup: e.target.value })}>
@@ -1071,8 +1472,8 @@ export default function AdminPanel() {
               setBusy(false); setTimeout(() => setMsg(null), 3000)
             }}>তৈরি করুন</button>
           </div>
-          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <table className="min-w-[480px] w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ক্যাটাগরি</th><th className="p-3">গ্রুপ</th><th className="p-3">প্রোডাক্ট</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
               <tbody>
                 {cats.map((c) => (
@@ -1103,7 +1504,7 @@ export default function AdminPanel() {
               </button>
               {showNewUser && (
                 <div className="mt-2 space-y-2">
-                  <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-5">
                     <input className={input} placeholder="নাম *" value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} />
                     <input className={input} placeholder="ফোন * (01712345678)" inputMode="numeric" value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} />
                     <input className={input} placeholder="পাসওয়ার্ড * (≥ ৮ অক্ষর)" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
@@ -1137,7 +1538,7 @@ export default function AdminPanel() {
             <label className="flex items-center gap-1 text-xs text-neutral-500"><input type="checkbox" onChange={(e) => { const url = e.target.checked ? '?includeBlocked=1&take=100' : '?take=100'; apiFetch<{ users: UserRow[] }>('/api/admin/users' + url).then((r) => setUsers(r.users ?? [])).catch(() => {}) }} /> ব্লকড-ও দেখাও</label>
           </div>
           <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-            <table className="w-full text-sm">
+            <table className="min-w-[760px] w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">টোকেন</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
               <tbody>
                 {users.map((u) => (
@@ -1200,7 +1601,7 @@ export default function AdminPanel() {
                         <div className="flex gap-1">
                           <input className={`${input} w-20 text-xs`} placeholder="± টোকেন" value={pointsEdit.value} onChange={(e) => setPointsEdit({ id: u.id, value: e.target.value.replace(/[^\d-]/g, '') })} />
                           <button className={btn} onClick={async () => {
-                            try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'adjustPoints', points: Number(pointsEdit.value), note: 'অ্যাডমিন সমন্বয়' } }); setMsg('টোকেন সমন্বয় হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+                            try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'adjustPoints', points: Number(pointsEdit.value), note: 'অ্যাডমিন সমন্বয়', idemKey: Math.random().toString(36).slice(2) + Date.now().toString(36) } }); setMsg('টোকেন সমন্বয় হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
                             setPointsEdit(null); setTimeout(() => setMsg(null), 2500)
                           }}>সেভ</button>
                           <button className={btn2} onClick={() => setPointsEdit(null)}>×</button>
@@ -1263,7 +1664,7 @@ export default function AdminPanel() {
           <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
             <p className="mb-1 text-sm font-semibold">নতুন ডেলিভারি জোন</p>
             <p className="mb-2 text-[11px] text-neutral-500">কাস্টমারের ঠিকানা-পিন জোনের কেন্দ্র থেকে <b>ব্যাসার্ধ (কিমি)</b> এর ভেতরে পড়লেই এই জোনের চার্জ <b>অটো</b> লাগবে। সব জোনের বাইরের এলাকার চার্জ হরমোজি-ট্যাবের &lsquo;জোনের বাইরে&rsquo; সেটিং থেকে।</p>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-6">
               <input className={input} placeholder="জোনের নাম * (যেমন উত্তরা)" value={zoneForm.name} onChange={(e) => setZoneForm({ ...zoneForm, name: e.target.value })} />
               <input className={input} placeholder="জেলা (ম্যাপে পিন বসালে অটো)" value={zoneForm.district} onChange={(e) => setZoneForm({ ...zoneForm, district: e.target.value })} />
               <input className={input} placeholder="উপজেলা/থানা (অটো)" value={zoneForm.upazila} onChange={(e) => setZoneForm({ ...zoneForm, upazila: e.target.value })} />
@@ -1301,7 +1702,7 @@ export default function AdminPanel() {
               />
             </div>
             <div className="mt-2 flex items-center gap-2">
-              <input className={`${input} w-48`} placeholder="ফ্রি ডেলিভারি সীমা ৳" inputMode="numeric" value={zoneForm.freeDeliveryThreshold} onChange={(e) => setZoneForm({ ...zoneForm, freeDeliveryThreshold: e.target.value })} />
+              <input className={`${input} w-full max-w-48`} placeholder="ফ্রি ডেলিভারি সীমা ৳" inputMode="numeric" value={zoneForm.freeDeliveryThreshold} onChange={(e) => setZoneForm({ ...zoneForm, freeDeliveryThreshold: e.target.value })} />
               <button className={btn} disabled={busy || !zoneForm.name} onClick={async () => {
                 setBusy(true)
                 try {
@@ -1312,8 +1713,8 @@ export default function AdminPanel() {
               }}>তৈরি করুন</button>
             </div>
           </div>
-          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <table className="min-w-[720px] w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">জোন</th><th className="p-3">চার্জ</th><th className="p-3">মিনিমাম</th><th className="p-3">ফ্রি ডেলিভারি</th><th className="p-3">ব্যাসার্ধ</th><th className="p-3">কাস্টমার</th><th className="p-3"></th></tr></thead>
               <tbody>
                 {zones.map((z) => (
@@ -1368,7 +1769,7 @@ export default function AdminPanel() {
         <div className="space-y-3">
           <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
             <p className="mb-2 text-sm font-semibold">নতুন কুপন/প্রোমো</p>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
               <input className={input} placeholder="কোড * (যেমন EID50)" value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })} />
               <select className={input} value={couponForm.type} onChange={(e) => setCouponForm({ ...couponForm, type: e.target.value })}>
                 <option value="PERCENT">PERCENT (% ছাড়)</option><option value="FLAT">FLAT (৳ ছাড়)</option><option value="FREE_DELIVERY">FREE_DELIVERY (ডেলিভারি ফ্রি)</option>
@@ -1401,8 +1802,8 @@ export default function AdminPanel() {
               setBusy(false); setTimeout(() => setMsg(null), 3000)
             }}>কুপন তৈরি করুন</button>
           </div>
-          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <table className="min-w-[560px] w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">কোড</th><th className="p-3">ছাড়</th><th className="p-3">শর্ত</th><th className="p-3">ব্যবহার</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
               <tbody>
                 {coupons.map((c) => (
@@ -1428,7 +1829,7 @@ export default function AdminPanel() {
         <div className="space-y-3">
           <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
             <p className="mb-2 text-sm font-semibold">নতুন ব্যানার (হোম স্ক্রিনে দেখাবে)</p>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
               <input className={input} placeholder="টাইটেল *" value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} />
               <input className={input} placeholder="ইমেজ URL * (imgbb আপলোড করে নিন)" value={bannerForm.image} onChange={(e) => setBannerForm({ ...bannerForm, image: e.target.value })} />
               <input className={input} placeholder="ডিপ-লিংক (ঐচ্ছিক)" value={bannerForm.deepLink} onChange={(e) => setBannerForm({ ...bannerForm, deepLink: e.target.value })} />
@@ -1579,7 +1980,7 @@ export default function AdminPanel() {
                 </label>
                 <div className="grid gap-2 md:grid-cols-2">
                   {growth.trustBadges.items.map((it, i) => (
-                    <div key={i} className="flex gap-1.5 rounded-lg border border-neutral-100 bg-neutral-50 p-2">
+                    <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-neutral-100 bg-neutral-50 p-2 sm:grid-cols-[auto_1fr_1fr] sm:items-center">
                       <input className={`${input} w-12 text-center`} value={it.icon} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], icon: e.target.value.slice(0, 8) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="আইকন" />
                       <input className={`${input} flex-1`} value={it.title} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], title: e.target.value.slice(0, 60) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="টাইটেল" />
                       <input className={`${input} flex-1`} value={it.desc} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], desc: e.target.value.slice(0, 80) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="বর্ণনা" />

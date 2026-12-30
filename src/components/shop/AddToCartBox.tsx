@@ -4,6 +4,11 @@
  * রিজকো — প্রোডাক্ট বিস্তারিতের বাই-বক্স (ক্লায়েন্ট)
  * ভ্যারিয়েন্ট বাছাই + পরিমাণ + কার্টে যোগ + এখনই কিনুন + উইশলিস্ট + প্রাইস-ওয়াচ।
  * দাম সার্ভার-ট্রাস্টেড — এখানে প্রিভিউ, চূড়ান্ত হিসাব অর্ডার হুকে।
+ *
+ * টোকেন-অনলি পণ্য (p.tokenOnly) — টাকা লুকিয়ে টোকেন-দাম: ১ টাকা = tokenRate টোকেন।
+ * রেট পেজ-আরএসসি পাঠায় না (product/[slug] সম্পাদনাযোগ্য নয়), তাই পাবলিক /api/growth
+ * একবার ফেচ করে — লোড না হওয়া পর্যন্ত ডিফল্ট ১০। ভ্যারিয়েন্ট/কারেন্ট-প্রাইস র-বেস
+ * (ডিল-ছাড় যোগ নেই), তাই p.deal থাকলে dealUnitPrice দিয়ে ডিল-দামে সমন্বিত করে।
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -11,7 +16,7 @@ import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/components/shop/Toast'
-import { taka } from '@/lib/format'
+import { taka, tokenAmt, dealUnitPrice } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
 import { insertRemote } from '@/lib/sync/outbox'
 import { getDb, type SyncRow } from '@/lib/db'
@@ -21,12 +26,14 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
   const router = useRouter()
   const cart = useCartStore()
   const wish = useWishlistStore()
-  const { status } = useAuthStore()
+  const { status, user } = useAuthStore()
 
   const [variantId, setVariantId] = useState<string>(p.variants[0]?.id ?? '')
   const [qty, setQty] = useState(1)
   const [watching, setWatching] = useState(false)
   const [adding, setAdding] = useState(false)
+  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন (পাবলিক /api/growth); ডিফল্ট ১০
+  const [tokenRate, setTokenRate] = useState(10)
 
   // প্রাইস-ওয়াচ স্টেট — Dexie (অফলাইন-ফার্স্ট, সিঙ্কে সার্ভারে যায়)
   useEffect(() => {
@@ -35,8 +42,23 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
     }).catch(() => undefined)
   }, [p.id])
 
+  // টোকেন-অনলি পণ্যে রেট ফেচ — পাবলিক /api/growth (ক্যাশড); ব্যর্থ হলে ডিফল্ট ১০-ই থাকে
+  useEffect(() => {
+    if (!p.tokenOnly) return
+    let alive = true
+    fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { points?: { pointsPerTaka?: number } } }) => {
+      const rate = Number(j?.growth?.points?.pointsPerTaka)
+      if (alive && Number.isFinite(rate) && rate >= 1) setTokenRate(Math.trunc(rate))
+    }).catch(() => undefined)
+    return () => { alive = false }
+  }, [p.tokenOnly])
+
   const variant = useMemo(() => p.variants.find((v) => v.id === variantId) ?? null, [p.variants, variantId])
-  const unitPrice = variant ? variant.price : p.currentPrice
+  // র-বেস — ভ্যারিয়েন্ট দাম বা কারেন্ট-প্রাইস (কোনোটাই ডিল-ছাড়িত নয়)
+  const basePrice = variant ? variant.price : p.currentPrice
+  // টোকেন-অনলি হলে 'যা দিতে হবে' ডিল-দামে সমন্বিত (সার্ভারের p.price যেভাবে বানায়);
+  // টাকায়-পণ্যে আগের আচরণ অপরিবর্তিত
+  const unitPrice = p.tokenOnly && p.deal ? dealUnitPrice(basePrice, p.deal) : basePrice
   const retail = p.retailPrice > 0 ? p.retailPrice : unitPrice
   const save = Math.max(0, retail - unitPrice) * qty
   const stockLeft = variant ? variant.stockQty : (p.stockLeft ?? null)
@@ -54,6 +76,8 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
         unitPrice,
         retailPrice: p.retailPrice,
         quantity: qty,
+        tokenOnly: p.tokenOnly,
+        dealFreeDelivery: p.deal?.freeDelivery ?? false,
       })
       void enqueueIntent('ADD_TO_CART', p.id)
       toast(`${p.title} কার্টে যোগ হয়েছে`)
@@ -106,6 +130,39 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
 
   return (
     <div className="space-y-3">
+      {/* চালু ডিল — অ্যাডমিন ক্যাম্পেইনের অফার/নোট/গিফট/মেসেজ */}
+      {p.deal && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="text-xs font-extrabold text-amber-800">⚡ {p.deal.title}</p>
+            {p.deal.freeDelivery && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">🚚 ফ্রি ডেলিভারি</span>
+            )}
+          </div>
+          {p.deal.note && <p className="mt-0.5 text-[11px] text-neutral-600">📝 {p.deal.note}</p>}
+          {p.deal.gift && <p className="mt-0.5 text-[11px] font-semibold text-orange-600">🎁 {p.deal.gift}</p>}
+          {p.deal.message && <p className="mt-0.5 text-[11px] text-neutral-700">📣 {p.deal.message}</p>}
+        </div>
+      )}
+
+      {/* টোকেন-দাম — টোকেন-অনলি পণ্যে টাকা নেই, শুধু টোকেন */}
+      {p.tokenOnly && (
+        <div className="rounded-xl bg-teal-50/70 p-3 ring-1 ring-teal-100">
+          <p className="text-2xl font-extrabold text-teal-700">🎟 {tokenAmt(unitPrice * tokenRate)}</p>
+          <p className="mt-0.5 text-xs font-semibold text-teal-600">৳ দাম নেই — শুধু টোকেনে</p>
+          {status === 'authenticated' && user && (
+            <div className="mt-2">
+              <p className="text-xs font-bold text-teal-800">
+                🎟 এই পণ্যটি শুধু রিজকো টোকেনে কেনা যাবে — আপনার টোকেন: {user.pointsBalance.toLocaleString('bn-BD')}
+              </p>
+              {user.pointsBalance < unitPrice * tokenRate * qty && (
+                <p className="mt-0.5 text-[11px] font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয়</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ভ্যারিয়েন্ট */}
       {p.variants.length > 0 && (
         <div>
@@ -122,7 +179,11 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
                   className={`rounded-lg border px-3 py-2 text-left text-sm transition ${sel ? 'border-teal-600 bg-teal-50 text-teal-800' : 'border-neutral-200 text-neutral-700 hover:border-teal-400'} ${soldOut ? 'cursor-not-allowed opacity-50' : ''}`}
                 >
                   <span className="font-semibold">{v.unitName}</span>
-                  <span className="ml-1.5 text-xs">{taka(v.price)}</span>
+                  {p.tokenOnly ? (
+                    <span className="ml-1.5 text-xs">🎟 {tokenAmt((p.deal ? dealUnitPrice(v.price, p.deal) : v.price) * tokenRate)}</span>
+                  ) : (
+                    <span className="ml-1.5 text-xs">{taka(v.price)}</span>
+                  )}
                   {soldOut && <span className="ml-1 text-[10px] text-red-500">(শেষ)</span>}
                 </button>
               )
@@ -150,7 +211,14 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
           <span className="w-10 text-center text-sm font-bold">{qty.toLocaleString('bn-BD')}</span>
           <button onClick={() => setQty((v) => (stockLeft != null && !p.stockUnlimited ? Math.min(stockLeft, v + 1) : Math.min(999, v + 1)))} className="h-9 w-9 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="বাড়ান">+</button>
         </div>
-        {qty > 1 && <span className="text-sm text-neutral-500">মোট: <b className="text-teal-700">{taka(unitPrice * qty)}</b></span>}
+        {qty > 1 && (
+          <span className="text-sm text-neutral-500">
+            মোট:{' '}
+            <b className="text-teal-700">
+              {p.tokenOnly ? `🎟 ${tokenAmt(unitPrice * tokenRate * qty)}` : taka(unitPrice * qty)}
+            </b>
+          </span>
+        )}
       </div>
 
       {/* CTA */}
@@ -167,7 +235,7 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
           disabled={outOfStock || adding}
           className="flex-1 rounded-lg bg-orange-500 py-3 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          এখনই কিনুন — {taka(unitPrice * qty)}
+          এখনই কিনুন — {p.tokenOnly ? `🎟 ${tokenAmt(unitPrice * tokenRate * qty)}` : taka(unitPrice * qty)}
         </button>
         <button
           onClick={() => void toggleWish()}
@@ -186,7 +254,7 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
         {watching ? '✔ দাম কমলে জানানো চালু — বন্ধ করতে চাপুন' : '🔔 দাম কমলে জানান'}
       </button>
 
-      {save > 0 && (
+      {save > 0 && !p.tokenOnly && (
         <p className="rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold text-green-800">
           বাজার দামের তুলনায় এই অর্ডারে সাশ্রয় <b>{taka(save)}</b> — সাশ্রয়টা আপনার প্রোফাইলে জমা হবে
         </p>

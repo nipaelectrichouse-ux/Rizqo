@@ -417,6 +417,10 @@ model Product {
   // (ভ্যারিয়েন্ট থাকলে ভ্যারিয়েন্টের stockQty-ই সত্য)
   stockQty  Int     @default(0)
 
+  // টোকেন-অনলি কেনা — টাকায় নয়, শুধু রিজকো টোকেনে কেনা যাবে (১ টাকা = N টোকেন,
+  // রেট growth.points.pointsPerTaka)। স্টোরফ্রন্টে টাকা লুকিয়ে টোকেন দাম দেখায়।
+  tokenOnly Boolean  @default(false)
+
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) // manual — sync/LWW
@@ -432,6 +436,7 @@ model Product {
   reviews         Review[]
   questions       ProductQuestion[] @relation("ProductQuestions")
   wishlistItems   WishlistItem[]  @relation("WishlistProduct")
+  flashDealItems  FlashDealItem[]
 
   @@index([categoryId, isActive])
   @@index([brand])
@@ -681,6 +686,10 @@ model OrderItem {
 
   returnedQty          Int   @default(0)
   rateBookSnapshotJson Json?
+
+  // টোকেন-অনলি লাইন — এই লাইনের টাকা ক্যাশ নয়, রিজকো টোকেন কেটে নেওয়া হয়েছে
+  paidWithTokens Boolean @default(false)
+  tokensPaid     Int     @default(0) // এই লাইনে কাটা টোকেন
 
   createdAt DateTime @default(now())
 
@@ -1107,4 +1116,47 @@ model GrowthSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @default(now()) // manual
+}
+
+// ----------------------------------------------------------------------------
+// ৩৩. FlashDeal — অ্যাডমিন-নির্মিত ফ্ল্যাশ ডিল ক্যাম্পেইন (ERP 'ফ্ল্যাশ ডিল' ট্যাব)
+//     নির্বাচিত পণ্যেই শুধু অফার প্রযোজ্য: PERCENT/FLAT ছাড়, ফ্রি ডেলিভারি,
+//     কাস্টম নোট/গিফট/মেসেজ, টোকেন-অনলি কেনা। কাউন্টডাউন = startsAt/endsAt।
+// ----------------------------------------------------------------------------
+model FlashDeal {
+  id            String    @id @default(cuid())
+  title         String
+  subtitle      String?
+  note          String? // ডিলে কাস্টম নোট (স্টোরফ্রন্টে দেখায়)
+  gift          String? // গিফট লাইন (যেমন: "সাথে ফ্রি ব্রেসলেট")
+  message       String? // মার্কেটিং মেসেজ
+  discountType  String    @default("PERCENT") // PERCENT | FLAT
+  discountValue Decimal   @default(0) @db.Decimal(10, 2)
+  freeDelivery  Boolean   @default(false)
+  tokenOnly     Boolean   @default(false) // ডিলের পণ্য শুধু টোকেনে কেনা যাবে
+  startsAt      DateTime?
+  endsAt        DateTime?
+  isActive      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) // manual
+
+  items FlashDealItem[]
+
+  @@index([isActive, endsAt])
+  @@index([updatedAt])
+}
+
+// ----------------------------------------------------------------------------
+// ৩৪. FlashDealItem — ডিল ↔ পণ্য ম্যাপিং (অফার শুধু নির্বাচিত পণ্যেই)
+// ----------------------------------------------------------------------------
+model FlashDealItem {
+  id        String    @id @default(cuid())
+  dealId    String
+  deal      FlashDeal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([dealId, productId])
+  @@index([productId])
 }

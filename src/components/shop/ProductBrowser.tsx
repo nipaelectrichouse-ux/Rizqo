@@ -9,8 +9,9 @@ import { FilterSidebar, SortBar } from '@/components/shop/Filters'
 import { Pagination } from '@/components/shop/Pagination'
 import type { ListResult } from '@/lib/catalog'
 import { bnNum } from '@/lib/format'
+import { getGrowth } from '@/lib/growth'
 
-export function ProductBrowser({ result, params, categories, activeCategory, heading, emptyHint }: {
+export async function ProductBrowser({ result, params, categories, activeCategory, heading, emptyHint }: {
   result: ListResult
   params: Record<string, string | undefined>
   categories?: { id: string; name: string; slug: string; productCount: number; children: { id: string; name: string; slug: string; productCount: number }[] }[]
@@ -19,6 +20,9 @@ export function ProductBrowser({ result, params, categories, activeCategory, hea
   emptyHint?: string
 }) {
   const sort = params.sort ?? 'popular'
+  // টোকেন-অনলি পণ্য থাকলে সঠিক টোকেন-দাম দেখাতে কনভার্সন রেট (ক্যাশড — প্রায় ফ্রি)
+  const growth = await getGrowth()
+  const tokenRate = Math.max(1, growth.points.pointsPerTaka)
 
   return (
     <div className="space-y-3">
@@ -58,7 +62,7 @@ export function ProductBrowser({ result, params, categories, activeCategory, hea
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
               {result.items.map((p) => (
-                <ProductCard key={p.id} p={p} />
+                <ProductCard key={p.id} p={p} tokenRate={tokenRate} />
               ))}
             </div>
           )}

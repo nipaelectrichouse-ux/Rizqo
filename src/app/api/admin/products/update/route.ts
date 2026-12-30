@@ -20,6 +20,17 @@ interface Body {
   imagesJson?: unknown
   /** ভ্যারিয়েন্ট-বিহীন পণ্যের স্টক সেট — TRACKED পণ্যের বিক্রিতে এটাই কমে */
   stockQty?: number
+  // ─── পূর্ণ এডিট (ERP 'সম্পাদনা' মোডাল) ───
+  title?: string
+  titleBn?: string
+  brand?: string
+  categoryId?: string
+  description?: string
+  retailPrice?: number
+  floorPrice?: number
+  ceilingPrice?: number
+  /** টোকেন-অনলি কেনা — টাকা লুকিয়ে টোকেন দাম দেখায় */
+  tokenOnly?: boolean
 }
 
 export const PATCH = withUser(async ({ req, user }) => {
@@ -36,14 +47,32 @@ export const PATCH = withUser(async ({ req, user }) => {
     if (body.currentPrice !== undefined) {
       newPrice = Number(body.currentPrice)
       if (!(newPrice >= 0)) throw new AppError(400, 'VALIDATION', 'দাম অবৈধ')
-      // auto-price সীমা (§৫.৫) — floor/ceiling থাকলে সম্মান
-      if (product.floorPrice != null && newPrice < Number(product.floorPrice)) {
-        throw new AppError(400, 'VALIDATION', `ন্যূনতম দাম ৳${product.floorPrice} (floor price)`)
+      // auto-price সীমা (§৫.৫) — floor/ceiling থাকলে সম্মান (এডিটে নতুন সীমা দিলে সেটাই)
+      const floorEff = body.floorPrice !== undefined ? Number(body.floorPrice) : (product.floorPrice == null ? null : Number(product.floorPrice))
+      const ceilEff = body.ceilingPrice !== undefined ? Number(body.ceilingPrice) : (product.ceilingPrice == null ? null : Number(product.ceilingPrice))
+      if (floorEff != null && newPrice < floorEff) {
+        throw new AppError(400, 'VALIDATION', `ন্যূনতম দাম ৳${floorEff} (floor price)`)
       }
-      if (product.ceilingPrice != null && newPrice > Number(product.ceilingPrice)) {
-        throw new AppError(400, 'VALIDATION', `সর্বোচ্চ দাম ৳${product.ceilingPrice} (ceiling price)`)
+      if (ceilEff != null && newPrice > ceilEff) {
+        throw new AppError(400, 'VALIDATION', `সর্বোচ্চ দাম ৳${ceilEff} (ceiling price)`)
       }
       priceChanged = newPrice !== Number(product.currentPrice)
+    }
+
+    // ক্যাটাগরি বদলালে যাচাই
+    if (typeof body.categoryId === 'string' && body.categoryId && body.categoryId !== product.categoryId) {
+      const cat = await prisma.category.findUnique({ where: { id: body.categoryId }, select: { id: true } })
+      if (!cat) throw new AppError(400, 'VALIDATION', 'ক্যাটাগরি পাওয়া যায়নি')
+    }
+    // দাম-সীমার সানিটি — floor ≤ current ≤ ceiling
+    if (body.floorPrice !== undefined && body.floorPrice != null && !(Number(body.floorPrice) >= 0)) {
+      throw new AppError(400, 'VALIDATION', 'floor price অবৈধ')
+    }
+    if (body.ceilingPrice !== undefined && body.ceilingPrice != null && !(Number(body.ceilingPrice) >= 0)) {
+      throw new AppError(400, 'VALIDATION', 'ceiling price অবৈধ')
+    }
+    if (body.retailPrice !== undefined && !(Number(body.retailPrice) >= 0)) {
+      throw new AppError(400, 'VALIDATION', 'বাজার দাম অবৈধ')
     }
 
     await prisma.product.update({
@@ -63,6 +92,18 @@ export const PATCH = withUser(async ({ req, user }) => {
                 .slice(0, 10) as never,
             }
           : {}),
+        // ─── পূর্ণ এডিট ফিল্ড ───
+        ...(typeof body.title === 'string' && body.title.trim().length >= 2
+          ? { title: body.title.trim().slice(0, 120) }
+          : {}),
+        ...(body.titleBn !== undefined ? { titleBn: body.titleBn ? String(body.titleBn).trim().slice(0, 120) : null } : {}),
+        ...(body.brand !== undefined ? { brand: body.brand ? String(body.brand).trim().slice(0, 60) : null } : {}),
+        ...(typeof body.categoryId === 'string' && body.categoryId ? { categoryId: body.categoryId } : {}),
+        ...(body.description !== undefined ? { description: body.description ? String(body.description).slice(0, 5000) : null } : {}),
+        ...(body.retailPrice !== undefined ? { retailPrice: Number(body.retailPrice) } : {}),
+        ...(body.floorPrice !== undefined ? { floorPrice: body.floorPrice == null ? null : Number(body.floorPrice) } : {}),
+        ...(body.ceilingPrice !== undefined ? { ceilingPrice: body.ceilingPrice == null ? null : Number(body.ceilingPrice) } : {}),
+        ...(body.tokenOnly !== undefined ? { tokenOnly: !!body.tokenOnly } : {}),
         updatedAt: now,
       },
     })

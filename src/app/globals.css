@@ -145,3 +145,6 @@ button:active:not(:disabled) { transform: scale(0.98); }
   background: rgba(255, 255, 255, 0.7);
   padding: 0 4px;
 }
+
+/* iOS Safari landscape-এ বাংলা টেক্সট ইনফ্লেট রোধ + ট্যাপ হাইলাইট নিয়ন্ত্রণ */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

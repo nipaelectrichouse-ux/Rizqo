@@ -115,7 +115,7 @@ export default function WarehousePanel() {
       <section className="mb-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
         <p className="mb-2 text-sm font-semibold">স্টক ইন</p>
         <div className="flex flex-wrap items-center gap-2">
-          <select className={`${input} min-w-64 flex-1`} value={stockIn.variantId} onChange={(e) => setStockIn({ ...stockIn, variantId: e.target.value })}>
+          <select className={`${input} min-w-0 flex-1 md:min-w-64`} value={stockIn.variantId} onChange={(e) => setStockIn({ ...stockIn, variantId: e.target.value })}>
             <option value="">ভ্যারিয়েন্ট নির্বাচন…</option>
             {products.flatMap((p) => p.variants.map((v) => (
               <option key={v.id} value={`${p.id}|${v.id}`}>{p.title} — {v.unitName} ({v.sku}) · বর্তমান {v.stockQty}{p.stockMode === 'UNLIMITED' ? ' · স্টক-ট্র্যাক হয় না' : ''}</option>

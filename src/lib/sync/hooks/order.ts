@@ -21,6 +21,8 @@ import { verifyAnswer } from '@/lib/auth/password'
 import { audit } from '@/lib/audit'
 import { getGrowth } from '@/lib/growth'
 import { matchZone } from '@/lib/geo'
+import { activeDealMap } from '@/lib/deals'
+import { dealUnitPrice, tokensForTk } from '@/lib/format'
 import type { SyncMutation, SyncMutationResult, PushContext } from '@/lib/sync/types'
 import { Prisma } from '@/generated/prisma/client'
 
@@ -132,11 +134,17 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       stockMode: string
       variantStock: number | null
       deliveryGroup: string
+      tokenOnly: boolean // এই লাইন টোকেনেই কেটে নেওয়া হবে (টাকার বিলে আসবে না)
+      freeDeliveryDeal: boolean // ডিলে ফ্রি-ডেলিভারি টগল থাকলে অর্ডারের ডেলিভারি ফ্রি
+      tokensPaid: number // এই লাইনে কাটা টোকেন (growth rate × দাম × qty)
     }
     const resolved: Resolved[] = []
     const seen = new Set<string>()
-    let subtotal = new Prisma.Decimal(0)
+    let subtotal = new Prisma.Decimal(0) // শুধু টাকায় পেমেন্ট হবে — টোকেন-অনলি লাইন এখানে নেই
+    let tokenSubtotal = new Prisma.Decimal(0) // টোকেন-অনলি লাইনের টাকা-সমতুল্য
     let savingsTotal = new Prisma.Decimal(0)
+    // চালু ফ্ল্যাশ ডিল — নির্বাচিত পণ্যেই ডিল-দাম/ফ্রি-ডেলিভারি/টোকেন-অনলি প্রযোজ্য
+    const dealMap = await activeDealMap()
 
     // প্রথমে সব আইটেম ভ্যালিডেট + productId সংগ্রহ — তারপর এক কুয়েরিতে সব প্রোডাক্ট
     // (আগে প্রতি আইটেমে ১টি করে sequential কুয়েরি ছিল — ৫০ আইটেমে ৫০ রাউন্ড-ট্রিপ,
@@ -175,10 +183,19 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       if (variantId && !variant) return { ...base, message: 'ভ্যারিয়েন্ট পাওয়া যায়নি' }
       if (variant && !variant.isActive) return { ...base, message: `${product.title} — এই প্যাক বন্ধ` }
 
-      const unitPrice = variant ? variant.price : product.currentPrice
+      // ডিল-দাম — চালু ডিলে নির্বাচিত পণ্য হলে PERCENT/FLAT ছাড় প্রযোজ্য (ভ্যারিয়েন্ট-দামেও)
+      let unitPrice = variant ? variant.price : product.currentPrice
+      const deal = dealMap.get(productId)
+      if (deal) unitPrice = new Prisma.Decimal(dealUnitPrice(Number(unitPrice), deal))
       const retail = product.retailPrice
       const savings = retail.gt(unitPrice) ? retail.sub(unitPrice).mul(qty) : new Prisma.Decimal(0)
-      subtotal = subtotal.add(unitPrice.mul(qty))
+      const tokenOnly = product.tokenOnly || (deal?.tokenOnly ?? false)
+      if (tokenOnly) {
+        // টোকেন-অনলি লাইন — টাকার সাবটোটালে আসবে না, নিচে growth-rate টোকেনে কাটা হবে
+        tokenSubtotal = tokenSubtotal.add(unitPrice.mul(qty))
+      } else {
+        subtotal = subtotal.add(unitPrice.mul(qty))
+      }
       savingsTotal = savingsTotal.add(savings)
 
       resolved.push({
@@ -193,6 +210,9 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         stockMode: product.stockMode,
         variantStock: variant ? variant.stockQty : (product.stockMode === 'TRACKED' ? product.stockQty : null),
         deliveryGroup: product.category.deliveryGroup,
+        tokenOnly,
+        freeDeliveryDeal: deal?.freeDelivery ?? false,
+        tokensPaid: 0, // growthCfg লোড হওয়ার পরে নিচে হিসাব হয়
       })
     }
 
@@ -229,6 +249,10 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         return { ...base, message: `জোনের বাইরের ডেলিভারিতে সর্বনিম্ন অর্ডার ৳${oc.outsideMinOrder}` }
       }
       deliveryChargeBase = new Prisma.Decimal(oc.outsideCharge)
+    }
+    // ডিলের ফ্রি-ডেলিভারি — অর্ডারে অন্তত একটি নির্বাচিত-ডিল পণ্য থাকলে ডেলিভারি ফ্রি
+    if (deliveryChargeBase.gt(0) && resolved.some((r) => r.freeDeliveryDeal)) {
+      deliveryChargeBase = new Prisma.Decimal(0)
     }
 
     // ─── কুপন যাচাই + ছাড় হিসাব (সার্ভার-ট্রাস্টেড) ────────────────────────────────
@@ -271,6 +295,21 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       couponUsageLimit = coupon.usageLimit
     }
 
+    // ─── টোকেন-অনলি পণ্যের টোকেন-কস্ট (১ টাকা = growth rate টোকেন) ─────
+    // ডিস্কাউন্টের পরের দাম × rate — টোকেন ছাড়া এই লাইন কেনা যাবে না।
+    let tokensCost = 0
+    if (tokenSubtotal.gt(0) && !growthCfg.points.enabled) {
+      return { ...base, message: 'টোকেন-অনলি পণ্য এখন কিনা যাচ্ছে না — টোকেন সিস্টেম বন্ধ আছে' }
+    }
+    if (tokenSubtotal.gt(0) && growthCfg.points.enabled) {
+      const rate = Math.max(1, growthCfg.points.pointsPerTaka)
+      for (const r of resolved) {
+        if (!r.tokenOnly) continue
+        r.tokensPaid = tokensForTk(Number(r.unitPrice) * r.quantity, rate)
+        tokensCost += r.tokensPaid
+      }
+    }
+
     // ─── রিজকো টোকেন রিডেম্পশন (Hormozi loyalty — সার্ভার-ট্রাস্টেড) ────────────
     // ক্লায়েন্ট শুধু ইচ্ছামতো টোকেন পাঠায়; ব্যালেন্স/মিনিমাম/ক্যাপ/কনভার্সন সব
     // সার্ভার মিলিয়ে নেয় — ক্যাপ ছাড়ালে ক্যাপে রেখে বাকি টোকেন ব্যালেন্সে থাকে।
@@ -279,8 +318,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     if (growthCfg.points.enabled) {
       const rp = Math.trunc(Number(raw.redeemPoints ?? 0))
       if (Number.isFinite(rp) && rp > 0) {
-        if (rp > user.pointsBalance) {
-          return { ...base, message: `টোকেন ব্যালেন্স যথেষ্ট নয় — আছে ${user.pointsBalance} টোকেন` }
+        if (rp + tokensCost > user.pointsBalance) {
+          return { ...base, message: `টোকেন ব্যালেন্স যথেষ্ট নয় — আছে ${user.pointsBalance} টোকেন${tokensCost > 0 ? ` (টোকেন-অনলি পণ্যে দরকার ${tokensCost})` : ''}` }
         }
         if (rp < growthCfg.points.minRedeemPoints) {
           return { ...base, message: `ন্যূনতম ${growthCfg.points.minRedeemPoints} টোকেন থেকে বদলানো যায়` }
@@ -297,6 +336,9 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       }
     }
 
+    if (tokensCost > user.pointsBalance) {
+      return { ...base, message: `টোকেন-অনলি পণ্যের জন্য ব্যালেন্স যথেষ্ট নয় — দরকার ${tokensCost} টোকেন, আছে ${user.pointsBalance}` }
+    }
     const total = subtotal.add(deliveryCharge).sub(discountAmount).sub(pointsDiscount)
 
     // ডেলিভারি গ্রুপ — সবচেয়ে স্পেশাল গ্রুপটা জেতে (FOOD > HEAVY > FRAGILE > REGULAR)
@@ -349,7 +391,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           ...(couponCode ? { couponCode } : {}),
           discountAmount,
           pointsEarned: 0, // নিচে হিসাব হয়ে আপডেট হয় — ট্রানজেকশনেই
-          pointsRedeemed,
+          pointsRedeemed: tokensCost + pointsRedeemed,
           paymentMethod: paymentMethod as never,
           idempotencyKey,
           createdOfflineAt: wasOffline ? deviceTime : null,
@@ -378,6 +420,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
             lineTotal: r.unitPrice.mul(r.quantity),
             retailPriceSnapshot: r.retail,
             savingsAmount: r.savings,
+            paidWithTokens: r.tokenOnly,
+            tokensPaid: r.tokensPaid,
           },
         })
         // ভ্যারিয়েন্ট-বিহীন পণ্যের বিক্রিও ওয়্যারহাউস লেজারে দৃশ্যমান হোক (variantId null)
@@ -466,6 +510,21 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       }
 
       // ─── রিজকো পয়েন্ট (Hormozi loyalty): রিডেম্পশন + অর্জন — এক ট্রানজেকশনে ───
+      // টোকেন-অনলি পণ্যের টোকেন কটা — আলদা idempotency-key (আজ্ঞচার REDEEM-থেকে পৃথক)
+      if (tokensCost > 0) {
+        await tx.pointTxn.create({
+          data: {
+            id: newId(), userId: ctx.userId, orderId: order.id, type: 'REDEEM',
+            points: -tokensCost, idempotencyKey: `ptn-tokencost:${order.id}`,
+            note: `অর্ডার ${orderNo} — টোকেন-অনলি পণ্য কেনা`, createdAt: now,
+          },
+        })
+        const decTok = await tx.user.updateMany({
+          where: { id: ctx.userId, pointsBalance: { gte: tokensCost } },
+          data: { pointsBalance: { decrement: tokensCost }, updatedAt: now },
+        })
+        if (decTok.count === 0) throw new AppError(400, 'VALIDATION', 'টোকেন ব্যালেন্স ইতিমধে বদলে গেছে')
+      }
       if (pointsRedeemed > 0) {
         await tx.pointTxn.create({
           data: {

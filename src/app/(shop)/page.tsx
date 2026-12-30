@@ -27,6 +27,10 @@ export default async function HomePage() {
   const [data, growth] = await Promise.all([homeData(), getGrowth()])
   // কাউন্টডাউন-শেষ — অ্যাডমিন-সেট ফ্ল্যাশ-সেল সময় আগে (ERP হরমোজি-ট্যাব), নইলে অফারের endsAt
   const flashEnd = growth.flash.endsAt ?? data.offers.find((o) => o.endsAt)?.endsAt ?? null
+  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন (টোকেন-অনলি পণ্যের দাম টোকেনে দেখায়)
+  const tokenRate = growth.points.pointsPerTaka
+  // অ্যাডমিন-নির্মিত ডিল-ক্যাম্পেইন থাকলে হোমের ফ্ল্যাশ-সেকশনে প্রথমটাই দেখাই (flashDeals-এর বদলে)
+  const firstDeal = data.dealSections[0] ?? null
   const sps = growth.socialProofStrip
 
   return (
@@ -111,8 +115,37 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ফ্ল্যাশ-ডিল */}
-      {data.flashDeals.length > 0 && (
+      {/* ফ্ল্যাশ-ডিল — অ্যাডমিন-নির্মিত ক্যাম্পেইন থাকলে প্রথম সেকশন; নইলে আগের ছাড়-গ্রিড */}
+      {firstDeal ? (
+        <section className="overflow-hidden rounded-xl border border-orange-200 shadow-sm">
+          <div className="bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold text-white">⚡ {firstDeal.title}</h2>
+              <Countdown endsAt={firstDeal.endsAt ?? flashEnd} size="xl" />
+            </div>
+            {firstDeal.subtitle && <p className="mt-0.5 text-xs text-orange-100">{firstDeal.subtitle}</p>}
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              {firstDeal.freeDelivery && (
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">🚚 ফ্রি ডেলিভারি</span>
+              )}
+              {firstDeal.tokenOnly && (
+                <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-bold text-teal-700">🎟 টোকেনে কেনা শুধু</span>
+              )}
+              {firstDeal.note && <span className="text-xs text-orange-100">📝 {firstDeal.note}</span>}
+              {firstDeal.gift && <span className="text-xs font-semibold text-white">🎁 {firstDeal.gift}</span>}
+              {firstDeal.message && <span className="text-xs text-orange-100">📣 {firstDeal.message}</span>}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 bg-white p-3 sm:grid-cols-3 lg:grid-cols-6">
+            {firstDeal.products.slice(0, 6).map((p) => (
+              <ProductCard key={p.id} p={p} tokenRate={tokenRate} />
+            ))}
+          </div>
+          <div className="bg-white px-3 pb-3 text-right">
+            <Link href="/flash-sale" className="text-sm font-semibold text-teal-700 hover:underline">সব দেখুন →</Link>
+          </div>
+        </section>
+      ) : data.flashDeals.length > 0 && (
         <section className="overflow-hidden rounded-xl border border-orange-200 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex items-center gap-3">
@@ -123,7 +156,7 @@ export default async function HomePage() {
           </div>
           <div className="grid grid-cols-2 gap-2.5 bg-white p-3 sm:grid-cols-3 lg:grid-cols-6">
             {data.flashDeals.slice(0, 6).map((p) => (
-              <ProductCard key={p.id} p={p} />
+              <ProductCard key={p.id} p={p} tokenRate={tokenRate} />
             ))}
           </div>
         </section>

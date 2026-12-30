@@ -22,7 +22,7 @@ export function Pagination({ page, pages, params }: { page: number; pages: numbe
   for (let i = Math.max(1, page - 2); i <= Math.min(pages, page + 2); i++) nums.push(i)
 
   return (
-    <nav className="mt-6 flex items-center justify-center gap-1.5" aria-label="পেজিনেশন">
+    <nav className="mt-6 flex flex-wrap items-center justify-center gap-1.5" aria-label="পেজিনেশন">
       {page > 1 && (
         <Link href={hrefFor(page - 1)} className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-600 hover:border-teal-500">
           ← আগের
@@ -30,23 +30,23 @@ export function Pagination({ page, pages, params }: { page: number; pages: numbe
       )}
       {!nums.includes(1) && (
         <>
-          <Link href={hrefFor(1)} className="rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm hover:border-teal-500">{bnNum(1)}</Link>
-          {page > 3 && <span className="text-neutral-400">…</span>}
+          <Link href={hrefFor(1)} className="hidden items-center rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm sm:inline-flex hover:border-teal-500">{bnNum(1)}</Link>
+          {page > 3 && <span className="hidden items-center text-neutral-400 sm:inline-flex">…</span>}
         </>
       )}
       {nums.map((n) => (
         <Link
           key={n}
           href={hrefFor(n)}
-          className={`rounded-lg px-3.5 py-2 text-sm font-semibold ${n === page ? 'bg-teal-600 text-white' : 'border border-neutral-300 bg-white text-neutral-600 hover:border-teal-500'}`}
+          className={`hidden items-center rounded-lg px-3.5 py-2 text-sm font-semibold sm:inline-flex ${n === page ? 'bg-teal-600 text-white' : 'border border-neutral-300 bg-white text-neutral-600 hover:border-teal-500'}`}
         >
           {bnNum(n)}
         </Link>
       ))}
       {!nums.includes(pages) && (
         <>
-          {page < pages - 2 && <span className="text-neutral-400">…</span>}
-          <Link href={hrefFor(pages)} className="rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm hover:border-teal-500">{bnNum(pages)}</Link>
+          {page < pages - 2 && <span className="hidden items-center text-neutral-400 sm:inline-flex">…</span>}
+          <Link href={hrefFor(pages)} className="hidden items-center rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm sm:inline-flex hover:border-teal-500">{bnNum(pages)}</Link>
         </>
       )}
       {page < pages && (

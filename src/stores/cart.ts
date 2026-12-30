@@ -16,6 +16,10 @@ export interface CartItem {
   unitPrice: number
   retailPrice: number
   quantity: number
+  /** টোকেন-অনলি পণ্য — টাকায় কেনা যাবে না; অর্ডারে সার্ভার টোকেন কাটে (unitPrice টাকায়-মূল্য) */
+  tokenOnly?: boolean
+  /** চালু ডিল এই পণ্যে ফ্রি-ডেলিভারি দেয় — চেকআউট প্রিভিউতে ডেলিভারি-চার্জ ০ দেখায় */
+  dealFreeDelivery?: boolean
 }
 
 interface CartState {
@@ -78,9 +82,20 @@ export const useCartStore = create<CartState>()((set, get) => ({
   },
 }))
 
-export function cartTotals(items: CartItem[]): { subtotal: number; savings: number; count: number } {
-  const subtotal = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0)
+export interface CartTotals {
+  /** টাকায় সাবটোটাল — টোকেন-অনলি পণ্য বাদ (ওগুলোর জন্য টাকা নেওয়া হয় না) */
+  subtotal: number
+  /** টোকেন-অনলি পণ্যের টাকা-মূল্য (unitPrice টাকায়) — UI রেট (pointsPerTaka) দিয়ে টোকেনে রূপান্তর করে */
+  tokenSubtotal: number
+  /** বাজার-দাম বনাম কেনা-দাম সাশ্রয় — টোকেন-অনলি আইটেমও ধরা হয় */
+  savings: number
+  count: number
+}
+
+export function cartTotals(items: CartItem[]): CartTotals {
+  const subtotal = items.reduce((s, i) => (i.tokenOnly ? s : s + i.unitPrice * i.quantity), 0)
+  const tokenSubtotal = items.reduce((s, i) => (i.tokenOnly ? s + i.unitPrice * i.quantity : s), 0)
   const savings = items.reduce((s, i) => s + Math.max(0, (i.retailPrice - i.unitPrice) * i.quantity), 0)
   const count = items.reduce((s, i) => s + i.quantity, 0)
-  return { subtotal, savings, count }
+  return { subtotal, tokenSubtotal, savings, count }
 }

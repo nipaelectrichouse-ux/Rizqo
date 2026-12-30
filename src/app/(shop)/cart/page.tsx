@@ -10,7 +10,7 @@ import { useCartStore, cartTotals } from '@/stores/cart'
 import { useAuthStore } from '@/stores/auth'
 import { getDb, getMeta, type SyncRow } from '@/lib/db'
 import { matchZone } from '@/lib/geo'
-import { taka } from '@/lib/format'
+import { taka, tokenAmt } from '@/lib/format'
 
 interface ProductLite extends SyncRow { imagesJson?: string[] | string; slug?: string }
 
@@ -32,10 +32,20 @@ export default function CartPage() {
   // ঠিকানা সব জোনের বাইরে হলে বার লুকায় (জোনের-বাইরে ফ্রি-ডেলিভারি প্রযোজ্য নয়)
   const [freeAt, setFreeAt] = useState<number | null>(null)
   const [outsideArea, setOutsideArea] = useState(false)
+  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন (পাবলিক /api/growth); ডিফল্ট ১০
+  const [tokenRate, setTokenRate] = useState(10)
 
   useEffect(() => {
     void cart.load()
   }, [cart])
+
+  // টোকেন রেট ফেচ — টোকেন-অনলি আইটেমের দাম টোকেনে দেখাতে (ব্যর্থ হলে ডিফল্ট ১০)
+  useEffect(() => {
+    fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { points?: { pointsPerTaka?: number } } }) => {
+      const rate = Number(j?.growth?.points?.pointsPerTaka)
+      if (Number.isFinite(rate) && rate >= 1) setTokenRate(Math.trunc(rate))
+    }).catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     void (async () => {
@@ -79,7 +89,11 @@ export default function CartPage() {
     }).catch(() => undefined)
   }, [])
 
-  const { subtotal, savings, count } = cartTotals(cart.items)
+  const { subtotal, tokenSubtotal, savings, count } = cartTotals(cart.items)
+  // টোকেন-অনলি আইটেমের জন্য লাগবে এমন টোকেন (টাকা → রেট দিয়ে টোকেন)
+  const tokenNeeded = Math.ceil(tokenSubtotal * tokenRate)
+  const tokenBalance = user?.pointsBalance ?? 0
+  const tokenShort = tokenNeeded > 0 && tokenBalance < tokenNeeded
 
   if (!cart.loaded) {
     return <p className="animate-pulse py-16 text-center text-sm text-neutral-500">কার্ট লোড হচ্ছে…</p>
@@ -121,8 +135,15 @@ export default function CartPage() {
                     <span className="flex h-20 w-20 flex-none items-center justify-center rounded-lg bg-neutral-100 text-xl font-bold text-neutral-400">{i.productTitle.charAt(0)}</span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{i.productTitle}</p>
-                    <p className="text-xs text-neutral-500">{i.unitName} · {taka(i.unitPrice)}</p>
+                    <p className="truncate text-sm font-semibold">
+                      {i.productTitle}
+                      {i.tokenOnly && (
+                        <span className="ml-1.5 inline-block rounded bg-teal-100 px-1.5 py-0.5 align-middle text-[10px] font-bold text-teal-700">🎟 টোকেনে কেনা শুধু</span>
+                      )}
+                    </p>
+                    <p className="text-xs text-neutral-500">
+                      {i.unitName} · {i.tokenOnly ? `🎟 ${tokenAmt(i.unitPrice * tokenRate)}` : taka(i.unitPrice)}
+                    </p>
                     {lineSave > 0 && <p className="mt-0.5 text-xs font-semibold text-green-700">সাশ্রয় {taka(lineSave)}</p>}
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center overflow-hidden rounded-lg border border-neutral-300">
@@ -134,7 +155,9 @@ export default function CartPage() {
                     </div>
                   </div>
                   <div className="flex-none text-right">
-                    <p className="text-sm font-bold text-teal-700">{taka(i.unitPrice * i.quantity)}</p>
+                    <p className="text-sm font-bold text-teal-700">
+                      {i.tokenOnly ? `🎟 ${tokenAmt(i.unitPrice * tokenRate * i.quantity)}` : taka(i.unitPrice * i.quantity)}
+                    </p>
                   </div>
                 </li>
               )
@@ -173,11 +196,24 @@ export default function CartPage() {
             )}
             <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
             <div className="mt-3 space-y-1.5 text-sm">
-              <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
+              <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল{tokenNeeded > 0 ? ' (টাকায়)' : ''}</span><b>{taka(subtotal)}</b></div>
+              {tokenNeeded > 0 && (
+                <>
+                  <div className="flex justify-between text-teal-700"><span>🎟 টোকেনে কেনা</span><b>{tokenAmt(tokenNeeded)}</b></div>
+                  <div className="flex justify-between text-xs text-neutral-400"><span>টাকায়</span><span>{taka(subtotal)}</span></div>
+                </>
+              )}
               <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
               <div className="flex justify-between text-xs text-neutral-400"><span>ডেলিভারি চার্জ</span><span>{outsideArea ? 'জোনের বাইরের চার্জ — চেকআউটে' : 'চেকআউটে জোন অনুযায়ী'}</span></div>
-              <div className="flex justify-between border-t border-neutral-200 pt-2"><span>মোট (আনুমানিক)</span><b className="text-teal-700">{taka(subtotal)}</b></div>
+              <div className="flex justify-between border-t border-neutral-200 pt-2"><span>মোট (আনুমানিক)</span><b className="text-teal-700">{taka(subtotal)}{tokenNeeded > 0 ? ` + 🎟 ${tokenAmt(tokenNeeded)}` : ''}</b></div>
             </div>
+            {/* টোকেন ব্যালেন্স — টোকেন-অনলি আইটেম থাকলে যথেষ্ট কি না আগেই জানায় (সত্য হিসাব সার্ভার করবে) */}
+            {tokenNeeded > 0 && (
+              <div className={`rounded-lg px-3 py-2 text-xs ${tokenShort ? 'bg-red-50 ring-1 ring-red-200' : 'bg-teal-50/70 ring-1 ring-teal-100'}`}>
+                <p className="font-semibold text-teal-800">🎟 আপনার টোকেন ব্যালেন্স: {tokenBalance.toLocaleString('bn-BD')}</p>
+                {tokenShort && <p className="mt-0.5 font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয়</p>}
+              </div>
+            )}
             <button onClick={() => router.push('/checkout')} className="rzq-btn-primary mt-4 w-full py-3 text-sm">
               চেকআউটে যান →
             </button>
