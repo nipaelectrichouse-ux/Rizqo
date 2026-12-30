@@ -22,7 +22,7 @@ import { insertRemote } from '@/lib/sync/outbox'
 import { getDb, type SyncRow } from '@/lib/db'
 import type { ProductDetailVM } from '@/lib/catalog'
 
-export function AddToCartBox({ p }: { p: ProductDetailVM }) {
+export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM; initialTokenRate?: number }) {
   const router = useRouter()
   const cart = useCartStore()
   const wish = useWishlistStore()
@@ -32,8 +32,9 @@ export function AddToCartBox({ p }: { p: ProductDetailVM }) {
   const [qty, setQty] = useState(1)
   const [watching, setWatching] = useState(false)
   const [adding, setAdding] = useState(false)
-  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন (পাবলিক /api/growth); ডিফল্ট ১০
-  const [tokenRate, setTokenRate] = useState(10)
+  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন; সার্ভার থেকে প্রাপ্ত ভ্যালু দিয়েই শুরু
+  // (আগে সবসময় ১০ দিয়ে শুরু হয়ে fetch-এ বদলাত — ভুল টোকেন-দাম ১ ফ্রেম ঝলকাত)
+  const [tokenRate, setTokenRate] = useState(initialTokenRate)
   // প্রাইস-ওয়াচ স্টেট — Dexie (অফলাইন-ফার্স্ট, সিঙ্কে সার্ভারে যায়)
   useEffect(() => {
     void getDb().price_watches.toArray().then((rows: SyncRow[]) => {

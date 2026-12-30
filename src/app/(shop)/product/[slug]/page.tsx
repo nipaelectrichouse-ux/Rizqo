@@ -169,7 +169,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           )}
 
           {/* বাই-বক্স */}
-          <AddToCartBox p={p} />
+          <AddToCartBox p={p} initialTokenRate={tokenRate} />
 
           {/* অফার স্ট্যাক — ভ্যালু-ইকুয়েশন (Hormozi): ERP 'হরমোজি গ্রোথ' ট্যাব থেকে নিয়ন্ত্রিত */}
           {os.enabled && (
