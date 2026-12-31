@@ -19,7 +19,7 @@ import { taka, soldLabel, catColorOf, tokenAmt } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
 import type { ProductCardVM } from '@/lib/catalog'
 
-export function ProductCard({ p, tokenRate = 10, tokenForm = false }: { p: ProductCardVM; tokenRate?: number; tokenForm?: boolean }) {
+export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: ProductCardVM; tokenRate?: number; tokenForm?: boolean }) {
   const cart = useCartStore()
   const wish = useWishlistStore()
   const outOfStock = p.stockLeft === 0 && !p.stockUnlimited
@@ -69,7 +69,7 @@ export function ProductCard({ p, tokenRate = 10, tokenForm = false }: { p: Produ
       <div className={`relative aspect-square ${p.image ? '' : `bg-gradient-to-br ${catColorOf(p.slug)}`}`}>
         {p.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.image} alt={p.title} className="h-full w-full object-cover transition group-hover:scale-105" loading="lazy" />
+          <img src={p.image} alt={p.title} className="h-full w-full object-cover transition group-hover:scale-105" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none' }} />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center text-white">
             <span className="text-4xl font-extrabold opacity-95">{p.title.charAt(0)}</span>

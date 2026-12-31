@@ -107,7 +107,8 @@ export async function POST(req: Request): Promise<Response> {
           isVerified: false,
           referralCode,
           referredByUserId: referrer?.id ?? null,
-          zoneId: body.zoneId ?? null,
+          // নন-স্ট্রিং zoneId প্রিজমা-এরর ৫০০ ছুঁড়ত — স্ট্রিং না হলে null
+          zoneId: typeof body.zoneId === 'string' && body.zoneId ? body.zoneId : null,
           // রেফারেল-উপহার — সরাসরি টোকেনে (ওয়ালেট সিস্টেম বাদ)
           pointsBalance: welcomePoints,
           updatedAt: now,

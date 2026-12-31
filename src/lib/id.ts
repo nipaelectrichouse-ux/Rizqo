@@ -46,10 +46,17 @@ export function newOrderNo(): string {
 export function newOtp(): string {
   const c = globalThis.crypto
   if (c?.getRandomValues) {
-    const bytes = new Uint8Array(6)
-    c.getRandomValues(bytes)
+    // rejection sampling — আগে b % 10 ছিল (০-৫ একটু বেশি আসত — modulo bias)
     let out = ''
-    for (const b of bytes) out += (b % 10).toString()
+    while (out.length < 6) {
+      const batch = new Uint8Array(12)
+      c.getRandomValues(batch)
+      for (const b of batch) {
+        if (b >= 250) continue // 250-255 বাদ — সম-সম্ভাবনা রাখতে
+        out += (b % 10).toString()
+        if (out.length === 6) break
+      }
+    }
     return out
   }
   return String(Math.floor(100000 + Math.random() * 900000))

@@ -31,7 +31,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <MobileBottomNav />
       <ToastHost />
       {/* বটম-নেভের উচ্চতা মোবাইলে */}
-      <div className="h-14 md:hidden" />
+      <div className="h-[calc(3.5rem+env(safe-area-inset-bottom))] md:hidden" />
     </div>
   )
 }

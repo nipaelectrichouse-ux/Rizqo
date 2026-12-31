@@ -32,6 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
     secondary = g.taglines.secondary || secondary;
   } catch { /* ডিবি ডাউন হলে ডিফল্ট */ }
   return {
+    // canonical/OG-এর ভিত্তি — না দিলে relative URL ভুল ডোমেইনে রেজলভ হত
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rizqo-five.vercel.app'),
     title: {
       default: `রিজকো (Rizqo) — ${primary} | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি`,
       template: "%s | রিজকো",

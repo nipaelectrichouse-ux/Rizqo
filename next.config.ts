@@ -8,6 +8,19 @@ import { resolve } from "node:path";
 dotenvConfig({ override: true, path: resolve(__dirname, ".env") });
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
+        ],
+      },
+    ]
+  },
   // প্রিভিউ গেটওয়ে origin (space-z.ai সাবডোমেইন) dev রিসোর্স ফন্টের জন্য
   allowedDevOrigins: ["*.space-z.ai"],
   cacheComponents: true,

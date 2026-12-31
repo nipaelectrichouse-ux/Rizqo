@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 
 // cacheComponents চালু — route config নেই; প্রতি ডিপ্লয়ে ভার্সেল নিজেই রিবিল্ড করে
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rizqo.vercel.app'
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rizqo-five.vercel.app'
   try {
     const [products, categories] = await Promise.all([
       prisma.product.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true }, take: 2000 }),

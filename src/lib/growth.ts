@@ -339,10 +339,8 @@ function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unkn
 
 // ─── পড়া (ক্যাশড — স্টোরফ্রন্ট প্রতি রিকুয়েস্টে DB ঘুরবে না) ────────────────────
 
-export async function getGrowth(): Promise<GrowthConfig> {
-  'use cache'
-  cacheTag('growth')
-  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+/** DB থেকে র-পড়া + কনফিগ-বিল্ড — ক্যাশ-স্কোপের বাইরেও চলে (ক্রন/টেস্ট/অর্ডার-হুক) */
+async function buildGrowthUncached(): Promise<GrowthConfig> {
   const rows = await prisma.growthSetting.findMany({ where: { key: { in: [...SECTIONS] } } })
   const byKey = new Map(rows.map((r) => [r.key, r.value as Record<string, unknown>]))
   const merged = <K extends GrowthSectionKey>(key: K): GrowthConfig[K] =>
@@ -375,6 +373,19 @@ export async function getGrowth(): Promise<GrowthConfig> {
     flash: merged('flash'),
     taglines: taglinesClean,
   } satisfies GrowthConfig
+}
+
+export async function getGrowth(): Promise<GrowthConfig> {
+  'use cache'
+  cacheTag('growth')
+  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+  return buildGrowthUncached()
+}
+
+/** ক্যাশ-বিহীন রিডার — টাকার-হিসাবের জায়গায় (অর্ডার-হুক) এটাই: অ্যাডমিন টোকেন-রেট
+ *  বদলালে পুরনো (স্টেল) রেটে বিল হওয়া ঠেকায়; Next-রানটাইমের বাইরেও (ক্রন/টেস্ট) চলে */
+export async function getGrowthUncached(): Promise<GrowthConfig> {
+  return buildGrowthUncached()
 }
 
 // ─── সেভ (ERP থেকে) — সাথে সাথে স্টোরফ্রন্ট ক্যাশ ইনভ্যালিড ──────────────────────

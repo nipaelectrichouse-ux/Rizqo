@@ -182,7 +182,8 @@ export const PATCH = withUser(async ({ req, user }) => {
     })
     let items = -1
     if (body.productIds !== undefined) {
-      items = await resolveItems(deal.id, body.productIds, now)
+      // POST-এর মতোই ট্রানজেকশনে — মাঝপথে ফেল হলে পুরনো আইটেম মুছে নতুন না-বসার অবস্থা থাকত না
+      items = await prisma.$transaction(async (tx) => resolveItems(deal.id, body.productIds, now, tx))
     }
 
     auditDeal(user.id, 'DEAL_UPDATE', deal.id)

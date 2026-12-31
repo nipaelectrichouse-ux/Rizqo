@@ -24,7 +24,23 @@ export function bnTime(iso: unknown): string {
   if (m < 60) return `${m.toLocaleString('bn-BD')} মিনিট আগে`
   const h = Math.floor(m / 60)
   if (h < 24) return `${h.toLocaleString('bn-BD')} ঘণ্টা আগে`
-  return new Date(t).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(t).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' })
+}
+
+/** ভবিষ্যতের সময় — "৩ ঘণ্টা বাকি" / "৫ দিন বাকি" / তারিখ। অফার/ডিল-শেষ দেখানোর জন্য।
+ *  (আগে bnTime-ই দেখাত — ভবিষ্যতের তারিখে diff ঋণাত্মক → সবসময় 'এইমাত্র' দেখাত) */
+export function bnEndsIn(iso: unknown): string {
+  const t = Date.parse(String(iso ?? ''))
+  if (Number.isNaN(t)) return ''
+  const diff = t - Date.now()
+  if (diff <= 0) return 'শেষ হয়েছে'
+  const m = Math.floor(diff / 60_000)
+  if (m < 60) return `${m.toLocaleString('bn-BD')} মিনিট বাকি`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h.toLocaleString('bn-BD')} ঘণ্টা বাকি`
+  const d = Math.floor(h / 24)
+  if (d < 7) return `${d.toLocaleString('bn-BD')} দিন বাকি`
+  return new Date(t).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' })
 }
 
 /** "X বিক্রি" — Daraz-স্টাইল সোশ্যাল প্রুফ */
@@ -51,7 +67,8 @@ export const STATUS_CLS: Record<string, string> = {
   ON_THE_WAY: 'bg-sky-100 text-sky-800 ring-1 ring-sky-200',
   DELIVERED: 'bg-green-100 text-green-800 ring-1 ring-green-200',
   FAILED: 'bg-red-100 text-red-800 ring-1 ring-red-200',
-  CANCELLED: 'bg-red-100 text-red-800 ring-1 ring-red-200',
+  // বাতিল ≠ ব্যর্থ — আগে দুটোর রঙ এক ছিল, এক নজরে আলাদা করা যেত না
+  CANCELLED: 'bg-stone-200 text-stone-700 ring-1 ring-stone-300',
   RETURNED: 'bg-orange-100 text-orange-800 ring-1 ring-orange-200',
 }
 /** স্ট্যাটাস গ্রুপ — ERP/রাইডারে দ্রুত বোঝার জন্য (নতুন / প্রক্রিয়াধীন / সম্পন্ন / রিটার্ন-ব্যর্থ) */

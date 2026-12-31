@@ -57,6 +57,9 @@ export default function CheckoutPage() {
   // পয়েন্ট বদলানো (Hormozi loyalty) — X পয়েন্ট = ১ টাকা
   const [redeemInput, setRedeemInput] = useState('')
 
+  // চালু টোকেন-ডিলের পণ্য-তালিকা — কার্টে স্টেল ক্লোন-লাইন (ডিল শেষ হয়ে গেছে) আগেই ধরতে
+  const [activeTokenDeals, setActiveTokenDeals] = useState<{ pid: string; endsAt: string | null }[] | null>(null)
+
   // প্রথম-অর্ডার ভেরিফিকেশন
   const [secQs, setSecQs] = useState<{ id: string; question: string }[]>([])
   const [secAnswer, setSecAnswer] = useState('')
@@ -85,7 +88,7 @@ export default function CheckoutPage() {
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop(); void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: GrowthConfig }) => { if (j.ok && j.growth) { setReferralCfg(j.growth.referral); setPointsCfg(j.growth.points); setDeliveryCfg(j.growth.delivery) } }).catch(() => undefined) }, 0)
+    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop(); void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: GrowthConfig }) => { if (j.ok && j.growth) { setReferralCfg(j.growth.referral); setPointsCfg(j.growth.points); setDeliveryCfg(j.growth.delivery) } }).catch(() => undefined); void fetch('/api/deals/active').then((r) => r.json()).then((j: { ok?: boolean; tokenDeals?: { productId: string; endsAt: string | null }[] }) => { if (j.ok) setActiveTokenDeals((j.tokenDeals ?? []).map((d) => ({ pid: d.productId, endsAt: d.endsAt }))) }).catch(() => undefined) }, 0)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -156,6 +159,13 @@ export default function CheckoutPage() {
   // সব জোনের বাইরে হলে অ্যাডমিন-সেট কাস্টম চার্জ)
   const selZone = zones.find((z) => String(z.id) === zoneId)
   const outsideZone = !selZone
+  // পয়েন্ট-রেট ঘোষণা আগে — নিচের tokenTokens-এ এই রেট লাগে। (আগে ঘোষণা না থাকায়
+  // TDZ ReferenceError হয়ে কার্টে একটা ক্লোন(টোকেন) লাইন থাকলেই পুরো চেকআউট ক্র্যাশ করত)
+  const pointsBalance = user?.pointsBalance ?? 0
+  const redeemPoints = Math.max(0, Math.trunc(Number(redeemInput) || 0))
+  const redeemRate = pointsCfg?.pointsPerTaka ?? 1 // ERP ডিফল্টই ১ — ১৳ = ১ টোকেন
+  const minRedeem = pointsCfg?.minRedeemPoints ?? 100
+  const redeemCapPct = pointsCfg?.maxRedeemPct ?? 50
   // ফ্রি-ডেলিভারি সর্বনিম্ন কামাই (ERP হরমোজি-ট্যাব) — X ৳ টাকা বা X টোকেন (ক্লোন-লাইনে কাটা টোকেন,
   // টোকেন-এককেই — সার্ভারও একই নিয়ম) হলে ফ্রি
   const fdMinTk = Number(deliveryCfg?.freeDeliveryMinTk ?? 0)
@@ -169,11 +179,6 @@ export default function CheckoutPage() {
   const couponDiscount = couponInfo?.valid ? (couponInfo.freeDelivery ? 0 : Math.min(couponInfo.discount, subtotal)) : 0
 
   // পয়েন্ট → টাকা প্রিভিউ (চূড়ান্ত হিসাব সার্ভার করবে — একই নিয়ম ক্লায়েন্টেও)
-  const pointsBalance = user?.pointsBalance ?? 0
-  const redeemPoints = Math.max(0, Math.trunc(Number(redeemInput) || 0))
-  const redeemRate = pointsCfg?.pointsPerTaka ?? 10
-  const minRedeem = pointsCfg?.minRedeemPoints ?? 100
-  const redeemCapPct = pointsCfg?.maxRedeemPct ?? 50
   let redeemTakaPreview = 0
   let redeemHint: string | null = null
   if (pointsCfg?.enabled && redeemPoints > 0) {
@@ -186,6 +191,12 @@ export default function CheckoutPage() {
   }
   const pointsDiscount = redeemTakaPreview
 
+  // জোনের মিনিমাম-অর্ডার — ক্লায়েন্টেই আগে-যাচাই (আগে শুধু সার্ভার রিজেক্ট করত,
+  // কাস্টমার শেষ মুহূর্তে 'অর্ডার গ্রহণ হয়নি' লাল টোস্ট খেত)
+  const zoneMinOrder = selZone ? Number(selZone.minOrder) : Number(deliveryCfg?.outsideMinOrder ?? 0)
+  const effectiveSpend = subtotal + (tokenTokens > 0 ? Math.floor(tokenTokens / redeemRate) : 0)
+  const minOrderShort = zoneMinOrder > 0 && effectiveSpend < zoneMinOrder
+
   // ডিল-ফ্রি-ডেলিভারি — কার্টে অন্তত একটি ডিল-পণ্য থাকলে ডেলিভারি ফ্রি (প্রিভিউ; চূড়ান্ত হিসাব সার্ভার করবে)
   const dealFreeDelivery = cart.items.some((i) => i.dealFreeDelivery === true)
   const deliveryFinal = dealFreeDelivery || (couponInfo?.valid && couponInfo.freeDelivery) ? 0 : deliveryPreview
@@ -194,6 +205,8 @@ export default function CheckoutPage() {
 
   // টোকেন-অনলি পণ্যের জন্য কাটা হবে এমন টোকেন + ব্যালেন্স যথেষ্ট কি না (UX-ওয়ার্নিং; সত্য হিসাব সার্ভার করে)
   const tokenShort = tokenTokens > 0 && pointsBalance < tokenTokens + redeemPoints
+
+  const staleTokenLine = activeTokenDeals != null && cart.items.some((i) => i.tokenOnly && !activeTokenDeals.some((d) => d.pid === i.productId))
 
   // ফ্রি-ডেলিভারি প্রগ্রেস — "৳X আর কিনলেই ফ্রি ডেলিভারি" (টাকা বা টোকেন যে-থ্রেশহোল্ডই বাকি থাকুক)
   const fdTkRemain = fdMinTk > 0 ? Math.max(0, fdMinTk - subtotal) : null
@@ -213,10 +226,13 @@ export default function CheckoutPage() {
 
   const saveLocation = async (): Promise<void> => {
     if (!newLoc.label.trim()) { toast('ঠিকানার নাম লিখুন (বাড়ি/দোকান)', 'err'); return }
+    if (newLoc.label.trim().length > 40) { toast('ঠিকানার নাম সর্বোচ্চ ৪০ অক্ষর — ছোট করুন', 'err'); return }
     if (newLoc.address.trim().length < 5) { toast('ঠিকানা লিখুন — ম্যাপে পিন বসালে অটো-আসে', 'err'); return }
     if (!(newLoc.lat >= 20.5 && newLoc.lat <= 26.7 && newLoc.lng >= 88.0 && newLoc.lng <= 92.7)) {
       toast('পিন বাংলাদেশের বাইরে — সঠিক জায়গায় পিন বসান', 'err'); return
     }
+    const phoneTrim = newLoc.receiverPhone.trim()
+    if (phoneTrim.length > 20) { toast('প্রাপকের ফোন নম্বর খুব বড় (সর্বোচ্চ ২০ অক্ষর)', 'err'); return }
     const row = await insertRemote('customer_locations', {
       customerId: user?.id ?? '',
       label: newLoc.label.trim(),
@@ -224,7 +240,7 @@ export default function CheckoutPage() {
       lat: newLoc.lat, lng: newLoc.lng, isDefault: locations.length === 0, isVerified: false,
       ...(newLoc.landmarkNote.trim() ? { landmarkNote: newLoc.landmarkNote.trim().slice(0, 500) } : { landmarkNote: '' }),
       ...(newLoc.receiverName.trim() ? { receiverName: newLoc.receiverName.trim() } : { receiverName: '' }),
-      ...(newLoc.receiverPhone.trim() ? { receiverPhone: newLoc.receiverPhone.trim() } : { receiverPhone: '' }),
+      ...(phoneTrim ? { receiverPhone: phoneTrim } : { receiverPhone: '' }),
       ...(typeof newLoc.accuracy === 'number' && Number.isFinite(newLoc.accuracy) ? { accuracy: newLoc.accuracy } : {}),
     })
     setLocId(String(row.id))
@@ -233,36 +249,21 @@ export default function CheckoutPage() {
     toast('লোকেশন সেভ হয়েছে — ম্যাপ-পিনসহ')
   }
 
-  /** বাতিল হওয়া অর্ডারের আইটেম কার্টে ফেরত — কাস্টমার কিছু হারায় না */
-  const restoreCartFromOrder = async (row: SyncRow): Promise<void> => {
+  /** বাতিল হওয়া অর্ডারের কার্ট হুবহু ফেরত — স্ন্যাপশট থেকে (ক্লোন-ফর্ম + ডিল-দাম সহ)।
+   *  আগে ক্যাটালগ থেকে পুনঃনির্মাণ হতো — ডিল/টোকেন-ফর্ম হারিয়ে ভুল দামে ফিরত আসত। */
+  const restoreCartSnapshot = async (snap: CartItem[]): Promise<void> => {
     try {
-      const items = Array.isArray(row.items) ? (row.items as { productId?: unknown; variantId?: unknown; quantity?: unknown }[]) : []
-      const db = getDb()
-      const [products, variants] = await Promise.all([db.products.toArray(), db.product_variants.toArray()])
-      for (const it of items) {
-        const pid = String(it.productId ?? '')
-        const vid = it.variantId ? String(it.variantId) : ''
-        const p = products.find((x) => String(x.id) === pid)
-        const v = vid ? variants.find((x) => String(x.id) === vid) : undefined
-        if (!p && !v) continue
-        await cart.add({
-          productId: pid,
-          variantId: vid,
-          productTitle: String(p?.title ?? 'পণ্য'),
-          unitName: String(v?.unitName ?? 'পিস'),
-          unitPrice: Number(v?.price ?? p?.currentPrice ?? 0),
-          retailPrice: Number(p?.retailPrice ?? 0),
-          quantity: Math.max(1, Math.trunc(Number(it.quantity ?? 1))),
-          // ক্লোন-ফর্ম আর নেই — বাতিল-অর্ডার ফিরত সবসময় অরিজিনাল (টাকা)-ফর্মেই ফিরে
-        })
-      }
-    } catch { /* ফিরত দিতে ব্যর্থ হলেও কার্ট না থাকার অবস্থা থাকে না — নীরব */ }
+      await cart.clear()
+      for (const it of snap) await cart.add(it)
+    } catch { /* নীরব */ }
   }
 
   const placeOrder = async (): Promise<void> => {
     if (!cart.items.length || !locId || !user) return
     setPlacing(true)
     setPlaceError(null)
+    // স্ন্যাপশট — সার্ভার-রিজেক্ট হলে কার্ট হুবহু এই রূপেই ফেরত যায়
+    const cartSnapshot = [...cart.items]
     try {
       const needVerify = !user.isVerified
       // সার্ভার হুক সর্বোচ্চ ১২৮ অক্ষর নেয় — newId() একাই ৩৬ অক্ষর, নিরাপদ
@@ -274,15 +275,23 @@ export default function CheckoutPage() {
         // ক্লোন-ফর্ম (রুপ ২) — এই লাইন টোকেনে কাটা হবে; সার্ভার যাচাই করে টোকেন-ডিল চালু কি না
         paidWithTokens: i.tokenOnly === true,
       }))
+      // কুপন সাবমিটের সময় আবার যাচাই — টাইপ করার পর মেয়াদ/সীমা শেষ হলে পুরো
+      // অর্ডার রিজেক্ট না খেয়ে কুপনটা বাদ দিয়ে অর্ডার চলবে
+      let couponCode = couponInfo?.valid && couponInfo.code ? couponInfo.code : null
+      if (couponCode && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+        try {
+          const res = await apiFetch<{ valid: boolean; message: string }>('/api/coupons/validate', { body: { code: couponCode, subtotal } })
+          if (!res.valid) { couponCode = null; toast(`কুপন আর চলছে না (${res.message}) — ছাড়া অর্ডার হবে`, 'err') }
+        } catch { /* অফলাইন — সার্ভার যাইহোক যাচাই করবে */ }
+      }
       const result = await insertRemote('orders', {
         customerId: user.id, idempotencyKey: idemKey, paymentMethod: payMethod,
         locationId: locId, zoneId: zoneId || undefined, items, status: 'PENDING', orderNo: 'local-pending',
         notes: null,
-        ...(couponInfo?.valid && couponInfo.code ? { couponCode: couponInfo.code } : {}),
+        ...(couponCode ? { couponCode } : {}),
         ...(pointsCfg?.enabled && redeemPoints >= minRedeem && redeemPoints <= pointsBalance ? { redeemPoints } : {}),
         ...(needVerify && secAnswer.trim() ? { securityAnswer: secAnswer.trim() } : {}),
       })
-      for (const i of cart.items) void enqueueIntent('PURCHASE', i.productId, { total: subtotal, quantity: i.quantity })
       // সিঙ্কের আগেও অর্ডার-কার্ডে আইটেম দেখাতে লোকাল order_items-এ placeholder বসানো —
       // সার্ভারের আসল রো এলে (localPlaceholder ফিল্টার) ওগুলো সরে যায়
       try {
@@ -331,9 +340,9 @@ export default function CheckoutPage() {
           // সার্ভার সত্যিই বাতিল করেছে — মিথ্যা 'গ্রহণ হয়েছে' দেখানো হবে না:
           // ভুল অর্ডার-রো + আউটবক্স এন্ট্রি মুছে কার্ট ফেরত দিয়ে কারণ দেখানো।
           try {
-            if (row) await restoreCartFromOrder(row)
             await db.orders.delete(String(result.id))
             await db.outbox.delete(String(entry.id))
+            await restoreCartSnapshot(cartSnapshot)
           } catch { /* ignore */ }
           toast('অর্ডার গ্রহণ হয়নি', 'err')
           setPlaceError(String(entry.lastError))
@@ -344,6 +353,8 @@ export default function CheckoutPage() {
       }
 
       // সফল সিঙ্ক — আসল নম্বর; অফলাইন/নেট-সমস্যা — নিরাপদে আউটবক্সে আছে, নেট এলেই হবে
+      // ইনটেন্ট-অ্যানালিটিক্স শুধু গ্রহণ হলে (আগে রিজেক্ট-হওয়া অর্ডারও PURCHASE গুনত)
+      for (const i of cart.items) void enqueueIntent('PURCHASE', i.productId, { total: subtotal, quantity: i.quantity })
       const shown = (row ?? result) as SyncRow
       setPlaced(true)
       setPlacedNo(no && no !== 'local-pending' ? no : '')
@@ -417,7 +428,7 @@ export default function CheckoutPage() {
           <p className="text-sm font-bold text-red-700">⚠ অর্ডার গ্রহণ করা হয়নি</p>
           <p className="mt-1 text-sm text-red-600">কারণ: {placeError}</p>
           <p className="mt-1 text-xs text-neutral-500">আপনার কার্ট ফিরিয়ে দেওয়া হয়েছে — সমস্যা ঠিক করে আবার অর্ডার করুন।</p>
-          <button className="mt-2 rounded-lg bg-red-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-700" onClick={() => setPlaceError(null)}>বুঝেছি</button>
+          <button className="mt-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-700" onClick={() => setPlaceError(null)}>বুঝেছি</button>
         </div>
       )}
 
@@ -498,7 +509,7 @@ export default function CheckoutPage() {
               value={zoneId}
               onChange={(e) => { zoneTouchedRef.current = true; setZoneId(e.target.value) }}
             >
-              {zones.map((z) => <option key={String(z.id)} value={String(z.id)}>{String(z.name)} — চার্জ {taka(z.deliveryCharge)}{Number(z.freeDeliveryThreshold) > 0 ? ` · ${taka(z.freeDeliveryThreshold)}+ এ ফ্রি` : ''}</option>)}
+              {zones.map((z) => <option key={String(z.id)} value={String(z.id)}>{String(z.name)} — চার্জ {taka(z.deliveryCharge)}{Number(z.freeDeliveryThreshold) > 0 ? ` (${taka(z.freeDeliveryThreshold)}+ অর্ডারে ফ্রি)` : ''}{Number(z.minOrder) > 0 ? ` · সর্বনিম্ন ${taka(z.minOrder)}` : ''}</option>)}
               {!outsideZone ? null : <option value="">{outsideLabel} — চার্জ {taka(deliveryCfg?.outsideCharge ?? 0)}</option>}
             </select>
             <p className="mt-1 text-[11px] text-neutral-400">
@@ -628,12 +639,14 @@ export default function CheckoutPage() {
 
           <button
             className="rzq-btn-primary w-full py-3 text-sm disabled:bg-neutral-300"
-            disabled={!cart.items.length || !locId || placing || tokenShort || Boolean(user && !user.isVerified && secQs.length === 0)}
+            disabled={!cart.items.length || !locId || placing || tokenShort || minOrderShort || staleTokenLine || Boolean(user && !user.isVerified && (secQs.length === 0 || !secAnswer.trim()))}
             onClick={() => void placeOrder()}
           >
             {placing ? 'অর্ডার হচ্ছে…' : `অর্ডার নিশ্চিত করুন — ${taka(grandTotal)}`}
           </button>
           {tokenShort && <p className="text-center text-xs font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয় — অর্ডার নিশ্চিত করা যাবে না</p>}
+          {minOrderShort && <p className="text-center text-xs font-bold text-red-600">⚠ এই জোনে সর্বনিম্ন অর্ডার {taka(zoneMinOrder)} — আর {taka(Math.max(0, zoneMinOrder - effectiveSpend))} যোগ করুন</p>}
+          {staleTokenLine && <p className="text-center text-xs font-bold text-red-600">⚠ টোকেন-ডিল শেষ হয়ে গেছে — 🎟 চিহ্নিত পণ্য কার্ট থেকে সরিয়ে (টাকা-ফর্মে) আবার যোগ করুন</p>}
           <p className="text-center text-[11px] text-neutral-400">
             চূড়ান্ত দাম সার্ভার যাচাই করবে · {sync.status === 'offline' ? '⚠ অফলাইন — নেট এলেই সিঙ্ক হবে' : '✔ অনলাইন'}
           </p>

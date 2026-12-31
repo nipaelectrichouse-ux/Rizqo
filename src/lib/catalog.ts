@@ -72,7 +72,7 @@ const PRODUCT_SELECT = {
   imagesJson: true, description: true, trustBadges: true,
   basePrice: true, retailPrice: true, currentPrice: true,
   tokenOnly: true,
-  stockMode: true, isActive: true, createdAt: true, updatedAt: true,
+  stockMode: true, stockQty: true, isActive: true, createdAt: true, updatedAt: true,
   categoryId: true,
   category: { select: { name: true, nameBn: true, slug: true, deliveryGroup: true } },
   variants: {
@@ -130,8 +130,13 @@ export function toCardVM(p: ProductRow, rating?: { avg: number; count: number },
   const retail = Number(p.retailPrice)
   const save = Math.max(0, retail - price)
   const imgs = imagesOf(p)
+  // স্টক দৃশ্যমানতা — ভ্যারিয়েন্ট-স্টক যোগফল; ভ্যারিয়েন্ট না থাকলে প্রোডাক্ট-লেভেল
+  // stockQty। আগে ০ → null-এ ভেঙে যেত, ফলে স্টক-শেষ পণ্যও 'অর্ডারের ভিত্তিতে সরবরাহ'
+  // দেখিয়ে কেনা যেত (এখন ০ থাকলে ০-ই যায় — AddToCartBox 'স্টক শেষ' দেখাবে)
   const trackedStock = p.stockMode === 'TRACKED'
-    ? p.variants.reduce((s, v) => s + v.stockQty, 0)
+    ? (p.variants.length > 0
+        ? p.variants.reduce((s, v) => s + v.stockQty, 0)
+        : p.stockQty)
     : null
   return {
     id: p.id,
@@ -150,7 +155,7 @@ export function toCardVM(p: ProductRow, rating?: { avg: number; count: number },
     reviewCount: rating?.count ?? 0,
     variantCount: p.variants.length,
     firstVariantId: p.variants[0]?.id ?? null,
-    stockLeft: trackedStock ? trackedStock : null,
+    stockLeft: trackedStock,
     stockUnlimited: p.stockMode === 'UNLIMITED',
     categoryName: p.category?.nameBn ?? p.category?.name ?? null,
     categorySlug: p.category?.slug ?? null,
@@ -257,7 +262,7 @@ async function listProductsCached(
   cacheTag('catalog-list')
   // ULTRA-FAST: stale ২ মিনিট + revalidate ৫ মিনিট — বারবার ক্লিকে TiDB ঘুরে
   // আসে না, এজ ক্যাশ থেকে তাত্ক্ষণিক। অ্যাডমিন পরিবর্তনে revalidateTag সাথে সাথে।
-  cacheLife({ stale: 120, revalidate: 300, expire: 1800 })
+  cacheLife({ stale: 60, revalidate: 120, expire: 600 })
 
   page = Math.max(1, Math.trunc(page))
   pageSize = Math.min(60, Math.max(6, Math.trunc(pageSize)))
@@ -380,7 +385,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailVM | 
 async function getProductBySlugCached(slug: string): Promise<ProductDetailVM | null> {
   'use cache'
   cacheTag('catalog-list')
-  cacheLife({ stale: 120, revalidate: 300, expire: 1800 })
+  cacheLife({ stale: 60, revalidate: 120, expire: 600 })
 
   const p = await prisma.product.findUnique({
     where: { slug },

@@ -51,11 +51,16 @@ export interface CartRow {
   id: string
   productId: string
   variantId: string
+  productTitle: string
   unitName: string
   unitPrice: number
   retailPrice: number
   quantity: number
-  addedAt: number
+  addedAt?: number
+  /** ক্লোন(টোকেন)-ফর্ম লাইন — টোকেনেই কাটা হবে */
+  tokenOnly?: boolean
+  /** ডিলে ফ্রি-ডেলিভারি টগল ছিল — চেকআউট প্রিভিউতে ডেলিভারি-চার্জ ০ */
+  dealFreeDelivery?: boolean
 }
 
 class RizqoDb extends Dexie {

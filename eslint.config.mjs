@@ -12,6 +12,14 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Sandbox/infra dirs — অ্যাপের অংশ নয়, তবু CI-লিন্ট গেট লাল করত (require()/any)
+    "skills/**",
+    "scripts/**",
+    "upload/**",
+    "tool-results/**",
+    "download/**",
+    "android/**",
+    "db/**",
   ]),
 ]);
 

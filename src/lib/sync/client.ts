@@ -12,6 +12,7 @@
  * ডিবাউন্স। গেস্ট (টোকেন নেই) হলে পুরো চক্র স্কিপ।
  */
 import { getDb, getMeta, setMeta, getDeviceId, type SyncRow } from '@/lib/db'
+import { newId } from '@/lib/id'
 import { apiFetch, ApiError, OfflineError } from '@/lib/api-client'
 import type { SyncMutationResult, SyncPullResponse } from '@/lib/sync/types'
 
@@ -154,12 +155,44 @@ async function flushOutbox(): Promise<number> {
     notify?.({ pendingCount: await db.outbox.count(), deadCount: await deadCount() })
   }
 
+  // রিকনসিলিয়েশন — লোকালে অর্ডার আছে (orderNo 'local-pending') কিন্তু আউটবক্স
+  // এন্ট্রি নেই (আগের নন-অ্যাটমিক insertRemote-এ enqueue ফেল করলে এমন হতো) —
+  // ওগুলো এখানেই নতুন করে কিউ করা, নইলে চিরকাল '⏳ সিঙ্ক হচ্ছে…' দেখাত
+  try {
+    const queuedOrderIds = new Set(all.filter((e) => e.table === 'orders' && e.deadAt == null).map((e) => e.rowId))
+    const locals = (await db.orders.toArray()) as { id?: unknown; orderNo?: unknown; updatedAt?: unknown }[]
+    const orphans = locals.filter(
+      (o) => o.id && (o.orderNo == null || o.orderNo === 'local-pending') && !queuedOrderIds.has(String(o.id)),
+    )
+    if (orphans.length) {
+      for (const o of orphans) {
+        await db.outbox.put({
+          id: newId(),
+          table: 'orders',
+          op: 'insert',
+          rowId: String(o.id),
+          row: o as unknown as Record<string, unknown>,
+          updatedAt: typeof o.updatedAt === 'string' ? o.updatedAt : new Date().toISOString(),
+          createdAt: Date.now(),
+          attempts: 0,
+          ...(uid ? { ownerUserId: uid } : {}),
+        })
+      }
+      notify?.({ pendingCount: await db.outbox.count(), deadCount: await deadCount() })
+    }
+  } catch { /* রিকনসিলিয়েশন ফেল হলেও সাধারণ ফ্লাশ চলবে */ }
+
+  // এই রানে যে-এন্ট্রিগুলো রিজেক্ট খেয়েছে সেগুলো আবার পুশ নয় — তবে তাদের পিছনের
+  // সারি আটকে থাকবে না (আগে প্রথম ব্যাচে একটা poison-এন্ট্রি থাকলে পুরো ফ্লাশ থেমে যেত)
+  const triedThisRun = new Set<string>()
+  let batches = 0
   for (;;) {
-    const batch = await db.outbox
+    if (++batches > 40) break // সেফটি-গার্ড — ~১০০০ মিউটেশন/রান
+    const batch = (await db.outbox
       .orderBy('createdAt')
-      .filter((e) => e.attempts < MAX_ATTEMPTS && e.deadAt == null)
+      .filter((e) => e.attempts < MAX_ATTEMPTS && e.deadAt == null && !triedThisRun.has(e.id))
       .limit(BATCH_SIZE)
-      .toArray()
+      .toArray())
     if (batch.length === 0) break
 
     let res: { ok: true; results: SyncMutationResult[]; serverTime: string }
@@ -182,11 +215,15 @@ async function flushOutbox(): Promise<number> {
         },
       )
     } catch (e) {
-      // নেটওয়ার্ক/সার্ভার-লেভেল ব্যর্থতায়ও ব্যাচের এন্ট্রিতে attempts+lastError বসে —
-      // নইলে UI কারণ দেখাতে পারে না ও পুনরাবৃত্তি অদৃশ্য থাকে (A2)
+      // ব্যাচ-লেভেল ব্যর্থতা (৪২৯ রেট-লিমিট, ৫০০, ৪০১, নেটডাউন, টাইমআউট) = এন্ট্রির দোষ নয় —
+      // আগে প্রতিটায় attempts+১ বসাত, ফলে ~৮ চক্রের ৪২৯/৫০০-ঝড়ে সঠিক অর্ডারও
+      // পার্মানেন্ট dead-letter হয়ে '⚠ সিঙ্ক ব্যর্থ' দেখাত। এখন শুধু কারণ-লেখা বসে,
+      // attempts না বাড়ে — রিট্রাই টাইম-চালিতই। (৪০১-এ কিছু না লিখে ছুঁড়ি —
+      // runSync-এর sessionExpired-পথ সামলাবে)
+      if (e instanceof ApiError && e.status === 401) throw e
       const msg = e instanceof Error ? e.message : 'নেটওয়ার্ক সমস্যা'
       await db.outbox.bulkPut(
-        batch.map((en) => ({ ...en, attempts: en.attempts + 1, lastError: msg, errKind: 'network' as const })),
+        batch.map((en) => ({ ...en, lastError: msg, errKind: 'network' as const })),
       )
       notify?.({ pendingCount: await db.outbox.count(), deadCount: await deadCount() })
       throw e
@@ -197,6 +234,7 @@ async function flushOutbox(): Promise<number> {
     const failed: { key: string; changes: Partial<typeof batch[number]> }[] = []
 
     for (const entry of batch) {
+      triedThisRun.add(entry.id)
       const r = byId.get(entry.id)
       if (!r) {
         failed.push({ key: entry.id, changes: { attempts: entry.attempts + 1, lastError: 'রেসপন্সে রেজাল্ট নেই' } })
@@ -237,8 +275,10 @@ async function flushOutbox(): Promise<number> {
 
     notify?.({ pendingCount: await db.outbox.count(), deadCount: await deadCount() })
 
-    // ব্যাচে কিছু ফেল করলে লুপ চালিয়ে গেলে ওগুলো আবার হাজির হবে — থামুন
-    if (failed.length) break
+    // ফেল-করা এন্ট্রি এই রানে আর পুশ হবে না (triedThisRun)। ব্যাচ সাইজে ভরা ছিল মানে
+    // পিছনে আরো এলিজিবল এন্ট্রি থাকতে পারে — চালিয়ে যাও (poison-এন্ট্রি আর আটকাবে না);
+    // ছোট ব্যাচ মানে বাকি সব এন্ট্রি এই রানেই চেষ্টা হয়ে গেছে — শেষ।
+    if (batch.length < BATCH_SIZE) break
   }
 
   return applied
@@ -284,19 +324,24 @@ async function pullChanges(): Promise<void> {
     }
   } catch { /* ignore — রিফ্রেশ না হলেও সিঙ্ক চলবে */ }
 
+  // hasMore-পুল সংশোধন: সার্ভার প্রতি টেবিলে সবচেয়ে পুরনো take সারি দেয়। আগে প্রতি
+  // রাউন্ডেই কার্সর res.cursor-এ এগিয়ে যেত — ক্যাপ ছাড়ানো টেবিলের বাকি (পুরনো) সারি
+  // কার্সরের আগে চলে যেত আর কখনো ফিরত আসত না (স্থায়ী সাইলেন্ট ডেটা-লস)। এখন
+  // hasMore চলাকালীন baseSince-এই পুনঃপুল হয়; শেষ রাউন্ডে (!anyMore) কার্সর এগোয়।
+  const baseSince = since
   let cursor = since
-  // hasMore হলে একই since-এ আবার পুল — `>=` কার্সরে ডুপ্লিকেট আসে, LWW-মার্জ নিরীক্ষিত।
-  // সীমাবদ্ধ লুপ — বিশাল ডেটায় অসীম চক্র রোধ।
-  for (let round = 0; round < 4; round++) {
+  for (let round = 0; round < 8; round++) {
+    const useSince = cursor
     const res = await apiFetch<SyncPullResponse>('/api/sync/pull', {
       method: 'POST',
-      body: { ...(cursor ? { since: cursor } : {}), ...(refreshIds ? { refreshIds } : {}) },
+      body: { ...(useSince ? { since: useSince } : {}), ...(refreshIds ? { refreshIds } : {}) },
       // pull-এ অনেক টেবিল + serverless কোল্ড স্টার্ট থাকতে পারে — 20s ডিফল্টে
       // অবৈধ রেসপন্স ড্রপ হয়ে সিঙ্ক 'ত্রুটি' দেখাত (প্যারালাইজের পরেও সেফটি মার্জিন)
       timeoutMs: 45_000,
     })
 
     let anyMore = false
+    let putCount = 0
     for (const [table, { rows, hasMore }] of Object.entries(res.tables)) {
       if (hasMore) anyMore = true
       if (!rows.length) continue
@@ -325,12 +370,27 @@ async function pullChanges(): Promise<void> {
           toPut.push(row)
         }
       }
-      if (toPut.length) await t.bulkPut(toPut)
+      if (toPut.length) {
+        putCount += toPut.length
+        await t.bulkPut(toPut)
+      }
     }
 
     cursor = res.cursor
-    await setMeta('last_pull_cursor', res.cursor)
-    if (!anyMore) break
+    if (!anyMore) {
+      // পুরো ডেল্টা শেষ — তখনই কার্সর সেভ; hasMore থাকলে এই কার্সর সেভ করলেই
+      // বাকি সারি চিরতরে স্কিপ হয়ে যেত
+      await setMeta('last_pull_cursor', res.cursor)
+      break
+    }
+    // hasMore কিন্তু নতুন কোনো সারি না এলে বাকিগুলো লোকালে আগেই আছে — ধরা খেয়েছে, শেষ
+    if (putCount === 0) {
+      await setMeta('last_pull_cursor', res.cursor)
+      break
+    }
+    // hasMore — একই baseSince-এ আবার পুল (>= কার্সরে ডুপ্লিকেট আসে, LWW-মার্জ নিরীক্ষিত);
+    // পুরনো কার্সর সাময়িকভাবে ধরে রাখা হয় যাতে ফেল হলে পরের পুলও ঠিক জায়গা থেকে শুরু হয়
+    cursor = baseSince
   }
 }
 

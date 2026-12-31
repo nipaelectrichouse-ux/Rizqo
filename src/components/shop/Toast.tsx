@@ -10,14 +10,17 @@ import { useEffect } from 'react'
 interface ToastState {
   msg: string | null
   kind: 'ok' | 'err'
+  /** নন্স — একই মেসেজ পরপর দিলেও দ্বিতীয়বার দেখায় (আগে Object.is সমান → টোস্ট চুপ) */
+  nonce: number
   show: (m: string, kind?: 'ok' | 'err') => void
 }
 
 export const useToastStore = create<ToastState>()((set) => ({
   msg: null,
   kind: 'ok',
+  nonce: 0,
   show: (m, kind = 'ok') => {
-    set({ msg: m, kind })
+    set((prev) => ({ msg: m, kind, nonce: prev.nonce + 1 }))
   },
 }))
 
@@ -28,11 +31,12 @@ export function toast(m: string, kind: 'ok' | 'err' = 'ok'): void {
 export function ToastHost(): React.ReactElement | null {
   const msg = useToastStore((s) => s.msg)
   const kind = useToastStore((s) => s.kind)
+  const nonce = useToastStore((s) => s.nonce)
   useEffect(() => {
     if (!msg) return
     const t = setTimeout(() => useToastStore.getState().show(''), 2400)
     return () => clearTimeout(t)
-  }, [msg])
+  }, [msg, nonce])
   if (!msg) return null
   return (
     <div className="pointer-events-none fixed left-1/2 top-16 z-[60] -translate-x-1/2 px-4">

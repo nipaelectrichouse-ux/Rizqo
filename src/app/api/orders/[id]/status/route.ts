@@ -34,8 +34,10 @@ const VALID: Record<OrderStatus, OrderStatus[]> = {
   CONFIRMED: ['PACKING', 'CANCELLED'],
   PACKING: ['READY', 'CANCELLED'],
   READY: ['ASSIGNED', 'CANCELLED'],
-  ASSIGNED: ['PICKED_UP', 'CANCELLED'],
-  PICKED_UP: ['ON_THE_WAY'],
+  // ASSIGNED→ASSIGNED = রাইডার রি-অ্যাসাইন (ভুল রাইডার ধরলে আর বাতিল+পুনঃঅর্ডার লাগবে না)
+  ASSIGNED: ['PICKED_UP', 'ASSIGNED', 'CANCELLED'],
+  // PICKED_UP→CANCELLED = স্টাফ-ক্যান্সেল (ON_THE_WAY-তে যেমন ছিল; পিকআপের পরেও বাতিল লাগতে পারে)
+  PICKED_UP: ['ON_THE_WAY', 'CANCELLED'],
   ON_THE_WAY: ['DELIVERED', 'FAILED', 'CANCELLED'],
   FAILED: ['ASSIGNED', 'CANCELLED', 'RETURNED'],
   DELIVERED: ['RETURNED'],
@@ -58,7 +60,9 @@ function canTransition(
   if (to === 'PICKED_UP' || to === 'ON_THE_WAY') return isAssignedRider || ROLE_RANK[role] >= STAFF_RANK
   if (to === 'DELIVERED') return isAssignedRider || ROLE_RANK[role] >= STAFF_RANK
   if (to === 'FAILED') return isAssignedRider || ROLE_RANK[role] >= STAFF_RANK // রাইডার নিজে 'ব্যর্থ' মার্ক করতে পারবে
-  if (to === 'RETURNED') return ROLE_RANK[role] >= STAFF_RANK
+  // RETURNED — স্টাফ সবসময়; নির্ধারিত রাইডারও FAILED-এর পরে পারবে ('ফেরত নিয়েছি'
+  // — পার্সেল হাতে ফিরে এলে রাইডার নিজেই রিটার্ন মার্ক করে জমা দেবে)
+  if (to === 'RETURNED') return ROLE_RANK[role] >= STAFF_RANK || (isAssignedRider && from === 'FAILED')
   return false
 }
 
@@ -155,6 +159,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         restockItems = order.items.filter((item) => {
           const tracked = item.product?.stockMode === 'TRACKED'
           if (!tracked) return false
+          // ফ্যান্টম-স্টক ফিক্স: বিক্রির সময় স্টক সত্যিই কমেছিল (stockDecremented=true)
+          // শুধু তখনই ফেরত হবে — স্টক-০ লেগাসি পণ্য বিক্রি হয়েছিল কমা ছাড়াই,
+          // বাতিল করলে আগে বাতাস থেকে স্টক তৈরি হতো
+          if (item.stockDecremented !== true) return false
           return !doneKeys.has(`${item.productId}:${item.variantId ?? '-'}`)
         })
       }
@@ -279,7 +287,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
             data: { soldCount: { decrement: item.quantity }, updatedAt: now },
           })
         }
-        const o = await tx.order.update({ where: { id }, data: data as never })
+        const o = await tx.order.update({
+          where: { id },
+          data: data as never,
+          // নিরাপত্তা: deliveryOtp/otpAttempts রেসপন্সে যাবে না — রাইডার/স্টাফের
+          // transition-কলের devtools-এও কাস্টমারের OTP পড়া যেত না
+          select: { id: true, orderNo: true, status: true, statusNote: true, riderId: true, updatedAt: true },
+        })
         await tx.orderTimeline.create({
           data: {
             id: newId(),

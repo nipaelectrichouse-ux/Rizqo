@@ -46,7 +46,13 @@ async function main(): Promise<void> {
   console.log('╚════════════════════════════════════════╝')
 
   // ─── অ্যাডমিন লগইন ───
-  const admin = await api('/api/auth/login', { method: 'POST', body: { phone: process.env.ADMIN_PHONE ?? '01700000001', password: process.env.ADMIN_PASSWORD ?? 'Rizqo-Admin-2026!secure', deviceId: 'test-phase8', platform: 'WEB' } })
+  // টেস্ট-নিজস্ব সাময়িক অ্যাডমিন — production অ্যাডমিনের পাসওয়ার্ড টেস্টে হার্ডকোড ছিল
+  const { prisma } = await import('../src/lib/prisma')
+  const { hashPassword } = await import('../src/lib/auth/password')
+  const tempPhone = `019${Math.floor(10000000 + Math.random() * 89999999)}`
+  const tempAdmin = await prisma.user.create({ data: { id: `ph8admin-${Date.now()}`, name: 'ফেজ৮ টেস্ট অ্যাডমিন', phone: tempPhone, role: 'admin', isVerified: true, verifiedAt: new Date(), referralCode: `P8${Date.now() % 100000}`, createdAt: new Date(), updatedAt: new Date() } })
+  await prisma.authIdentity.create({ data: { userId: tempAdmin.id, provider: 'phone_password', identifier: tempPhone, secretHash: await hashPassword('Phase8-Admin-Test-2026!'), isVerified: true, updatedAt: new Date() } })
+  const admin = await api('/api/auth/login', { method: 'POST', body: { phone: tempPhone, password: 'Phase8-Admin-Test-2026!', deviceId: 'test-phase8', platform: 'WEB' } })
   const adminToken = String(admin.json.token ?? '')
   check('অ্যাডমিন লগইন', admin.status === 200 && adminToken.length > 10)
 
@@ -121,7 +127,7 @@ async function main(): Promise<void> {
     const right = await api('/api/sync/push', {
       method: 'POST',
       token: custToken,
-      body: { deviceId: 'test-phase8-cust', mutations: [{ id: 'ph8-right-1', table: 'orders', op: 'insert', rowId: 'ph8order-right', updatedAt: new Date().toISOString(), row: { customerId: reg.json.user ? (reg.json.user as Json).id : '', idempotencyKey: 'ph8-idem-right-001', paymentMethod: 'COD', securityAnswer: 'রিজকো মডেল স্কুল', items: [{ productId: prod.id, variantId: variant?.id ?? undefined, quantity: 1 }] } }] },
+      body: { deviceId: 'test-phase8-cust', mutations: [{ id: `ph8-right-${Date.now()}`, table: 'orders', op: 'insert', rowId: `ph8order-right-${Date.now()}`, updatedAt: new Date().toISOString(), row: { customerId: reg.json.user ? (reg.json.user as Json).id : '', idempotencyKey: `ph8-idem-right-${Date.now()}`, paymentMethod: 'COD', securityAnswer: 'রিজকো মডেল স্কুল', items: [{ productId: prod.id, variantId: variant?.id ?? undefined, quantity: 1 }] } }] },
     })
     const rres = (right.json.results ?? []) as Array<Json>
     check('সঠিক উত্তরে অর্ডার applied', rres[0]?.status === 'applied' || rres[0]?.status === 'duplicate', JSON.stringify(rres[0]?.status ?? right.json))
@@ -147,8 +153,9 @@ async function main(): Promise<void> {
   }
 
   // ─── ৫. Due-ledger API ───
+  // বাকি-খাতা (DueLedger) সিস্টেম বাদ দেওয়া হয়েছে (মালিকের নির্দেশে) — 404-ই সঠিক
   const due = await api('/api/admin/due-ledger', { token: adminToken })
-  check('Due-ledger GET 200', due.status === 200)
+  check('Due-ledger সরানো (404)', due.status === 404)
   const hist = firstWithPhone
     ? await api(`/api/admin/price-history?productId=${'x'.repeat(20)}`, { token: adminToken })
     : null

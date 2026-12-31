@@ -26,7 +26,7 @@ import { validatePassword } from '@/lib/auth/password'
 import { encryptSecret, setIdentitySecret, decryptSecret } from '@/lib/auth/vault'
 import { hashPassword } from '@/lib/auth/password'
 import { revokeAllSessions } from '@/lib/auth/session'
-import { normalizePhone } from '@/lib/phone'
+import { normalizePhone, maskPhone } from '@/lib/phone'
 import { audit } from '@/lib/audit'
 import { newId, newReferralCode } from '@/lib/id'
 
@@ -85,7 +85,18 @@ export const GET = withUser(async (ctx) => {
       prisma.user.count({ where: where as never }),
     ])
 
-    return ok({ users, total, take, skip })
+    return ok({
+      users: users.map((u) => ({
+        ...u,
+        // admin/super_admin পূর্ণ ফোন দেখে (R4 — vault/reveal ফিচারের সাথে সামঞ্জস্য);
+        // manager-এর নিচের স্টাফ মাস্কড — পূর্ণ নম্বর লাগলে অডিটেড reveal-phone পথ আছে
+        // (আগে staff_sales-ও লিস্টে সব কাস্টমারের পূর্ণ ফোন পেত — mask-ডিজাইন বাইপাস)
+        phone: ROLE_RANK[ctx.user.role] >= 80 ? u.phone : maskPhone(u.phone),
+      })),
+      total,
+      take,
+      skip,
+    })
   } catch (e) {
     return fail(e)
   }
@@ -177,6 +188,13 @@ export const PATCH = withUser(async (ctx) => {
     const action = str(body.action, { field: 'action', required: true })!
     const target = await prisma.user.findUnique({ where: { id } })
     if (!target) throw new AppError(404, 'NOT_FOUND', 'ইউজার পাওয়া যায়নি')
+
+    // প্রিভিলেজ-এসকেলেশন বন্ধ — নিজের চেয়ে সম-বা-উঁচু র‍্যাঙ্কের টার্গেটে কোনো
+    // মিউটেটিং-অ্যাকশন নয় (আগে manager(৬০) admin(৮০)-কে ব্লক/এডিট/পয়েন্ট-কাট করতে পারত;
+    // শুধু super_admin-টার্গেট শিল্ড ছিল)
+    if (id !== ctx.user.id && ROLE_RANK[target.role] >= ROLE_RANK[ctx.user.role]) {
+      throw new AppError(403, 'FORBIDDEN', 'নিজের সম-বা-উঁচু র‍্যাঙ্কের ইউজার বদলাতে super_admin হতে হবে')
+    }
 
     if (action === 'block' || action === 'unblock') {
       if (target.role === 'super_admin') throw new AppError(403, 'FORBIDDEN', 'super_admin কে ব্লক করা যাবে না')

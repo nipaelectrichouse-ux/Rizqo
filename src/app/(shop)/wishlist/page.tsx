@@ -17,7 +17,7 @@ export default function WishlistPage() {
   const { status } = useAuthStore()
   const [items, setItems] = useState<ProductCardVM[]>([])
   const [loaded, setLoaded] = useState(false)
-  const [tokenRate, setTokenRate] = useState(10)
+  const [tokenRate, setTokenRate] = useState(1)
 
   // টোকেন-অনলি পণ্যের সঠিক টোকেন-দামের রেট (ক্যাশড এন্ডপয়েন্ট — প্রায় ফ্রি)
   useEffect(() => {

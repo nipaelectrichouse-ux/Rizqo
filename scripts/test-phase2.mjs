@@ -37,7 +37,10 @@ const reg = await api('/api/auth/register', {
   body: { name: 'ইন্টিগ্রেশন টেস্ট', phone, password: 'test12345', deviceId: 'itest-1' },
 })
 t('রেজিস্টার 201', reg.status === 201 && reg.json.ok)
-t('ওয়েলকাম গিফট ৳50', reg.json?.wallet?.balance === '50')
+// ওয়ালেট-সিস্টেম বাদ (টোকেন-সিস্টেম); উপহার এখন শুধু রেফারেল-কোড দিয়ে জয়েনে —
+// কোড ছাড়া জয়েন = ০ টোকেন (register-route নিয়ম)
+t('ওয়ালেট-সিস্টেম বাদ (wallet ফিল্ড নেই)', reg.json?.wallet === undefined)
+t('কোড-ছাড়া জয়েনে কোনো টোকেন নেই (নিয়ম অনুযায়ী)', Number(reg.json?.user?.pointsBalance ?? 0) === 0)
 const REG_TOKEN = reg.json?.token
 t('টোকেন এসেছে', typeof REG_TOKEN === 'string' && REG_TOKEN.startsWith('rzq1_'))
 
@@ -71,7 +74,7 @@ t('অথেন্টিকেটেড 401', anon.status === 401)
 const pull = await api('/api/sync/pull', { token: TOKEN, body: {} })
 t('পুল 200', pull.status === 200 && pull.json.ok)
 t('ক্যাটালগ টেবিল এসেছে', ['zones', 'categories', 'products', 'product_variants', 'banners', 'offers', 'price_history'].every((k) => Array.isArray(pull.json.tables[k]?.rows)))
-t('পুলে পার্সোনাল টেবিলও', ['orders', 'wallet_txns', 'customer_locations', 'referrals'].every((k) => Array.isArray(pull.json.tables[k]?.rows)))
+t('পুলে পার্সোনাল টেবিলও', ['orders', 'customer_locations', 'referrals'].every((k) => Array.isArray(pull.json.tables[k]?.rows)))
 t('intent_events পুল নয় (push-only)', pull.json.tables.intent_events === undefined)
 t('সিড করা প্রোডাক্ট এসেছে', (pull.json.tables.products?.rows?.length ?? 0) >= 2)
 const CURSOR = pull.json.cursor

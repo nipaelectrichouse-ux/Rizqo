@@ -21,11 +21,15 @@ export function Countdown({ endsAt, className = '', size = 'md' }: { endsAt: str
   // lazy initializer + interval — effect-বডিতে সরাসরি setState নেই (react-hooks/set-state-in-effect পরিষ্কার);
   // SSR↕ক্লায়েন্ট ঘড়ি-স্কিউ সামান্য হলে suppressHydrationWarning ঢেকে দেয়, প্রথম টিকেই সঠিক হয়।
   const [now, setNow] = useState(() => Date.now())
+  const endMs = endsAt != null && !Number.isNaN(Date.parse(endsAt)) ? Date.parse(endsAt) : null
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000)
+    // শেষ-সময়ের পরে টিক না-এলে রি-রেন্ডার বন্ধ (ব্যাটারি-বান্ধব); ইন্টারভাল ক্লিনআপ করে
+    const t = setInterval(() => {
+      if (endMs == null || Date.now() < endMs) setNow(Date.now())
+    }, 1000)
     return () => clearInterval(t)
-  }, [])
+  }, [endMs])
 
   if (!endsAt) return null
   const end = Date.parse(endsAt)

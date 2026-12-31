@@ -65,18 +65,36 @@ export async function writeLocal(table: string, row: Record<string, unknown>): P
   await getDb().table(table).put(row)
 }
 
-/** insert প্যাটার্ন: লোকাল লেখা + আউটবক্স */
+/** insert প্যাটার্ন: লোকাল লেখা + আউটবক্স — এক ট্রানজেকশনে (আগে দুই-ধাপ ছিল:
+ *  লোকাল লেখা হয়ে enqueue ফেল হলে রো চিরকাল 'local-pending' অবস্থায় আটকে থাকত) */
 export async function insertRemote(
   table: string,
   fields: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const row = makeRow(fields)
-  await writeLocal(table, row)
-  await enqueue({ table, op: 'insert', rowId: row.id as string, row })
+  const db = getDb()
+  const ownerUserId = await currentOwnerUserId()
+  const entry = {
+    id: newId(),
+    table,
+    op: 'insert' as const,
+    rowId: row.id as string,
+    row,
+    updatedAt: (row.updatedAt as string) ?? new Date().toISOString(),
+    createdAt: Date.now(),
+    attempts: 0,
+    ...(ownerUserId ? { ownerUserId } : {}),
+  }
+  await db.transaction('rw', db.table(table), db.outbox, async () => {
+    await db.table(table).put(row)
+    await db.outbox.put(entry)
+  })
+  const { scheduleSync } = await import('./client')
+  scheduleSync()
   return row
 }
 
-/** update প্যাটার্ন: লোকাল রো মার্জ + সম্পূর্ণ রো আউটবক্সে (LWW full-row) */
+/** update প্যাটার্ন: লোকাল রো মার্জ + সম্পূর্ণ রো আউটবক্সে (LWW full-row) — এক ট্রানজেকশনে */
 export async function updateRemote(
   table: string,
   rowId: string,
@@ -86,8 +104,24 @@ export async function updateRemote(
   const existing = await db.table(table).get(rowId)
   if (!existing) throw new Error(`${table}/${rowId} লোকাল রো নেই`)
   const row: Record<string, unknown> = { ...existing, ...patch, updatedAt: new Date().toISOString() }
-  await writeLocal(table, row)
-  await enqueue({ table, op: 'update', rowId, row })
+  const ownerUserId = await currentOwnerUserId()
+  const entry = {
+    id: newId(),
+    table,
+    op: 'update' as const,
+    rowId,
+    row,
+    updatedAt: (row.updatedAt as string),
+    createdAt: Date.now(),
+    attempts: 0,
+    ...(ownerUserId ? { ownerUserId } : {}),
+  }
+  await db.transaction('rw', db.table(table), db.outbox, async () => {
+    await db.table(table).put(row)
+    await db.outbox.put(entry)
+  })
+  const { scheduleSync } = await import('./client')
+  scheduleSync()
 }
 
 /** delete প্যাটার্ন: লোকাল থেকে তৎক্ষণাৎ সরানো + আউটবক্স */

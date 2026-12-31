@@ -9,6 +9,7 @@
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson, str } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
+import { enforceRateLimit } from '@/lib/auth/rate-limit'
 import { audit } from '@/lib/audit'
 
 interface Body {
@@ -17,6 +18,8 @@ interface Body {
 
 export const POST = withUser(async ({ req, user, sessionId }) => {
   try {
+    // রেট-লিমিট — কম্প্রোমাইজড স্টাফ-সেশন দিয়ে কাস্টমার-বুক ব্রুট-স্ক্রেপ বন্ধ
+    enforceRateLimit(`reveal:${user.id}`, 20, 60_000, 'এত দ্রুত অনেকবার নম্বর খোলা হচ্ছে — একটু অপেক্ষা করুন')
     const body = await readJson<Body>(req)
     const orderId = str(body.orderId, { field: 'অর্ডার আইডি', min: 5, max: 64, required: true })!
 

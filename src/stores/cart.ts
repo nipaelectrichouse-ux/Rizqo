@@ -38,6 +38,7 @@ export const useCartStore = create<CartState>()((set, get) => ({
   loaded: false,
 
   load: async () => {
+    if (get().loaded) return // আগে প্রতি render-চক্রে Dexie পড়ত — অসীম লুপ (cart/page-এর useEffect-এ পুরো state অবজেক্ট ডিপ ছিল)
     try {
       const rows = await getDb().cart.toArray()
       set({ items: rows as unknown as CartItem[], loaded: true })
@@ -48,25 +49,33 @@ export const useCartStore = create<CartState>()((set, get) => ({
 
   add: async (item) => {
     const db = getDb()
+    // অ্যাটমিক add — Dexie ট্রানজেকশনের ভেতরে ডিডুপ-খোঁজা + লেখা। আগে স্টোর-স্ন্যাপশট
+    // থেকে খুঁজত — দুটো দ্রুত ট্যাপ দুটো লাইন বানাত (badge ৯ বনাম পেজ ৩ আইটেমের কারণ)।
     // ডিডুপ শর্ত — productId + variantId + ফর্ম (টাকা/টোকেন) তিনটাই:
-    // একই পণ্যের অরিজিনাল(টাকা) ও ক্লোন(টোকেন) লাইন কার্টে পাশাপাশি থাকতে পারে —
-    // ফর্ম না-মিলালে দ্বিতীয় ফর্মটা প্রথমটার পরিমাণ বাড়িয়ে দিত (ফর্ম হারিয়ে যেত)
-    const existing = get().items.find((i) => i.productId === item.productId && i.variantId === item.variantId && Boolean(i.tokenOnly) === Boolean(item.tokenOnly))
-    if (existing) {
-      await get().setQty(existing.id, existing.quantity + item.quantity)
-      return
-    }
-    const row: CartItem = { id: newId(), ...item }
-    await db.cart.put(row as never)
-    set({ items: [...get().items, row] })
+    // একই পণ্যের অরিজিনাল(টাকা) ও ক্লোন(টোকেন) লাইন কার্টে পাশাপাশি থাকতে পারে।
+    await db.transaction('rw', db.cart, async () => {
+      const all = (await db.cart.toArray()) as unknown as CartItem[]
+      const existing = all.find((i) => i.productId === item.productId && i.variantId === item.variantId && Boolean(i.tokenOnly) === Boolean(item.tokenOnly))
+      if (existing) {
+        // মার্জে সর্বশেষ দাম/ডিল-ফ্ল্যাগ রাখা হয় — আগের স্টেল দামে লাইন জমে যেত
+        await db.cart.put({ ...existing, quantity: Math.min(999, existing.quantity + item.quantity), unitPrice: item.unitPrice, retailPrice: item.retailPrice, dealFreeDelivery: item.dealFreeDelivery })
+      } else {
+        await db.cart.put({ id: newId(), addedAt: Date.now(), ...item })
+      }
+    })
+    const rows = (await db.cart.toArray()) as unknown as CartItem[]
+    set({ items: rows })
     void enqueueIntent('ADD_TO_CART', item.productId, { unitName: item.unitName, quantity: item.quantity })
   },
 
   setQty: async (id, qty) => {
     const db = getDb()
     if (qty <= 0) return get().remove(id)
-    const items = get().items.map((i) => (i.id === id ? { ...i, quantity: qty } : i))
-    await db.cart.put(items.find((i) => i.id === id) as never)
+    const q2 = Math.min(999, Math.max(1, Math.trunc(qty))) // সার্ভার ১-৯৯৯ নেয় — এখানেও ক্ল্যাম্প
+    const items = get().items.map((i) => (i.id === id ? { ...i, quantity: q2 } : i))
+    const row = items.find((i) => i.id === id)
+    if (!row) return
+    await db.cart.put(row)
     set({ items })
   },
 

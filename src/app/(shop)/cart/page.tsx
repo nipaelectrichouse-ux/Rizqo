@@ -32,18 +32,25 @@ export default function CartPage() {
   // ঠিকানা সব জোনের বাইরে হলে বার লুকায় (জোনের-বাইরে ফ্রি-ডেলিভারি প্রযোজ্য নয়)
   const [freeAt, setFreeAt] = useState<number | null>(null)
   const [outsideArea, setOutsideArea] = useState(false)
-  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন (পাবলিক /api/growth); ডিফল্ট ১০
-  const [tokenRate, setTokenRate] = useState(10)
+  // ERP হরমোজি-থ্রেশহোল্ড — X ৳ টাকা বা X টোকেন (জোন-থ্রেশহোল্ডের সাথে সস্ততমটা বারে দেখানো)
+  const [fdTk, setFdTk] = useState<number>(0)
+  const [fdTokens, setFdTokens] = useState<number>(0)
+  // টোকেন রেট — ১ টাকা = pointsPerTaka টোকেন (পাবলিক /api/growth); ERP ডিফল্ট ১
+  const [tokenRate, setTokenRate] = useState(1)
 
   useEffect(() => {
-    void cart.load()
-  }, [cart])
+    void useCartStore.getState().load() // আগে পুরো state-অবজেক্ট ডিপ ছিল → অসীম render-লুপ
+  }, [])
 
-  // টোকেন রেট ফেচ — টোকেন-অনলি আইটেমের দাম টোকেনে দেখাতে (ব্যর্থ হলে ডিফল্ট ১০)
+  // টোকেন রেট + ERP ফ্রি-ডেলিভারি কনফিগ ফেচ
   useEffect(() => {
-    fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { points?: { pointsPerTaka?: number } } }) => {
+    fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { points?: { pointsPerTaka?: number }; delivery?: { freeDeliveryMinTk?: number; freeDeliveryMinTokens?: number } } }) => {
       const rate = Number(j?.growth?.points?.pointsPerTaka)
       if (Number.isFinite(rate) && rate >= 1) setTokenRate(Math.trunc(rate))
+      const tk = Number(j?.growth?.delivery?.freeDeliveryMinTk)
+      if (Number.isFinite(tk) && tk > 0) setFdTk(Math.trunc(tk))
+      const toks = Number(j?.growth?.delivery?.freeDeliveryMinTokens)
+      if (Number.isFinite(toks) && toks > 0) setFdTokens(Math.trunc(toks))
     }).catch(() => undefined)
   }, [])
 
@@ -89,12 +96,25 @@ export default function CartPage() {
     }).catch(() => undefined)
   }, [])
 
-  const { subtotal, tokenSubtotal, savings, count } = cartTotals(cart.items)
+  const { subtotal, savings, count } = cartTotals(cart.items)
   // টোকেন-অনলি আইটেমের জন্য লাগবে এমন টোকেন (টাকা → রেট দিয়ে টোকেন)
-  // প্রতি-লাইন ceil — সার্ভার (order.ts:308) যেভাবে করে, নইলে ১-২ টোকেন এমন-এমন রিজেক্ট খায়
+  // প্রতি-লাইন ceil — সার্ভার (order.ts) যেভাবে করে, নইলে ১-২ টোকেন এমন-এমন রিজেক্ট খায়
   const tokenNeeded = cart.items.filter((i) => i.tokenOnly).reduce((s, i) => s + Math.ceil(Math.max(0, i.unitPrice * i.quantity) * Math.max(1, tokenRate)), 0)
   const tokenBalance = user?.pointsBalance ?? 0
   const tokenShort = tokenNeeded > 0 && tokenBalance < tokenNeeded
+
+  // ফ্রি-ডেলিভারি — সব শর্তের মধ্যে সস্ততম বাকি-থ্রেশহোল্ট: জোন-থ্রেশহোল্ট (টাকা),
+  // ERP freeDeliveryMinTk (টাকা) বা freeDeliveryMinTokens (টোকেন — OR শর্ত)
+  const zoneFreeAt = freeAt != null && freeAt > 0 ? freeAt : null
+  const tkFreeAt = fdTk > 0 ? fdTk : null
+  const tokenFreeAt = fdTokens > 0 ? fdTokens : null
+  const tkCandidates = [zoneFreeAt, tkFreeAt].filter((v): v is number => v != null)
+  const tkRemain = tkCandidates.length ? Math.max(0, Math.min(...tkCandidates) - subtotal) : null
+  const tokenRemain = tokenFreeAt != null ? Math.max(0, tokenFreeAt - tokenNeeded) : null
+  const freeUnlock = (tkCandidates.length && Math.min(...tkCandidates) > 0 && subtotal >= Math.min(...tkCandidates))
+    || (tokenFreeAt != null && tokenNeeded >= tokenFreeAt)
+  const bestRemain = tkRemain != null && (tokenRemain == null || tkRemain <= tokenRemain) ? tkRemain : tokenRemain
+  const bestUnit = (tkRemain != null && (tokenRemain == null || tkRemain <= tokenRemain)) ? 'tk' : 'token'
 
   if (!cart.loaded) {
     return <p className="animate-pulse py-16 text-center text-sm text-neutral-500">কার্ট লোড হচ্ছে…</p>
@@ -102,7 +122,9 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <h1 className="text-lg font-extrabold text-neutral-800">শপিং কার্ট <span className="text-sm font-normal text-neutral-400">({count.toLocaleString('bn-BD')} আইটেম)</span></h1>
+      <h1 className="text-lg font-extrabold text-neutral-800">
+        শপিং কার্ট <span className="text-sm font-normal text-neutral-400">({cart.items.length.toLocaleString('bn-BD')} পণ্য · {count.toLocaleString('bn-BD')} পিস)</span>
+      </h1>
 
       {cart.items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-neutral-300 p-10 text-center">
@@ -127,7 +149,7 @@ export default function CartPage() {
                     <Link href={`/product/${slug}`} className="h-20 w-20 flex-none overflow-hidden rounded-lg bg-neutral-100">
                       {img ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={img} alt={i.productTitle} className="h-full w-full object-cover" />
+                        <img src={img} alt={i.productTitle} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                       ) : (
                         <span className="flex h-full w-full items-center justify-center text-xl font-bold text-neutral-400">{i.productTitle.charAt(0)}</span>
                       )}
@@ -150,7 +172,7 @@ export default function CartPage() {
                       <div className="flex items-center overflow-hidden rounded-lg border border-neutral-300">
                         <button onClick={() => void cart.setQty(i.id, i.quantity - 1)} className="h-11 w-11 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="কমান">−</button>
                         <span className="w-8 text-center text-sm font-bold">{i.quantity.toLocaleString('bn-BD')}</span>
-                        <button onClick={() => void cart.setQty(i.id, i.quantity + 1)} className="h-11 w-11 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="বাড়ান">+</button>
+                        <button onClick={() => void cart.setQty(i.id, i.quantity + 1)} disabled={i.quantity >= 999} className="h-11 w-11 text-lg text-neutral-600 hover:bg-neutral-100 disabled:text-neutral-300" aria-label="বাড়ান">+</button>
                       </div>
                       <button onClick={() => void cart.remove(i.id)} className="text-xs font-semibold text-red-500 hover:underline">সরান</button>
                     </div>
@@ -174,26 +196,33 @@ export default function CartPage() {
                 ঠিকানা জোনের বাইরে হলে বারের বদলে স্পষ্ট নোট */}
             {outsideArea && (
               <div className="rounded-lg bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500">
-                📍 আপনার ডিফল্ট ঠিকানা ডেলিভারি-জোনের বাইরে — ফ্রি-ডেলিভারি প্রযোজ্য নয়। চেকআউটে ঠিকানা অনুযায়ী চার্জ দেখা যাবে।
+                📍 আপনার ডিফল্ট ঠিকানা ডেলিভারি-জোনের বাইরে — চেকআউটে ঠিকানা অনুযায়ী চার্জ দেখা যাবে।
               </div>
             )}
-            {freeAt != null && freeAt > 0 && (
-              subtotal >= freeAt ? (
-                <div className="rounded-lg bg-green-50 px-3 py-2.5 text-xs font-bold text-green-700">
-                  🎉 অভিনন্দন! আপনার এই অর্ডারে ডেলিভারি ফ্রি — {taka(freeAt)}+ অর্ডারে সবসময় ফ্রি
-                </div>
-              ) : (
-                <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2.5">
+            {!outsideArea && freeUnlock && (
+              <div className="rounded-lg bg-green-50 px-3 py-2.5 text-xs font-bold text-green-700">
+                🎉 অভিনন্দন! এই অর্ডারে ডেলিভারি ফ্রি আনলক
+              </div>
+            )}
+            {!outsideArea && !freeUnlock && bestRemain != null && (
+              <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2.5">
+                {bestUnit === 'tk' ? (
                   <p className="text-xs font-bold text-orange-800">
-                    🚚 আর <b className="text-sm">{taka(freeAt - subtotal)}</b> কিনলেই ফ্রি ডেলিভারি!
+                    🚚 আর <b className="text-sm">{taka(bestRemain)}</b> কিনলেই ফ্রি ডেলিভারি!
                   </p>
-                  <p className="mt-0.5 text-[11px] text-orange-600">আরেকটা পণ্য যোগ করে ডেলিভারি চার্জ বাঁচান</p>
-                  <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-orange-100">
-                    <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-teal-500 transition-all duration-500" style={{ width: `${Math.min(100, Math.max(2, Math.round((subtotal / freeAt) * 100)))}%` }} />
-                  </div>
-                  <p className="mt-1 text-right text-[10px] text-orange-500">{taka(subtotal)} / {taka(freeAt)}</p>
+                ) : (
+                  <p className="text-xs font-bold text-orange-800">
+                    🎟 আর <b className="text-sm">{tokenAmt(bestRemain)}</b> টোকেন-পণ্য কিনলেই ফ্রি ডেলিভারি!
+                  </p>
+                )}
+                <p className="mt-0.5 text-[11px] text-orange-600">আরেকটা পণ্য যোগ করে ডেলিভারি চার্জ বাঁচান</p>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-orange-100">
+                  <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-teal-500 transition-all duration-500" style={{ width: `${Math.min(100, Math.max(2, bestUnit === 'tk' && tkCandidates.length ? Math.round(((Math.min(...tkCandidates) - bestRemain) / Math.min(...tkCandidates)) * 100) : 0))}%` }} />
                 </div>
-              )
+                <p className="mt-1 text-right text-[10px] text-orange-500">
+                  {bestUnit === 'tk' && tkCandidates.length ? `${taka(Math.min(...tkCandidates) - bestRemain)} / ${taka(Math.min(...tkCandidates))}` : `${tokenAmt(tokenFreeAt != null ? tokenFreeAt - bestRemain : 0)} / ${tokenAmt(tokenFreeAt ?? 0)}`}
+                </p>
+              </div>
             )}
             <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
             <div className="mt-3 space-y-1.5 text-sm">

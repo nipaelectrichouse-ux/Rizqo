@@ -2,10 +2,13 @@
  * রিজকো — GET /api/geo/search?q=… — ঠিকানা-সার্চ সার্ভার-প্রক্সি (Nominatim)
  * বাংলাদেশ-লকড viewbox + countrycodes; 60s এজ-ক্যাশ — জনপ্রিয় সার্চ দ্রুত ফেরত আসে।
  */
-import { AppError, fail, ok } from '@/lib/api'
+import { AppError, fail, ok, getIp } from '@/lib/api'
+import { enforceRateLimit } from '@/lib/auth/rate-limit'
 
 export async function GET(req: Request): Promise<Response> {
   try {
+    // পাবলিক প্রক্সি — আন-লিমিটেড দিলে কেউ চাপ দিয়ে সাইটের Nominatim-আইডেন্টিটি ব্যান করাতে পারত
+    enforceRateLimit(`geo:${getIp(req)}`, 30, 60_000, 'খুব দ্রুত ঠিকানা-সার্চ — একটু অপেক্ষা করুন')
     const url = new URL(req.url)
     const q = (url.searchParams.get('q') ?? '').trim().slice(0, 120)
     if (!q) throw new AppError(400, 'VALIDATION', 'q দরকার')

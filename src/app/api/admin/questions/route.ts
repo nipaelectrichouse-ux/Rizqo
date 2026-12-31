@@ -8,6 +8,7 @@
 import { prisma } from '@/lib/prisma'
 import { AppError, fail, ok, readJson, str } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
+import { maskPhone } from '@/lib/phone'
 
 export const GET = withUser(async ({ req }) => {
   try {
@@ -30,7 +31,8 @@ export const GET = withUser(async ({ req }) => {
         },
       },
     })
-    return ok({ questions: rows })
+    // স্টাফ-লিস্টে ফোন মাস্কড — mask-ডিজাইনের সাথে সামঞ্জস্য
+    return ok({ questions: rows.map((r) => ({ ...r, user: { ...r.user, phone: maskPhone(r.user?.phone ?? '') } })) })
   } catch (e) {
     return fail(e)
   }

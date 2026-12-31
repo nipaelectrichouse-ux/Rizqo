@@ -71,3 +71,44 @@ export async function activeDealMap(now = new Date()): Promise<Map<string, DealI
   }
   return map
 }
+
+/**
+ * ফর্ম-ভিত্তিক ডুয়াল ম্যাপ — টাকা-ডিল ও টোকেন-ডিল আলদা। অর্ডার-হুক ক্লায়েন্টের
+ * চাওয়া ফর্মের ডিল নেয় (স্টোরফ্রন্ট সেকশনে যে-দাম দেখায় সেটাই বিল হয়)।
+ * এক পণ্য দুই ফর্মের ডিলেই থাকলে দুই ম্যাপেই সবচেয়ে সাম্প্রতিক ডিলটা জেতে।
+ */
+export async function activeDealMapsByForm(
+  now = new Date(),
+): Promise<{ money: Map<string, DealInfo>; token: Map<string, DealInfo> }> {
+  const deals = await prisma.flashDeal.findMany({
+    where: { isActive: true },
+    include: { items: { select: { productId: true } } },
+  })
+  const money = new Map<string, DealInfo>()
+  const token = new Map<string, DealInfo>()
+  const sorted = deals.filter((d) => dealAppliesNow(d, now)).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+  for (const d of sorted) {
+    const info: DealInfo = {
+      id: d.id,
+      title: d.title,
+      subtitle: d.subtitle,
+      note: d.note,
+      gift: d.gift,
+      message: d.message,
+      discountType: d.discountType === 'FLAT' ? 'FLAT' : 'PERCENT',
+      discountValue: Number(d.discountValue),
+      freeDelivery: d.freeDelivery,
+      tokenOnly: d.tokenOnly,
+      startsAt: d.startsAt?.toISOString() ?? null,
+      endsAt: d.endsAt?.toISOString() ?? null,
+    }
+    for (const it of d.items) {
+      if (d.tokenOnly) {
+        if (!token.has(it.productId)) token.set(it.productId, info)
+      } else if (!money.has(it.productId)) {
+        money.set(it.productId, info)
+      }
+    }
+  }
+  return { money, token }
+}

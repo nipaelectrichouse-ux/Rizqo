@@ -77,7 +77,9 @@ async function main() {
   // নির্দিষ্ট SKU — pull-এর রো-অর্ডার অনির্দিষ্ট, তাই ডিটারমিনিস্টিক নির্বাচন
   const variant = tables.product_variants.rows.find((v) => v.sku === 'LED12W-WHITE') as unknown as { id: string; price: string; productId: string }
   const product = tables.products.rows.find((p) => p.id === variant.productId) as unknown as { id: string; title: string; retailPrice: string; currentPrice: string }
-  const zone = tables.zones.rows[0] as { id: string; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string }
+  // চালু জোন নির্বাচন — pull-এ বন্ধ জোনও আসে (আগে rows[0] বন্ধ জোন হলে অর্ডার
+  // 'জোনের বাইরে' চার্জে যেত — টেস্টের ভুল, অ্যাপের নয়)
+  const zone = tables.zones.rows.find((z) => z.isActive === true) as { id: string; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string }
   t('ক্যাটালগ পুল', !!variant && !!product && !!zone)
   // স্টক পুলে নেই (সার্ভার-অথরিটেটিভ) — DB থেকে প্রাথমিক মান
   const stockBefore = (await prisma.productVariant.findUnique({ where: { id: variant.id } }))!.stockQty
@@ -155,10 +157,15 @@ async function main() {
   const custTry = await api(`/api/orders/${orderId}/status`, { token: c2Token, body: { status: 'CONFIRMED' } })
   t('কাস্টমার স্ট্যাটাস বদলাতে পারে না (CONFIRMED)', custTry.status === 403)
 
-  // অ্যাডমিন লগইন (seed করা)
-  const adminLogin = await api('/api/auth/login', { body: { phone: '01700000001', password: 'Rizqo-Admin-2026!secure', deviceId: 'admin-dev' } })
+  // অ্যাডমিন লগইন — টেস্ট-নিজস্ব সাময়িক অ্যাডমিন (production অ্যাডমিনের পাসওয়ার্ড
+  // টেস্টে হার্ডকোড করা ছিল — বদলালেই পুরো স্যুট ফেল করত)
+  const adminPhone = `019${Math.floor(10000000 + Math.random() * 89999999)}`
+  const adminHash2 = await bcrypt.hash('TempAdmin-Test-2026!', 10)
+  const tempAdmin = await prisma.user.create({ data: { id: `admin-test-${Date.now()}`, name: 'টেস্ট অ্যাডমিন', phone: adminPhone, role: 'admin', isVerified: true, verifiedAt: new Date(), referralCode: `TA${Date.now() % 100000}`, createdAt: new Date(), updatedAt: new Date() } })
+  await prisma.authIdentity.create({ data: { userId: tempAdmin.id, provider: 'phone_password', identifier: adminPhone, secretHash: adminHash2, isVerified: true, updatedAt: new Date() } })
+  const adminLogin = await api('/api/auth/login', { body: { phone: adminPhone, password: 'TempAdmin-Test-2026!', deviceId: 'admin-dev' } })
   const adminToken = (adminLogin.json as { token?: string }).token
-  t('অ্যাডমিন লগইন', !!adminToken)
+  t('অ্যাডমিন লগইন (টেস্ট-অ্যাডমিন)', !!adminToken)
 
   const st1 = await api(`/api/orders/${orderId}/status`, { token: adminToken, body: { status: 'CONFIRMED' } })
   t('CONFIRMED', st1.status === 200)
@@ -197,10 +204,13 @@ async function main() {
 
   const c1Id = (c1.json as { user?: { id?: string } }).user!.id
   const c2Id = (c2.json as { user?: { id?: string } }).user!.id
-  const w1 = await prisma.walletAccount.findUnique({ where: { userId: c1Id } })
-  const w2 = await prisma.walletAccount.findUnique({ where: { userId: c2Id } })
-  t('রেফারার +৳৫০', Number(w1?.balance) === 100, `got ${w1?.balance}`) // ওয়েলকাম ৫০ + বোনাস ৫০
-  t('রেফারড +৳৫০', Number(w2?.balance) === 100, `got ${w2?.balance}`)
+  // ওয়ালেট সিস্টেম বাদ — বোনাস এখন টোকেনে (PointTxn EARN, refbonus কী) — লেগাসি wallet-চেক বদলে
+  const refBonusTxns = await prisma.pointTxn.count({ where: { orderId, type: 'EARN', idempotencyKey: { contains: 'refbonus' } } })
+  t('রেফারেল বোনাস টোকেন (রেফারার+রেফারড EARN)', refBonusTxns === 2, `got ${refBonusTxns}`)
+  const w1 = await prisma.user.findUnique({ where: { id: c1Id }, select: { pointsBalance: true } })
+  const w2 = await prisma.user.findUnique({ where: { id: c2Id }, select: { pointsBalance: true } })
+  t('রেফারার টোকেন-ব্যালেন্স বেড়েছে', Number(w1?.pointsBalance) > 0, `got ${w1?.pointsBalance}`)
+  t('রেফারড টোকেন-ব্যালেন্স বেড়েছে', Number(w2?.pointsBalance) > 0, `got ${w2?.pointsBalance}`)
 
   // সেভিংস লগ + totalSaved
   const savings = await prisma.savingsLog.count({ where: { orderId } })

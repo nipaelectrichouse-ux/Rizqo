@@ -8,9 +8,11 @@
  *     অথবা `x-cron-key` হেডার চলে। রেডি ইউআরএল /admin/cron প্যানেলে।
  *  ৩. ERP অ্যাডমিন (rank ≥ 80) — সেশন টোকেন দিয়ে প্যানেলের "এখনই চালান"।
  *
- * CRON_SECRET সেট না থাকলে কী-পথ খোলা থাকে (আগের আচরণ — ভেরসেল ক্রন হেডার
- * ছাড়াই কল করে); প্যানেল তখন বড় সতর্কতা দেখায়। হেডারে সেশন টোকেন থাকলে
- * অ্যাডমিন-পথে গণ্য হয়।
+ * CRON_SECRET সেট না থাকলেও এখন খোলা নয় — fail-closed: শুধু অ্যাডমিন-সেশন (rank ≥ 80)
+ * দিয়ে চলবে। আগে 'open' পথ ছিল — ইন্টারনেটের যে-কেউ /api/cron/auto-price চালিয়ে
+ * ৫০০ পণ্যের দাম রিরাইট করতে পারত (price-manipulation ভেক্টর)। ভেরসেল ক্রনের
+ * Bearer হেডার সেট না থাকলেও চলবে না — সেক্ষেত্রে Vercel-এ CRON_SECRET সেট করতে হবে
+ * (প্যানেল বড় সতর্কতা দেখায়)।
  */
 import { prisma } from '@/lib/prisma'
 import { resolveSession } from '@/lib/auth/session'
@@ -21,7 +23,7 @@ import { CRON_RUN_ACTION } from './jobs'
 export interface CronAuth {
   allowed: boolean
   /** key=URL কোয়েরি · header=Bearer/x-cron-key · admin=ERP সেশন · open=সিক্রেট সেট নেই */
-  via: 'key' | 'header' | 'admin' | 'open' | 'denied'
+  via: 'key' | 'header' | 'admin' | 'denied'
   secretConfigured: boolean
 }
 
@@ -65,8 +67,11 @@ export async function assertCronAuth(req: Request): Promise<CronAuth> {
     return { allowed: false, via: 'denied', secretConfigured: true }
   }
 
-  // CRON_SECRET সেট নেই — আগের আচরণ: খোলা। প্যানেল সতর্কতা দেখাবে।
-  return { allowed: true, via: 'open', secretConfigured: false }
+  // CRON_SECRET সেট নেই — fail-closed: শুধু অ্যাডমিন-সেশন চলবে (আগে সম্পূর্ণ খোলা ছিল)
+  if (await isAdminSession(req)) {
+    return { allowed: true, via: 'admin', secretConfigured: false }
+  }
+  return { allowed: false, via: 'denied', secretConfigured: false }
 }
 
 /** 403 বডি — বাইরের সার্ভিসের ইতিহাসেই ডিবাগ ইশারা */

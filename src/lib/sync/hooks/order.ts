@@ -19,9 +19,9 @@ import { newId, newOrderNo, newOtp, isValidId } from '@/lib/id'
 import { clampTimestamp } from '@/lib/sync/sanitizer'
 import { verifyAnswer } from '@/lib/auth/password'
 import { audit } from '@/lib/audit'
-import { getGrowth } from '@/lib/growth'
+import { getGrowthUncached } from '@/lib/growth'
 import { matchZone } from '@/lib/geo'
-import { activeDealMap } from '@/lib/deals'
+import { activeDealMapsByForm } from '@/lib/deals'
 import { dealUnitPrice, tokensForTk } from '@/lib/format'
 import type { SyncMutation, SyncMutationResult, PushContext } from '@/lib/sync/types'
 import { Prisma } from '@/generated/prisma/client'
@@ -84,10 +84,12 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     const paymentMethod = raw.paymentMethod === 'COD' ? 'COD' : null
     if (!paymentMethod) return { ...base, message: 'পেমেন্ট মেথড COD (ক্যাশ অন ডেলিভারি) হতে হবে' }
 
-    const user = await prisma.user.findUniqueOrThrow({
+    const user = await prisma.user.findUnique({
       where: { id: ctx.userId },
       select: { id: true, zoneId: true, isActive: true, isBlocked: true, isVerified: true, name: true, pointsBalance: true },
     })
+    // findUniqueOrThrow বাদ — ইউজার ডিলিট হলে P2025 ক্র্যাশ না হয়ে পরিষ্কার রিজেক্ট
+    if (!user) return { ...base, message: 'অ্যাকাউন্ট পাওয়া যায়নি — আবার লগইন করুন' }
     if (!user.isActive || user.isBlocked) return { ...base, message: 'অ্যাকাউন্ট সক্রিয় নয়' }
 
     // ─── প্রথম অর্ডার ভেরিফিকেশন (§৩ — OTP নেই) ────────────────────────────
@@ -149,9 +151,11 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     // চালু ফ্ল্যাশ ডিল — নির্বাচিত পণ্যেই ডিল-দাম/ফ্রি-ডেলিভারি/টোকেন-অনলি প্রযোজ্য।
     // ক্লোন-সিস্টেম: টোকেন-ডিলের পণ্যের ২টা রুপ — (১) অরিজিনাল: টাকায়, স্বাভাবিক দামে
     // (ডিল-ছাড় নেই), (২) ক্লোন: শুধু টোকেনে, ডিল-দামে। ডিল শেষ হলে ক্লোন অটো-গায়েব।
-    const dealMap = await activeDealMap()
+    // ফর্ম-ভিত্তিক ম্যাপ — এক পণ্য টাকা-ডিল + টোকেন-ডিল দুটোতেই থাকলে ক্লায়েন্ট যে-ফর্ম
+    // চেয়েছে সে-ফর্মের ডিলই বিল হয় (স্টোরফ্রন্ট সেকশনের সাথে হুবহু মিলে)।
+    const dealMaps = await activeDealMapsByForm()
     // গ্রোথ-কনফিগ আগেই আনি — টোকেন-রেট আইটেম-লুপেই লাগে (ক্লোন-লাইনের tokensPaid)
-    const growthCfg = await getGrowth()
+    const growthCfg = await getGrowthUncached()
     const tokenRate = Math.max(1, growthCfg.points.pointsPerTaka)
 
     // প্রথমে সব আইটেম ভ্যালিডেট + productId সংগ্রহ — তারপর এক কুয়েরিতে সব প্রোডাক্ট
@@ -200,8 +204,13 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       //  - টোকেন-ডিল + টাকা-ফর্ম → অরিজিনাল স্বাভাবিক দামে (ডিল-ছাড় শুধু ক্লোনে)
       //  - ডিল নেই → স্বাভাবিক দাম (product.tokenOnly লেগেসি ফ্ল্যাগ আর কিছু চালায় না)
       let unitPrice = variant ? variant.price : product.currentPrice
-      const deal = dealMap.get(productId)
+      const deal = wantsTokens ? dealMaps.token.get(productId) : dealMaps.money.get(productId)
       const tokenLine = (deal?.tokenOnly ?? false) && wantsTokens
+      // ডিল শেষ/বন্ধ হলে স্টেল ক্লোন-লাইন চুপচাপ টাকায় বদলানো নয় — পরিষ্কার রিজেক্ট,
+      // নইলে কাস্টমার টোকেন-দাম দেখে অর্ডার করে পুরো টাকার বিল পায় (ওভারচার্জ বাগ)
+      if (wantsTokens && !tokenLine) {
+        return { ...base, message: 'টোকেন-ডিল শেষ — এই পণ্য এখন টোকেনে কেনা যাচ্ছে না। কার্ট থেকে সরিয়ে টাকা-ফর্মে আবার যোগ করুন' }
+      }
       if (deal && (!deal.tokenOnly || tokenLine)) {
         unitPrice = new Prisma.Decimal(dealUnitPrice(Number(unitPrice), deal))
       }
@@ -214,8 +223,11 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           return { ...base, message: 'টোকেন-ডিল এখন কিনা যাচ্ছে না — টোকেন সিস্টেম বন্ধ আছে' }
         }
         tokensCost += lineTokens
+      } else {
+        // অরিজিনাল(টাকা)-লাইন — ক্লোন-লাইন আগে এখানে যোগ হয়ে যেত, ফলে কাস্টমার
+        // টোকেন + টাকা দুইবারই দিত (ক্রিটিক্যাল ওভারচার্জ)। এখন শুধু টাকা-লাইন যোগ হয়।
+        subtotal = subtotal.add(unitPrice.mul(qty))
       }
-      subtotal = subtotal.add(unitPrice.mul(qty))
       savingsTotal = savingsTotal.add(savings)
 
       resolved.push({
@@ -251,9 +263,12 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     if (!zone && !rawZoneId && user.zoneId) {
       zone = activeZones.find((z) => z.id === user.zoneId) ?? null
     }
+    // মিনিমাম-অর্ডার মাপা হয় টাকা-সাবটোটাল + ক্লোন-লাইনের টোকেনের টাকা-মান মিলিয়ে —
+    // নইলে সব-টোকেন অর্ডার (subtotal=০) কোনো জোনেই কেনা যেত না
+    const cashEquivalentTk = subtotal.add(new Prisma.Decimal(Math.floor(tokensCost / tokenRate)))
     let deliveryChargeBase: Prisma.Decimal
     if (zone) {
-      if (subtotal.lt(zone.minOrder)) {
+      if (cashEquivalentTk.lt(zone.minOrder)) {
         return { ...base, message: `এই জোনে সর্বনিম্ন অর্ডার ৳${zone.minOrder}` }
       }
       deliveryChargeBase =
@@ -264,7 +279,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       // সব জোনের বাইরে — অর্ডার আর রিজেক্ট হয় না; অ্যাডমিন-সেট কাস্টম চার্জ লাগে
       // (ERP হরমোজি-ট্যাব → ডেলিভারি সেকশনে বদলানো যায়)
       const oc = growthCfg.delivery
-      if (oc.outsideMinOrder > 0 && subtotal.lt(oc.outsideMinOrder)) {
+      if (oc.outsideMinOrder > 0 && cashEquivalentTk.lt(oc.outsideMinOrder)) {
         return { ...base, message: `জোনের বাইরের ডেলিভারিতে সর্বনিম্ন অর্ডার ৳${oc.outsideMinOrder}` }
       }
       deliveryChargeBase = new Prisma.Decimal(oc.outsideCharge)
@@ -299,7 +314,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       if (coupon.usageLimit != null && coupon.usedCount >= coupon.usageLimit) {
         return { ...base, message: `কুপন '${rawCoupon}' এর ব্যবহার সীমা শেষ` }
       }
-      if (subtotal.lt(coupon.minOrder)) {
+      if (cashEquivalentTk.lt(coupon.minOrder)) {
         return { ...base, message: `কুপন '${rawCoupon}' এর জন্য সর্বনিম্ন অর্ডার ৳${coupon.minOrder}` }
       }
       const pastUses = await prisma.order.count({
@@ -423,7 +438,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       })
 
       for (const r of resolved) {
-        await tx.orderItem.create({
+        const itemRow = await tx.orderItem.create({
           data: {
             id: newId(),
             orderId: order.id,
@@ -483,6 +498,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
             if (dec.count === 0) {
               throw new AppError(400, 'VALIDATION', `${r.productName} — স্টক মাঝপথে শেষ হয়ে গেছে`)
             }
+            // স্টক-কমা-ছাড়িত্ত্ব মার্ক — বাতিল/রিটার্নে শুধু এই লাইনের স্টকই ফেরত হবে
+            await tx.orderItem.update({ where: { id: itemRow.id }, data: { stockDecremented: true } })
           }
         } else if (r.stockMode === 'TRACKED' && (r.variantStock ?? 0) > 0) {
           // ভ্যারিয়েন্ট-বিহীন TRACKED পণ্য — অ্যাডমিন স্টক সেট করলেই (stockQty>0)
@@ -494,6 +511,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
           if (dec.count === 0) {
             throw new AppError(400, 'VALIDATION', `${r.productName} — স্টক মাঝপথে শেষ হয়ে গেছে`)
           }
+          await tx.orderItem.update({ where: { id: itemRow.id }, data: { stockDecremented: true } })
         }
         // সোশ্যাল প্রুফ — বিক্রি সংখ্যা বাড়ে (Daraz-স্টাইল "X sold")
         await tx.product.update({
@@ -617,19 +635,21 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       const candidates: string[] = []
       if (typeof rawKey === 'string' && rawKey) candidates.push(rawKey)
       candidates.push(`ord-${mutation.rowId}`)
+      // নিরাপত্তা: duplicate-রেসপন্সে শুধু নিজের অর্ডার ফেরত যায় — অন্য কাস্টমারের
+      // idempotencyKey/rowId ব্যবহার করে তার অর্ডার (ডেলিভারি-OTP সহ) পড়া যেত না (IDOR)
       for (const key of candidates) {
         const dup = await prisma.order.findUnique({
           where: { idempotencyKey: key },
           include: { items: { select: ITEMS_SELECT } },
         })
-        if (dup) return { id: mutation.id, status: 'duplicate', serverRow: dup, message: 'অর্ডার আগেই গ্রহণ হয়েছে' }
+        if (dup && dup.customerId === ctx.userId) return { id: mutation.id, status: 'duplicate', serverRow: dup, message: 'অর্ডার আগেই গ্রহণ হয়েছে' }
       }
       const dupById = await prisma.order.findUnique({
         where: { id: mutation.rowId },
         include: { items: { select: ITEMS_SELECT } },
       })
-      if (dupById) return { id: mutation.id, status: 'duplicate', serverRow: dupById, message: 'অর্ডার আগেই গ্রহণ হয়েছে' }
-      return { id: mutation.id, status: 'rejected', message: 'ডুপ্লিকেট অর্ডার' }
+      if (dupById && dupById.customerId === ctx.userId) return { id: mutation.id, status: 'duplicate', serverRow: dupById, message: 'অর্ডার আগেই গ্রহণ হয়েছে' }
+      return { id: mutation.id, status: 'rejected', message: 'ডুপ্লিকেট অর্ডার-কী — নতুন করে অর্ডার করুন' }
     }
     if (e instanceof AppError) return { ...base, message: e.message }
     console.error('[rizqo] order hook error:', e)

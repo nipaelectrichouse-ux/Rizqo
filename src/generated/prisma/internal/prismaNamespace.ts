@@ -3375,6 +3375,7 @@ export const OrderItemScalarFieldEnum = {
   rateBookSnapshotJson: 'rateBookSnapshotJson',
   paidWithTokens: 'paidWithTokens',
   tokensPaid: 'tokensPaid',
+  stockDecremented: 'stockDecremented',
   createdAt: 'createdAt'
 } as const
 

@@ -27,8 +27,21 @@ export default async function FlashSalePage() {
   const primary = data.sections[0] ?? null
   const heroTitle = primary?.title ?? growth.flash.title
   const heroSubtitle = primary?.subtitle ?? growth.flash.subtitle
-  const primaryEndsAt = primary?.endsAt ?? growth.flash.endsAt
+  // ক্যাম্পেইনের নিজের endsAt → ERP ফ্ল্যাশ-টাইম — নইলে হিরো-ঘড়ি চুপচাপ গায়েব হত
+  const primaryEndsAt = primary?.endsAt ?? growth.flash.endsAt ?? null
   const heroCount = primary ? primary.products.length : data.deals.length
+
+  // অ্যাডমিন ফ্ল্যাশ-ক্যাম্পেইন বন্ধ করলে খালি হিরো+পেজ নয় — স্পষ্ট empty-state
+  if (!growth.flash.enabled) {
+    return (
+      <div className="rounded-xl border border-dashed border-neutral-300 p-12 text-center">
+        <p className="text-4xl">⚡</p>
+        <p className="mt-2 text-sm font-semibold text-neutral-600">এখন কোনো ফ্ল্যাশ-ডিল চালু নেই</p>
+        <p className="mt-1 text-xs text-neutral-400">নতুন ক্যাম্পেইন চালু হলে এখানে দেখা যাবে — আর সব পণ্য সবসময় পাইকারি দামেই পাওয়া যায়</p>
+        <Link href="/products" className="mt-4 inline-block rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-teal-700">সব পণ্য দেখুন →</Link>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-5">
@@ -36,9 +49,11 @@ export default async function FlashSalePage() {
       <section className="overflow-hidden rounded-2xl bg-gradient-to-r from-orange-600 via-red-500 to-orange-600 px-4 py-8 text-center text-white shadow-md">
         <h1 className="text-2xl font-extrabold sm:text-3xl">{heroTitle}</h1>
         <p className="mt-1 text-sm text-orange-100">{heroSubtitle}</p>
-        <div className="mt-6 flex justify-center">
-          <Countdown endsAt={primaryEndsAt} size="hero" />
-        </div>
+        {primaryEndsAt && (
+          <div className="mt-6 flex justify-center">
+            <Countdown endsAt={primaryEndsAt} size="hero" />
+          </div>
+        )}
         <p className="mt-4 text-xs text-orange-100">
           🔥 এখন {bnNum(heroCount)}টি পণ্যে বড় ছাড় — স্টক শেষ হলে দাম বাজার রেটে ফিরে যাবে
         </p>
@@ -64,10 +79,14 @@ export default async function FlashSalePage() {
               {s.note && <p className="mt-1 text-xs text-neutral-600">📝 {s.note}</p>}
               {s.gift && <p className="mt-0.5 text-xs font-semibold text-orange-600">🎁 {s.gift}</p>}
               {s.message && <p className="mt-0.5 text-xs text-neutral-700">📣 {s.message}</p>}
-              {/* ক্যাম্পেইনের নিজের ঘড়ি — সাদা কার্ডে সাদা সেপারেটর হারায়, তাই গাঢ় চিপে মুড়ি */}
-              <div className="mt-2.5 inline-block rounded-xl bg-gradient-to-r from-orange-600 to-red-500 px-3 py-2">
-                <Countdown endsAt={s.endsAt} size="xl" />
-              </div>
+              {/* ক্যাম্পেইনের নিজের ঘড়ি — endsAt না থাকলে খালি-চিপ নয়, 'চলমান' ব্যাজ */}
+              {s.endsAt ? (
+                <div className="mt-2.5 inline-block rounded-xl bg-gradient-to-r from-orange-600 to-red-500 px-3 py-2">
+                  <Countdown endsAt={s.endsAt} size="xl" />
+                </div>
+              ) : (
+                <span className="mt-2.5 inline-block rounded-xl bg-teal-600 px-3 py-2 text-xs font-bold text-white">এখন চলছে — মেয়াদ-শেষ ঘোষণা নেই</span>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-5">
               {s.products.map((p) => (

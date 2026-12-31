@@ -293,7 +293,16 @@ export default function RiderApp() {
                 )
               )}
               {o.status === 'FAILED' && (
-                <span className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">ব্যর্থ মার্ক হয়েছে — অ্যাডমিন রি-ট্রাই/বাতিল/ফেরত স্থির করবে</span>
+                <>
+                  <span className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">ব্যর্থ মার্ক হয়েছে</span>
+                  {/* পার্সেল হাতে ফিরে পেলে রাইডার নিজেই 'ফেরত নিয়েছি' মার্ক করবে —
+                      অ্যাডমিনের হাতে না পাঠাতে হয় (FAILED → RETURNED রাইডার-অনুমোদিত) */}
+                  <button
+                    className="rounded-lg border border-orange-500 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 disabled:opacity-50"
+                    disabled={busy}
+                    onClick={() => void transition(o.id, 'RETURNED')}
+                  >↩ ফেরত নিয়েছি (স্টকে জমা)</button>
+                </>
               )}
             </div>
           </article>

@@ -47,16 +47,6 @@ a, button {
 button:active:not(:disabled) { transform: scale(0.98); }
 
 /* স্কেলিটন শিমার — লোডিং অবস্থা প্রিমিয়াম লাগে */
-@keyframes rzq-shimmer {
-  0% { background-position: -400px 0; }
-  100% { background-position: 400px 0; }
-}
-.rzq-shimmer {
-  background: linear-gradient(90deg, #f1f5f5 0%, #e8ecec 40%, #f1f5f5 80%);
-  background-size: 800px 100%;
-  animation: rzq-shimmer 1.3s infinite linear;
-}
-
 /* প্রাইমারি বোতাম — গ্রেডিয়েন্ট + শ্যাডো (Daraz-ধাঁচ) */
 .rzq-btn-primary {
   background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
@@ -76,26 +66,7 @@ button:active:not(:disabled) { transform: scale(0.98); }
 }
 
 /* ইনপুট — ফোকাস রিং */
-.rzq-input {
-  border: 1px solid #d4d4d4;
-  border-radius: 0.75rem;
-  background: #fff;
-}
-.rzq-input:focus {
-  border-color: #0d9488;
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
-  outline: none;
-}
-
 /* কার্ড হভার লিফট */
-.rzq-lift {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.rzq-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
-}
-
 /* ম্যাপ-পিকার — বড় পিন + পালস অ্যানিমেশন (Leaflet divIcon) */
 .rzq-pin-icon {
   background: transparent;

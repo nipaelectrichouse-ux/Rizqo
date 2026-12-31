@@ -208,6 +208,16 @@ const bnTime = (iso: unknown): string => {
 }
 
 /** imagesJson (JSON-string বা অ্যারে) থেকে প্রথম http-ছবি — ডিফেনসিভ পার্স (ডিল/পিকার থাম্বনেইল) */
+/** রিভিউ-ছবি পার্স — imagesJson JSON-স্ট্রিং বা array দুটোতেই চলে (ImgBB URL) */
+function reviewImages(raw: unknown): string[] {
+  try {
+    const arr: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw
+    return Array.isArray(arr) ? arr.filter((u): u is string => typeof u === 'string' && /^https:\/\//.test(u)) : []
+  } catch {
+    return []
+  }
+}
+
 function firstImg(imagesJson: unknown): string {
   try {
     const arr = typeof imagesJson === 'string' ? (JSON.parse(imagesJson) as unknown) : imagesJson
@@ -299,7 +309,8 @@ export default function AdminPanel() {
   const load = useCallback(async () => {
     try {
       // অর্ডার ডেল্টা — প্রথমবার ফুল, পরে শুধু বদলানো অর্ডার (রিয়েল-টাইম পোলিং সস্তা)
-      const oq = new URLSearchParams({ take: '100' })
+      // API ক্যাপ ২০০ — নতুন ২০০ অর্ডার দৃশ্যমান (আগে ১০০-এ আটকে পুরোনো অর্ডার অদৃশ্য ছিল)
+      const oq = new URLSearchParams({ take: '200' })
       if (ordersSince.current) oq.set('since', ordersSince.current)
       const [o, r, p, d] = await Promise.all([
         apiFetch<{ orders: AdminOrder[]; serverTime?: string }>('/api/admin/orders?' + oq.toString()),
@@ -953,14 +964,18 @@ export default function AdminPanel() {
                   )}
                   {/* OTP-লক রিসেট/রিজেন — যে-কোনো চলমান স্ট্যাটাসে ভুল OTP থাকলে দেখায় */}
                   {!['DELIVERED', 'CANCELLED', 'RETURNED'].includes(o.status) && (o.otpAttempts ?? 0) > 0 && (
-                    <>
-                      <button className="rounded border border-red-400 bg-red-50 px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-100" disabled={busy} onClick={() => void otpAction(o.id, 'resetOtp')}>
-                        OTP ভুল ×{(o.otpAttempts ?? 0).toLocaleString('bn-BD')} — রিসেট করুন
-                      </button>
-                      <button className="rounded border border-teal-400 bg-teal-50 px-2 py-1 text-xs font-bold text-teal-700 hover:bg-teal-100" disabled={busy} onClick={() => void otpAction(o.id, 'regenOtp')}>
-                        নতুন OTP দিন (কাস্টমার নতুন কোড পাবে)
-                      </button>
-                    </>
+                    canSeePass ? (
+                      <>
+                        <button className="rounded border border-red-400 bg-red-50 px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-100" disabled={busy} onClick={() => void otpAction(o.id, 'resetOtp')}>
+                          OTP ভুল ×{(o.otpAttempts ?? 0).toLocaleString('bn-BD')} — রিসেট করুন
+                        </button>
+                        <button className="rounded border border-teal-400 bg-teal-50 px-2 py-1 text-xs font-bold text-teal-700 hover:bg-teal-100" disabled={busy} onClick={() => void otpAction(o.id, 'regenOtp')}>
+                          নতুন OTP দিন (কাস্টমার নতুন কোড পাবে)
+                        </button>
+                      </>
+                    ) : (
+                      <span className="rounded bg-neutral-100 px-2 py-1 text-xs text-neutral-500">OTP রিসেট করতে admin (র‍্যাঙ্ক ৮০) লাগবে — ভুল ×{(o.otpAttempts ?? 0).toLocaleString('bn-BD')}</span>
+                    )
                   )}
                 </div>
               </div>
@@ -1378,15 +1393,13 @@ export default function AdminPanel() {
                   </p>
                   <p className="mt-0.5 text-xs text-neutral-400">{r.user?.name ?? '—'} ({r.user?.phone}) · {new Date(r.createdAt).toLocaleDateString('bn-BD')}</p>
                   {r.comment && <p className="mt-1 text-sm text-neutral-600">{r.comment}</p>}
-                  {/* ছবি-সহ রিভিউ — কাস্টমার পাঠানো ছবিগুলো মডারেশনে দেখা */}
-                  {(Array.isArray(r.imagesJson)
-                    ? (r.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string')
-                    : []
-                  ).length > 0 && (
+                  {/* ছবি-সহ রিভিউ — imagesJson আসলে JSON-স্ট্রিং (কাস্টমার POST-এ stringify করে);
+                      আগে Array.isArray('[]') সবসময় false — মডারেশনে কোনো ছবিই দেখা যেত না */}
+                  {reviewImages(r.imagesJson).length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {((Array.isArray(r.imagesJson) ? (r.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string') : [])).map((u) => (
+                      {reviewImages(r.imagesJson).map((u) => (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img key={u} src={u} alt="রিভিউ ছবি" className="h-16 w-16 rounded-lg border border-neutral-200 object-cover" />
+                        <img key={u} src={u} alt="রিভিউ ছবি" className="h-16 w-16 rounded-lg border border-neutral-200 object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                       ))}
                     </div>
                   )}
@@ -1998,7 +2011,7 @@ export default function AdminPanel() {
                 </label>
                 <div className="grid gap-2 md:grid-cols-2">
                   <label className="text-xs font-semibold text-neutral-600">হেডলাইন<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.headline} onChange={(e) => setGrow('offerStack', 'headline', e.target.value)} /></label>
-                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন (রিটার্ন/টাকা ফেরত)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.returnLine} onChange={(e) => setGrow('offerStack', 'returnLine', e.target.value)} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন (&apos;রিটার্ন&apos; শব্দটি লিখলে সেটি কেটে ফেলা হয়)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.returnLine} onChange={(e) => setGrow('offerStack', 'returnLine', e.target.value)} /></label>
                   <label className="text-xs font-semibold text-neutral-600">ক্যাশ-অন-ডেলিভারি লাইন (ঝুঁকি শূন্য)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.codLine} onChange={(e) => setGrow('offerStack', 'codLine', e.target.value)} /></label>
                   <label className="text-xs font-semibold text-neutral-600">টোকেন রিওয়ার্ড লাইন (প্রোডাক্ট পেজের অফার-স্ট্যাকে)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.walletLine} onChange={(e) => setGrow('offerStack', 'walletLine', e.target.value)} /></label>
                 </div>
@@ -2039,20 +2052,7 @@ export default function AdminPanel() {
                 </div>
               </section>
 
-              {/* ৩. সোশ্যাল প্রুফ স্ট্রিপ — হোম */}
-              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
-                  <input type="checkbox" checked={growth.socialProofStrip.enabled} onChange={(e) => setGrow('socialProofStrip', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
-                  ৩. সোশ্যাল প্রুফ স্ট্রিপ (হোম) — লাইভ কাউন্ট (পণ্য/গ্রাহক/অর্ডার)
-                </label>
-                <div className="grid gap-2 md:grid-cols-2">
-                  <label className="text-xs font-semibold text-neutral-600">পণ্য লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.productsLabel} onChange={(e) => setGrow('socialProofStrip', 'productsLabel', e.target.value)} /></label>
-                  <label className="text-xs font-semibold text-neutral-600">গ্রাহক লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.customersLabel} onChange={(e) => setGrow('socialProofStrip', 'customersLabel', e.target.value)} /></label>
-                  <label className="text-xs font-semibold text-neutral-600">অর্ডার লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.ordersLabel} onChange={(e) => setGrow('socialProofStrip', 'ordersLabel', e.target.value)} /></label>
-                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.guaranteeLine} onChange={(e) => setGrow('socialProofStrip', 'guaranteeLine', e.target.value)} /></label>
-                </div>
-              </section>
-
+              {/* (৩ সোশ্যাল-প্রুফ স্ট্রিপ বাদ — হোমে আর রেন্ডার হয় না; বদলে টোকেন ক্লাব সেকশন) */}
               {/* ৪. ট্রাস্ট ব্যাজ — হোম */}
               <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
                 <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
@@ -2109,7 +2109,7 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">জোনের বাইরে সর্বনিম্ন অর্ডার (৳) — ০ = নেই<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.outsideMinOrder} onChange={(e) => setGrow('delivery', 'outsideMinOrder', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
                   <label className="text-xs font-semibold text-neutral-600">লেবেল (যেমন: ঢাকার বাইরে)<input className={`${input} mt-0.5 w-full`} value={growth.delivery.outsideLabel} onChange={(e) => setGrow('delivery', 'outsideLabel', e.target.value.slice(0, 60))} /></label>
                   <label className="text-xs font-semibold text-neutral-600">ফ্রি ডেলিভারি সর্বনিম্ন কেনাকাটা (৳) — ০ = বন্ধ<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.freeDeliveryMinTk} onChange={(e) => setGrow('delivery', 'freeDeliveryMinTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
-                  <label className="text-xs font-semibold text-neutral-600">ফ্রি ডেলিভারি সর্বনিম্ন টোকেন-কামাই (টাকা-মান) — ০ = বন্ধ<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.freeDeliveryMinTokens} onChange={(e) => setGrow('delivery', 'freeDeliveryMinTokens', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ফ্রি ডেলিভারি সর্বনিম্ন টোকেন (টোকেন সংখ্যা — ক্লোন-পণ্যে কাটা টোকেন এত হলেই ফ্রি) — ০ = বন্ধ<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.freeDeliveryMinTokens} onChange={(e) => setGrow('delivery', 'freeDeliveryMinTokens', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
                 </div>
               </section>
 

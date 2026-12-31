@@ -19,8 +19,15 @@ import { prisma } from '@/lib/prisma'
 import { hashPassword } from './password'
 
 const VERSION = 'v1:'
+let vaultKeyWarned = false
 
 function deriveKey(): Buffer {
+  if (!process.env.RIZQO_PASSWORD_KEY && process.env.NODE_ENV === 'production' && !vaultKeyWarned) {
+    // স্পষ্ট কী না থাকলে কী DATABASE_URL থেকে ডেরাইভ হয় — কানেকশন-স্ট্রিং লিক
+    // মানে ভল্টের সব পাসওয়ার্ড ডিক্রিপ্টেবল। Vercel-এ RIZQO_PASSWORD_KEY সেট করা উচিত।
+    vaultKeyWarned = true
+    console.warn('[rizqo] ⚠ RIZQO_PASSWORD_KEY সেট নেই — ভল্ট-কী DATABASE_URL থেকে ডেরাইভ হচ্ছে')
+  }
   const material =
     process.env.RIZQO_PASSWORD_KEY ||
     `rizqo-vault::${process.env.DATABASE_URL ?? ''}::nipa-electric-house`

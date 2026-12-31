@@ -208,7 +208,7 @@ export default function OrdersPage() {
                     {deadIds.has(String(o.id)) ? (
                       <>
                         <span className="text-neutral-500"> — অটো-চেষ্টা বন্ধ হয়েছে</span>
-                        <button onClick={() => void retrySync()} className="ml-2 rounded bg-red-600 px-2 py-1 font-bold text-white hover:bg-red-700">আবার চেষ্টা করুন</button>
+                        <button onClick={() => void retrySync()} className="ml-2 rounded bg-red-600 px-3 py-2 font-bold text-white hover:bg-red-700">আবার চেষ্টা করুন</button>
                       </>
                     ) : (
                       <span className="text-neutral-500"> — নেট চালু থাকলে অটো-চেষ্টা চলছে</span>
@@ -221,7 +221,7 @@ export default function OrdersPage() {
                 <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold">মোট: {unsynced ? <span className="text-amber-700">সিঙ্কের পরে হিসাব আসবে</span> : taka(o.total)}</span>
-                    <button onClick={() => void reorder(o)} className="flex-none rounded-lg border border-orange-400 px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">🔁 রি-অর্ডার</button>
+                    <button onClick={() => void reorder(o)} className="flex-none rounded-lg border border-orange-400 px-3 py-2.5 text-xs font-bold text-orange-600 hover:bg-orange-50">🔁 রি-অর্ডার</button>
                   </div>
                   {(st === 'DELIVERED' && realIts.some((ri) => products.find((x) => String(x.id) === String(ri.productId))?.slug) || tl.length > 0) && (
                     <div className="flex flex-wrap items-center gap-2">

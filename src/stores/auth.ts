@@ -62,6 +62,11 @@ function localLogout(): void {
     await delMeta('session_user')
     for (const t of PERSONAL_TABLES) await db.table(t).clear()
     await db.meta.delete('last_pull_cursor')
+    // কার্ট ডিভাইস-লোকাল (PERSONAL_TABLES-এ নেই) — কিন্তু লগআউটে না-মুছলে
+    // শেয়ার্ড-ডিভাইসে পরের ইউজার আগের ইউজারের কার্ট দেখে/অর্ডার করে
+    await db.cart.clear()
+    const { useCartStore } = await import('@/stores/cart')
+    useCartStore.setState({ items: [], loaded: false })
   })()
 }
 

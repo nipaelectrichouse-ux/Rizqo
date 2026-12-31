@@ -3,7 +3,7 @@
  * Capacitor/web অ্যাপ লগইনের পরে টোকেন দেবে। একই fcmToken হলে আপডেট।
  */
 import { prisma } from '@/lib/prisma'
-import { fail, ok, readJson, str, oneOf } from '@/lib/api'
+import {fail, ok, readJson, str, oneOf, AppError } from '@/lib/api'
 import { withUser } from '@/lib/auth/guard'
 
 interface Body {
@@ -20,6 +20,12 @@ export const POST = withUser(async ({ req, user, deviceId }) => {
     const platform = oneOf(body.platform, ['ANDROID', 'IOS', 'WEB'] as const, 'প্ল্যাটফর্ম', true)!
     const bindDeviceId = str(body.deviceId, { field: 'ডিভাইস আইডি', max: 64 }) ?? deviceId
 
+    // টোকেন-হাইজ্যাক বন্ধ — অন্য ইউজারের লাইভ টোকেন নিজের নামে রি-বাইন্ড করা যায় না
+    // (আগে upsert-এর update শাখা সবসময় userId বসিয়ে দিত)
+    const existingTok = await prisma.deviceToken.findUnique({ where: { fcmToken }, select: { userId: true, isActive: true } })
+    if (existingTok && existingTok.isActive && existingTok.userId !== user.id) {
+      throw new AppError(403, 'FORBIDDEN', 'এই ডিভাইস-টোকেন অন্য অ্যাকাউন্টে নিবন্ধিত')
+    }
     await prisma.deviceToken.upsert({
       where: { fcmToken },
       update: { userId: user.id, platform: platform as never, appVersion: body.appVersion ?? null, isActive: true, lastSeenAt: new Date(), deviceId: bindDeviceId },

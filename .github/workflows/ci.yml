@@ -21,3 +21,5 @@ jobs:
         run: npm run typecheck
       - name: ESLint
         run: npm run lint
+      - name: Build (route/type এরর শুধু ডিপ্লয়ে ফুটত — এখন CI-তেই ধরা পড়বে)
+        run: npm run build

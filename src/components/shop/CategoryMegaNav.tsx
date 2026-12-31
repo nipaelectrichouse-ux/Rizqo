@@ -12,7 +12,7 @@ export function CategoryMegaNav({ categories }: { categories: CategoryNode[] }) 
   const [openSlug, setOpenSlug] = useState<string | null>(null)
 
   return (
-    <nav className="w-full border-b border-neutral-200 bg-white" aria-label="ক্যাটাগরি">
+    <nav className="w-full border-b border-neutral-200 bg-white" aria-label="শপ মেনু">
       {/* ডেস্কটপ */}
       <div className="mx-auto hidden max-w-7xl gap-1 px-4 md:flex">
         <Link

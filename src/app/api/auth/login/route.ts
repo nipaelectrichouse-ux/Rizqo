@@ -105,7 +105,10 @@ export async function POST(req: Request): Promise<Response> {
       str(body.deviceId, { field: 'ডিভাইস আইডি', max: 64 }) ??
       `web-${createHash('sha1').update(`${ip}|${req.headers.get('user-agent') ?? ''}`).digest('hex').slice(0, 16)}`
     const deviceName = str(body.deviceName, { field: 'ডিভাইস নাম', max: 60 }) ?? null
-    const platform = (body.platform ?? guessPlatform(req.headers.get('user-agent'))) as PushPlatform
+    // প্ল্যাটফর্ম হোয়াইটলিস্ট — অবৈধ মান প্রিজমা-ভ্যালিডেশন ৫০০ ছুঁড়ত (পাবলিক এন্ডপয়েন্টে নয়েজ)
+    const platform = (['ANDROID', 'IOS', 'WEB'].includes(String(body.platform))
+      ? body.platform
+      : guessPlatform(req.headers.get('user-agent'))) as PushPlatform
 
     const session = await createSession({ userId: user.id, deviceId, deviceName, platform })
     audit({ action: 'LOGIN', actorId: user.id, ip, deviceId, entityType: 'DeviceSession', entityId: session.sessionId })

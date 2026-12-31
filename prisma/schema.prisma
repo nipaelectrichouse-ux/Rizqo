@@ -661,6 +661,7 @@ model Order {
   pointTxns         PointTxn[]
 
   @@index([customerId, createdAt])
+  @@index([customerId, updatedAt]) // কাস্টমার-ডেল্টা পুল (প্রতি ৮ সেকেন্ডে চলে)
   @@index([riderId, status])
   @@index([status, createdAt])
   @@index([locationId])
@@ -695,6 +696,11 @@ model OrderItem {
   // টোকেন-অনলি লাইন — এই লাইনের টাকা ক্যাশ নয়, রিজকো টোকেন কেটে নেওয়া হয়েছে
   paidWithTokens Boolean @default(false)
   tokensPaid     Int     @default(0) // এই লাইনে কাটা টোকেন
+
+  // বিক্রির সময় স্টক সত্যিই কমেছিল কি না — বাতিল/রিটার্নে শুধু তখনই স্টক ফেরত
+  // হবে (ফ্যান্টম-স্টক ফিক্স: স্টক-০ লেগাসি পণ্য কমা ছাড়াই বিক্রি হয়, বাতিলে
+  // বাতাস থেকে স্টক তৈরি হতো)
+  stockDecremented Boolean @default(false)
 
   createdAt DateTime @default(now())
 
@@ -966,6 +972,7 @@ model Notification {
 
   @@index([updatedAt]) // real-time delta pull
   @@index([status])
+  @@index([status, scheduledAt]) // send-scheduled ক্রন কুয়েরি: status+time যৌথ স্ক্যান
 }
 
 // ----------------------------------------------------------------------------

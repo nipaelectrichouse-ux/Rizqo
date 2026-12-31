@@ -22,20 +22,22 @@ export interface DbParts {
 }
 
 export function parseDatabaseUrl(url: string): DbParts {
-  // mysql://user:pass@host:port/db?params
-  const m = url.match(/^mysql:\/\/([^:]+):([^@]+)@([^:/]+):(\d+)\/([^?]*)/)
-  if (!m) {
-    throw new Error('DATABASE_URL ফরম্যাট ভুল — mysql://user:pass@host:port/db হওয়া উচিত')
+  // URL-পার্সার — পাসওয়ার্ডে @/:/স্পেশাল-ক্যারেক্টার থাকলে পুরনো রেজেক্স চুপচাপ ভেঙে পড়ত
+  if (!url.startsWith('mysql://')) {
+    throw new Error('DATABASE_URL ফরম্যাট ভুল — mysql://user:pass@host:port/db হওয়া উচিত (রানটাইম শুধু TiDB/MySQL-ই সাপোর্ট করে)')
   }
-  const [, user, password, host, port, database] = m
-  const params = new URLSearchParams(url.split('?')[1] ?? '')
-  return {
-    host,
-    port: Number(port),
-    user,
-    password,
-    database: database || 'rizqo',
-    params,
+  try {
+    const u = new URL(url)
+    return {
+      host: u.hostname,
+      port: Number(u.port || '3306'),
+      user: decodeURIComponent(u.username),
+      password: decodeURIComponent(u.password),
+      database: u.pathname.replace(/^\//, '') || 'rizqo',
+      params: u.searchParams,
+    }
+  } catch {
+    throw new Error('DATABASE_URL ফরম্যাট ভুল — mysql://user:pass@host:port/db হওয়া উচিত')
   }
 }
 

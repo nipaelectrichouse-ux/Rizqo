@@ -10,12 +10,28 @@ import { catColorOf } from '@/lib/format'
 export function BannerCarousel({ banners }: { banners: { id: string; title: string; image: string; deepLink: string | null }[] }) {
   const [idx, setIdx] = useState(0)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
+  const hidden = useRef(false)
+
+  // ট্যাব লুকালে অটো-রোটেট থামে — পাঠকের সাথে স্লাইড লড়াই করে না
+  useEffect(() => {
+    const onVis = (): void => { hidden.current = document.visibilityState === 'hidden' }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
+
+  const restartTimer = (): void => {
+    if (timer.current) clearInterval(timer.current)
+    timer.current = setInterval(() => {
+      if (!hidden.current) setIdx((i) => (i + 1) % banners.length)
+    }, 4000)
+  }
 
   useEffect(() => {
     if (banners.length > 1) {
-      timer.current = setInterval(() => setIdx((i) => (i + 1) % banners.length), 4000)
+      restartTimer()
       return () => { if (timer.current) clearInterval(timer.current) }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [banners.length])
 
   if (!banners.length) {
@@ -28,8 +44,9 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
     )
   }
 
-  const next = (): void => setIdx((i) => (i + 1) % banners.length)
-  const prev = (): void => setIdx((i) => (i - 1 + banners.length) % banners.length)
+  // ম্যানুয়াল নেভিগেশনে টাইমার রিসেট — সাথে সাথেই অটো-জাম্প হয়ে যেত
+  const next = (): void => { setIdx((i) => (i + 1) % banners.length); restartTimer() }
+  const prev = (): void => { setIdx((i) => (i - 1 + banners.length) % banners.length); restartTimer() }
 
   return (
     <div className="relative overflow-hidden rounded-xl">
@@ -37,7 +54,7 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
         {banners.map((b) => {
           const inner = b.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.image} alt={b.title} className="h-full w-full object-cover" />
+            <img src={b.image} alt={b.title} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
           ) : (
             <div className={`flex h-full w-full items-center justify-center bg-gradient-to-r ${catColorOf(b.id)} text-center`}>
               <p className="px-6 text-xl font-extrabold text-white md:text-2xl">{b.title}</p>
@@ -62,7 +79,7 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
           {/* ডট — বড় ট্যাপ-টার্গেট (আগে ~৬px ছিল, আঙুলে চাপতেই পারত না) */}
           <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1">
             {banners.map((_, i) => (
-              <button key={i} onClick={() => setIdx(i)} aria-label={`ব্যানার ${i + 1}`} className="flex h-6 items-center px-0.5">
+              <button key={i} onClick={() => { setIdx(i); restartTimer() }} aria-label={`ব্যানার ${i + 1}`} className="flex h-6 items-center px-0.5">
                 <span className={`h-2.5 rounded-full transition-all ${i === idx ? 'w-6 bg-white' : 'w-2.5 bg-white/60'}`} />
               </button>
             ))}

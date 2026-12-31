@@ -10,7 +10,8 @@ interface Body {
   name?: string
 }
 
-const MAX_BYTES = 10 * 1024 * 1024 // 10MB (ImgBB সীমার নিচে)
+// Vercel-এর ফাংশন-বডি লিমিট 4.5MB — 10MB ছবি প্রোডাকশনে 413 খেত (ক্লায়েন্ট কমপ্রেস করে পাঠায়)
+const MAX_BYTES = 3 * 1024 * 1024 // 3MB
 
 export const POST = withUser(async ({ req, user }) => {
   try {
@@ -21,7 +22,7 @@ export const POST = withUser(async ({ req, user }) => {
     const clean = imageBase64.replace(/^data:[^;]+;base64,/, '')
     const bytes = Buffer.from(clean, 'base64')
     if (bytes.length === 0) throw new AppError(400, 'VALIDATION', 'ছবি পড়া যায়নি')
-    if (bytes.length > MAX_BYTES) throw new AppError(400, 'VALIDATION', 'ছবি খুব বড় (সর্বোচ্চ 10MB)')
+    if (bytes.length > MAX_BYTES) throw new AppError(400, 'VALIDATION', 'ছবি খুব বড় (সর্বোচ্চ 3MB — ক্লায়েন্ট অটো-কমপ্রেস করে)')
 
     const key = process.env.IMGBB_API_KEY
     if (!key) throw new AppError(500, 'CONFIG', 'IMGBB_API_KEY সেট নেই')

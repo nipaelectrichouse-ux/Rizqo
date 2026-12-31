@@ -27,13 +27,16 @@ export const GET = withUser(async ({ req }) => {
     const d7 = new Date(now - 7 * DAY)
     const d30 = new Date(now - 30 * DAY)
     const dRange = new Date(now - range * DAY)
+    // 'আজ' = ঢাকার ক্যালেন্ডার-দিন (আগে রোলিং ২৪ঘ — গতকাল-সন্ধ্যার অর্ডারও 'আজ' গোনাত)
+    const dhakaMidnightUtc = new Date(Math.floor((now + 6 * 3600_000) / DAY) * DAY - 6 * 3600_000)
 
     const [ordersToday, orders7d, orders30d, revenue30d, customers, riders, pendingOrders, activeProducts, couponOrders30d] =
       await Promise.all([
-        prisma.order.count({ where: { createdAt: { gte: d1 }, status: { notIn: ['CANCELLED'] } } }),
+        prisma.order.count({ where: { createdAt: { gte: dhakaMidnightUtc }, status: { notIn: ['CANCELLED'] } } }),
         prisma.order.count({ where: { createdAt: { gte: d7 }, status: { notIn: ['CANCELLED'] } } }),
         prisma.order.count({ where: { createdAt: { gte: d30 }, status: { notIn: ['CANCELLED'] } } }),
-        prisma.order.aggregate({ where: { status: 'DELIVERED', createdAt: { gte: d30 } }, _sum: { total: true } }),
+        // চার্ট deliveredAt-বাকেটে হয় — KPI-ও একই জানালা মানলে চার্ট-মোট = KPI মিলবে
+        prisma.order.aggregate({ where: { status: 'DELIVERED', deliveredAt: { gte: d30 } }, _sum: { total: true } }),
         prisma.user.count({ where: { role: 'customer', isBlocked: false } }),
         prisma.user.count({ where: { role: 'rider', isBlocked: false, isActive: true } }),
         prisma.order.count({ where: { status: { in: ['PENDING', 'CONFIRMED', 'PACKING', 'READY'] } } }),

@@ -7,10 +7,12 @@
  * এক throttle, (২) সঠিক User-Agent, (৩) 60s এজ-ক্যাশ — একই পিনের ঠিকানা
  * বারবার আনতে হয় না।
  */
-import { AppError, fail, ok } from '@/lib/api'
+import { AppError, fail, ok, getIp } from '@/lib/api'
+import { enforceRateLimit } from '@/lib/auth/rate-limit'
 
 export async function GET(req: Request): Promise<Response> {
   try {
+    enforceRateLimit(`geo:${getIp(req)}`, 30, 60_000, 'খুব দ্রুত ঠিকানা-সার্চ — একটু অপেক্ষা করুন')
     const url = new URL(req.url)
     const lat = Number(url.searchParams.get('lat'))
     const lng = Number(url.searchParams.get('lng'))

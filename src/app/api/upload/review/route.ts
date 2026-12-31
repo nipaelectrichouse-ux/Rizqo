@@ -14,7 +14,7 @@ interface Body {
   name?: string
 }
 
-const MAX_BYTES = 5 * 1024 * 1024 // 5MB — রিভিউ-ছবির জন্য যথেষ্ট (ক্লায়েন্টে কমপ্রেস হয়)
+const MAX_BYTES = 3 * 1024 * 1024 // 3MB — Vercel 4.5MB বডি-লিমিটের নিচে (ক্লায়েন্টে কমপ্রেস হয়)
 
 export const POST = withUser(async ({ req, user }) => {
   try {
@@ -26,7 +26,7 @@ export const POST = withUser(async ({ req, user }) => {
     const clean = imageBase64.replace(/^data:[^;]+;base64,/, '')
     const bytes = Buffer.from(clean, 'base64')
     if (bytes.length === 0) throw new AppError(400, 'VALIDATION', 'ছবি পড়া যায়নি')
-    if (bytes.length > MAX_BYTES) throw new AppError(400, 'VALIDATION', 'ছবি খুব বড় (সর্বোচ্চ 5MB)')
+    if (bytes.length > MAX_BYTES) throw new AppError(400, 'VALIDATION', 'ছবি খুব বড় (সর্বোচ্চ 3MB)')
 
     const key = process.env.IMGBB_API_KEY
     if (!key) throw new AppError(500, 'CONFIG', 'IMGBB_API_KEY সেট নেই')

@@ -16,7 +16,7 @@ import { BannerCarousel } from '@/components/shop/BannerCarousel'
 import { ProductCard, ProductRow } from '@/components/shop/ProductCard'
 import { Countdown } from '@/components/shop/Countdown'
 import { bnNum } from '@/lib/format'
-import { BnTime } from '@/components/shop/BnTime'
+import { EndsIn } from '@/components/shop/BnTime'
 
 // SEO স্লোগান ERP থেকে (অ্যাডমিন বদলালে এখানেও বদলায়) — রিটার্ন-দাবি বাদ (মালিকের অনুরোধে)
 export async function generateMetadata() {
@@ -40,7 +40,7 @@ export default async function HomePage() {
     <div className="space-y-5">
       {/* ট্যাগলাইন — ব্র্যান্ডের দুটি প্রধান স্লোগান (ERP হরমোজি-ট্যাব থেকে বদলানো যায়) */}
       <div className="rounded-xl bg-gradient-to-r from-teal-700 via-emerald-600 to-teal-700 px-4 py-3 text-center text-white shadow-sm">
-        <p className="text-sm font-extrabold sm:text-base">{growth.taglines.primary}</p>
+        <h1 className="text-sm font-extrabold sm:text-base">{growth.taglines.primary}</h1>
         <p className="mt-0.5 text-xs text-teal-100 sm:text-sm">{growth.taglines.secondary}</p>
       </div>
 
@@ -50,7 +50,7 @@ export default async function HomePage() {
         <div className="hidden flex-col gap-3 lg:flex">
           <div className="flex-1 rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4">
             <p className="text-sm font-extrabold text-orange-600">🔥 ফ্ল্যাশ ডিল চলছে</p>
-            <p className="mt-1 text-xs text-neutral-500">সীমিত সময়ের সেরা ছাড়{flashEnd ? <> — শেষ: <BnTime iso={flashEnd} /></> : ''}</p>
+            <p className="mt-1 text-xs text-neutral-500">সীমিত সময়ের সেরা ছাড়{flashEnd ? <> — শেষ: <EndsIn iso={flashEnd} /></> : ''}</p>
             <Link href="/flash-sale" className="mt-3 inline-block rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-600">
               এখনই কিনুন →
             </Link>
@@ -79,7 +79,7 @@ export default async function HomePage() {
               ) : o.value != null && (
                 <span className="rounded-full bg-amber-500 px-2 py-0.5 text-white">{o.type === 'PERCENT' ? `${bnNum(o.value)}%` : `৳${bnNum(o.value)}`}</span>
               )}
-              {o.endsAt && <span className="text-amber-700">শেষ: <BnTime iso={o.endsAt} /></span>}
+              {o.endsAt && <span className="text-amber-700">শেষ: <EndsIn iso={o.endsAt} /></span>}
             </div>
           ))}
         </div>
@@ -112,7 +112,7 @@ export default async function HomePage() {
       {data.categories.length > 0 && (
         <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-bold">ক্যাটাগরি অনুযায়ী কিনুন</h2>
+            <h2 className="text-base font-bold">শপ অনুযায়ী কিনুন</h2>
             <Link href="/products" className="text-xs font-semibold text-teal-700 hover:underline">সব দেখুন →</Link>
           </div>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
@@ -142,10 +142,12 @@ export default async function HomePage() {
           <div className="bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-extrabold text-white">⚡ {firstDeal.title}</h2>
-              {/* বড় লাইভ কাউন্টডাউন — হোমে স্পষ্ট দেখা যায় (dark chip-এ মুড়ানো) */}
-              <div className="rounded-xl bg-black/25 px-3 py-1.5 ring-1 ring-white/25">
-                <Countdown endsAt={firstDeal.endsAt ?? flashEnd} size="xl" />
-              </div>
+              {/* বড় লাইভ কাউন্টডাউন — হোমে স্পষ্ট দেখা যায়; endsAt না থাকলে খালি-চিপ নয় */}
+              {firstDeal.endsAt && (
+                <div className="rounded-xl bg-black/25 px-3 py-1.5 ring-1 ring-white/25">
+                  <Countdown endsAt={firstDeal.endsAt} size="xl" />
+                </div>
+              )}
             </div>
             {firstDeal.subtitle && <p className="mt-0.5 text-xs text-orange-100">{firstDeal.subtitle}</p>}
             <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -175,9 +177,11 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex items-center gap-3">
               <h2 className="text-lg font-extrabold text-white">{growth.headings.flashTitle}</h2>
-              <div className="rounded-xl bg-black/25 px-3 py-1.5 ring-1 ring-white/25">
-                <Countdown endsAt={flashEnd} size="xl" />
-              </div>
+              {flashEnd && (
+                <div className="rounded-xl bg-black/25 px-3 py-1.5 ring-1 ring-white/25">
+                  <Countdown endsAt={flashEnd} size="xl" />
+                </div>
+              )}
             </div>
             <Link href="/flash-sale" className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-orange-600 hover:bg-orange-50">সব দেখুন →</Link>
           </div>

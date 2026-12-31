@@ -188,7 +188,7 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
           {payingWithTokens && status === 'authenticated' && user && (
             <div className="mt-2">
               <p className="text-xs font-bold text-teal-800">
-                আপনার টোকেন: {user.pointsBalance.toLocaleString('bn-BD')} — দরকার {tokenAmt(tokenCost * qty)}
+                আপনার টোকেন: {user.pointsBalance.toLocaleString('bn-BD')} — দরকার {tokenAmt(tokenCost)}
               </p>
               {tokenShort && <p className="mt-0.5 text-[11px] font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয়</p>}
             </div>
