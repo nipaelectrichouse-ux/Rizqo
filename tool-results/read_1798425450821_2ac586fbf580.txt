@@ -1,0 +1,1424 @@
+     1→'use client'
+     2→
+     3→/**
+     4→ * রিজকো — অ্যাডমিন ERP (§৭): অর্ডার ম্যানেজমেন্ট, প্রোডাক্ট/দাম (ইতিহাসসহ), চাহিদা কিউ,
+     5→ * পুশ কম্পোজার, প্রশ্ন-উত্তর/রিভিউ মডারেশন, অডিট লগ। ফোন মাস্কড (017***678) —
+     6→ * রিভিল POST /api/admin/reveal-phone, প্রতিবার AuditLog('PHONE_REVEAL') হয়।
+     7→ * (বাকি খাতা সিস্টেম বাদ — পেমেন্ট শুধু COD/ওয়ালেট।)
+     8→ */
+     9→import { useCallback, useEffect, useRef, useState } from 'react'
+    10→import Link from 'next/link'
+    11→import { useRouter } from 'next/navigation'
+    12→import { useAuthStore } from '@/stores/auth'
+    13→import { apiFetch, ApiError } from '@/lib/api-client'
+    14→import { SyncBadge } from '@/components/sync-badge'
+    15→import { startSyncLoop } from '@/lib/sync/client'
+    16→import { useLiveSync } from '@/lib/realtime'
+    17→import { MapPicker } from '@/components/shop/MapPicker'
+    18→import type { GrowthConfig } from '@/lib/growth'
+    19→
+    20→const STATUS_BN: Record<string, string> = {
+    21→  PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
+    22→  ASSIGNED: 'রাইডার নিয়োগ', PICKED_UP: 'নেওয়া হয়েছে', ON_THE_WAY: 'পথে',
+    23→  DELIVERED: 'সম্পন্ন', CANCELLED: 'বাতিল', RETURNED: 'রিটার্ন',
+    24→}
+    25→const NEXT_STEPS: Record<string, { status: string; label: string }[]> = {
+    26→  PENDING: [{ status: 'CONFIRMED', label: 'নিশ্চিত করুন' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    27→  CONFIRMED: [{ status: 'PACKING', label: 'প্যাকিং শুরু' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    28→  PACKING: [{ status: 'READY', label: 'প্রস্তুত' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    29→  READY: [{ status: 'ASSIGNED', label: 'রাইডার দিন' }],
+    30→  ASSIGNED: [], PICKED_UP: [], ON_THE_WAY: [], DELIVERED: [{ status: 'RETURNED', label: 'রিটার্ন' }],
+    31→  CANCELLED: [], RETURNED: [],
+    32→}
+    33→
+    34→/** ছবি ম্যানেজার — মাল্টি-ফটো + যেকোনো ছবি ফিচার্ড (প্রথম ঘরে এনে) */
+    35→function ImageManager({ images, onChange }: { images: string[]; onChange: (imgs: string[]) => void }) {
+    36→  const setFeatured = (idx: number): void => {
+    37→    if (idx === 0) return
+    38→    const next = [...images]
+    39→    const [pick] = next.splice(idx, 1)
+    40→    onChange([pick, ...next])
+    41→  }
+    42→  const move = (idx: number, dir: -1 | 1): void => {
+    43→    const j = idx + dir
+    44→    if (j < 0 || j >= images.length) return
+    45→    const next = [...images]
+    46→    ;[next[idx], next[j]] = [next[j], next[idx]]
+    47→    onChange(next)
+    48→  }
+    49→  const remove = (idx: number): void => {
+    50→    onChange(images.filter((_, i) => i !== idx))
+    51→  }
+    52→  if (images.length === 0) return null
+    53→  return (
+    54→    <div className="mt-2 flex flex-wrap gap-2">
+    55→      {images.map((url, i) => (
+    56→        <div key={`${url}-${i}`} className={`relative rounded-lg border-2 p-0.5 ${i === 0 ? 'border-teal-500 bg-teal-50' : 'border-neutral-200'}`}>
+    57→          {/* eslint-disable-next-line @next/next/no-img-element */}
+    58→          <img src={url} alt={`ছবি ${i + 1}`} className="h-16 w-16 rounded-md object-cover" />
+    59→          {i === 0 ? (
+    60→            <span className="absolute -top-2 left-0 rounded-full bg-teal-600 px-1.5 py-0.5 text-[9px] font-bold text-white">★ ফিচার্ড</span>
+    61→          ) : (
+    62→            <button onClick={() => setFeatured(i)} title="এটাকে ফিচার্ড ছবি করুন"
+    63→              className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-[11px] text-white shadow"
+    64→              aria-label="ফিচার্ড করুন">★</button>
+    65→          )}
+    66→          <div className="mt-0.5 flex items-center justify-center gap-0.5 pb-0.5">
+    67→            <button onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="আগে সরান">◀</button>
+    68→            <button onClick={() => remove(i)} className="px-1 text-[11px] text-red-500" aria-label="ছবি সরান">✕</button>
+    69→            <button onClick={() => move(i, 1)} disabled={i === images.length - 1} className="px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="পরে সরান">▶</button>
+    70→          </div>
+    71→        </div>
+    72→      ))}
+    73→    </div>
+    74→  )
+    75→}
+    76→
+    77→interface AdminOrder {
+    78→  id: string; orderNo: string; status: string; total: string; savingsAmount: string; paymentMethod: string
+    79→  customerId: string; riderId: string | null; deliveryOtp?: string | null; updatedAt?: string
+    80→  customer?: { name?: string; phone?: string }
+    81→  rider?: { name?: string; phone?: string } | null
+    82→  location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
+    83→  items?: { productNameSnapshot?: string; quantity?: number; unitName?: string; lineTotal?: string }[]
+    84→}
+    85→interface AdminProduct {
+    86→  id: string; title: string; currentPrice: string; retailPrice: string; floorPrice: string | null; ceilingPrice: string | null; isActive: boolean
+    87→  imagesJson?: unknown
+    88→  category?: { name?: string }
+    89→  variants: { id: string; sku: string; unitName: string; price: string; stockQty: number }[]
+    90→}
+    91→
+    92→interface AdminReviewRow {
+    93→  id: string; rating: number; title: string | null; comment: string | null
+    94→  isVerifiedPurchase: boolean; isActive: boolean; createdAt: string
+    95→  product: { id: string; title: string; slug: string }
+    96→  user: { name: string | null; phone: string }
+    97→}
+    98→interface AdminQuestionRow {
+    99→  id: string; question: string; isActive: boolean; createdAt: string
+   100→  product: { id: string; title: string; slug: string }
+   101→  user: { name: string | null; phone: string }
+   102→  answers: { id: string; answer: string; createdAt: string; user: { name: string | null; role: string } }[]
+   103→}
+   104→interface AuditRow {
+   105→  id: string; action: string; entityType?: string | null; entityId?: string | null; ip?: string | null; createdAt: string
+   106→  metaJson?: Record<string, unknown> | null
+   107→  actor?: { name?: string; role?: string } | null
+   108→}
+   109→interface PriceHistEntry { id: string; previousPrice?: string | null; price: string; reason?: string | null; changedAt: string }
+   110→interface CategoryRow { id: string; name: string; slug: string; deliveryGroup: string; sortOrder: number; isActive: boolean; productCount?: number }
+   111→interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; lat?: number | null; lng?: number | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
+   112→interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; pointsBalance?: number; createdAt: string; walletAccount?: { balance: string }; password?: string | null }
+   113→interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
+   114→interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
+   115→interface ReportData {
+   116→  [key: string]: unknown
+   117→  ordersToday: number; orders7d: number; orders30d: number; revenue30d: string; customers: number; riders: number
+   118→  pendingOrders: number; activeProducts: number; couponDiscount30d: string
+   119→  topProducts: { name: string; qty: number; amount: number }[]
+   120→  lowStock: { sku: string; unitName: string; stockQty: number; lowStockThreshold: number; product: { title: string } }[]
+   121→  dailySales: { date: string; revenue: number }[]
+   122→}
+   123→
+   124→const taka = (n: unknown): string => `৳${Number(n ?? 0).toLocaleString('bn-BD')}`
+   125→const bnTime = (iso: unknown): string => {
+   126→  const t = Date.parse(String(iso ?? ''))
+   127→  return Number.isNaN(t) ? '' : new Date(t).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+   128→}
+   129→
+   130→const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
+   131→const btn2 = 'rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-100'
+   132→const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
+   133→
+   134→export default function AdminPanel() {
+   135→  const router = useRouter()
+   136→  const { status: authStatus, user, logout, init } = useAuthStore()
+   137→  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
+   138→  const [orders, setOrders] = useState<AdminOrder[]>([])
+   139→  const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
+   140→  const [products, setProducts] = useState<AdminProduct[]>([])
+   141→  const [demands, setDemands] = useState<Record<string, unknown>[]>([])
+   142→  const [auditLogs, setAuditLogs] = useState<AuditRow[]>([])
+   143→  const [assigning, setAssigning] = useState<string | null>(null)
+   144→  const [riderPick, setRiderPick] = useState('')
+   145→  const [msg, setMsg] = useState<string | null>(null)
+   146→  const [priceEdit, setPriceEdit] = useState<{ id: string; value: string } | null>(null)
+   147→  const [pushForm, setPushForm] = useState({ title: '', body: '', priority: 'NORMAL', userIds: '' })
+   148→  const [busy, setBusy] = useState(false)
+   149→  const [revealed, setRevealed] = useState<Record<string, { customerPhone: string; receiverPhone: string | null }>>({})
+   150→  const [histModal, setHistModal] = useState<{ title: string; entries: PriceHistEntry[] } | null>(null)
+   151→  const [editImg, setEditImg] = useState<{ id: string; title: string; images: string[] } | null>(null)
+   152→  const imgFileRef = useRef<HTMLInputElement | null>(null)
+   153→  const [report, setReport] = useState<ReportData | null>(null)
+   154→  const [cats, setCats] = useState<CategoryRow[]>([])
+   155→  const [zones, setZones] = useState<ZoneRow[]>([])
+   156→  const [users, setUsers] = useState<UserRow[]>([])
+   157→  const [userSearch, setUserSearch] = useState('')
+   158→  const [userRole, setUserRole] = useState('')
+   159→  const [coupons, setCoupons] = useState<CouponRow[]>([])
+   160→  const [banners, setBanners] = useState<BannerRow[]>([])
+   161→  const [adminReviews, setAdminReviews] = useState<AdminReviewRow[]>([])
+   162→  const [adminQuestions, setAdminQuestions] = useState<AdminQuestionRow[]>([])
+   163→  const [showProdForm, setShowProdForm] = useState(false)
+   164→  const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
+   165→  const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', lat: null as number | null, lng: null as number | null })
+   166→  const [couponForm, setCouponForm] = useState({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
+   167→  const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
+   168→  // Hormozi গ্রোথ কনফিগ — স্টোরফ্রন্টের সব গ্রোথ/মার্কেটিং মডিউল এই ট্যাব থেকে টগল+কাস্টমাইজ
+   169→  const [growth, setGrowth] = useState<GrowthConfig | null>(null)
+   170→  const [growthSaving, setGrowthSaving] = useState(false)
+   171→  const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
+   172→  // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
+   173→  const [showPass, setShowPass] = useState<Record<string, boolean>>({})
+   174→  const [passEdit, setPassEdit] = useState<{ id: string; value: string } | null>(null)
+   175→  const [pointsEdit, setPointsEdit] = useState<{ id: string; value: string } | null>(null)
+   176→  const [editUser, setEditUser] = useState<{ id: string; name: string; phone: string } | null>(null)
+   177→  const [showNewUser, setShowNewUser] = useState(false)
+   178→  const [newUser, setNewUser] = useState({ name: '', phone: '', password: '', role: 'rider' })
+   179→  // কাস্টমারের ঠিকানা — স্টাফ ম্যাপ-পিকার থেকে পিন বসিয়ে সেভ করে (ফোন-অর্ডার/হেল্পডেস্ক)
+   180→  const [locUser, setLocUser] = useState<{ id: string; name: string; phone: string } | null>(null)
+   181→  const [locForm, setLocForm] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
+   182→  const ordersSince = useRef('') // ডেল্টা ওয়াটারমার্ক — শুধু বদলানো অর্ডার
+   183→  const tabRef = useRef(tab)
+   184→  const searchRoleRef = useRef({ search: '', role: '' })
+   185→  const canSeePass = user?.role === 'admin' || user?.role === 'super_admin'
+   186→
+   187→  const load = useCallback(async () => {
+   188→    try {
+   189→      // অর্ডার ডেল্টা — প্রথমবার ফুল, পরে শুধু বদলানো অর্ডার (রিয়েল-টাইম পোলিং সস্তা)
+   190→      const oq = new URLSearchParams({ take: '100' })
+   191→      if (ordersSince.current) oq.set('since', ordersSince.current)
+   192→      const [o, r, p] = await Promise.all([
+   193→        apiFetch<{ orders: AdminOrder[]; serverTime?: string }>('/api/admin/orders?' + oq.toString()),
+   194→        apiFetch<{ riders: { id: string; name: string; phone: string }[] }>('/api/admin/riders'),
+   195→        apiFetch<{ products: AdminProduct[] }>('/api/admin/products'),
+   196→      ])
+   197→      if (o.serverTime) {
+   198→        // ২ সেকেন্ড সেফটি-মার্জিন — Vercel(US) বনাম TiDB(SG) ঘড়া স্কিউ ঢেকে দিতে
+   199→        ordersSince.current = new Date(Math.max(Date.parse(o.serverTime) - 2000, 0)).toISOString()
+   200→      }
+   201→      setOrders((prev) => {
+   202→        if (!ordersSince.current || prev.length === 0 || prev.length === 0) return o.orders
+   203→        // ডেল্টা মার্জ — বদলানো অর্ডার ঢোকাও, বাকি আগের তালিকা রাখো
+   204→        if (o.orders.length === 0) return prev
+   205→        const map = new Map(prev.map((x) => [x.id, x]))
+   206→        for (const x of o.orders) map.set(x.id, x)
+   207→        return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.id).localeCompare(String(a.updatedAt ?? a.id)))
+   208→      })
+   209→      setRiders(r.riders)
+   210→      setProducts(p.products)
+   211→      // চাহিদা কিউ — sync pull (স্টাফ স্কোপ)
+   212→      const pull = await apiFetch<{ tables?: Record<string, { rows?: Record<string, unknown>[] }> }>('/api/sync/pull', { method: 'POST', body: { tables: ['demand_signals'], limit: 100 } })
+   213→      setDemands(pull.tables?.demand_signals?.rows?.sort((a, b) => Number(b.score) - Number(a.score)).slice(0, 30) ?? [])
+   214→    } catch (e) {
+   215→      setMsg(e instanceof ApiError ? e.message : 'লোড ব্যর্থ')
+   216→    }
+   217→  }, [])
+   218→
+   219→  useEffect(() => {
+   220→    startSyncLoop()
+   221→    void init() // সরাসরি /admin খুললেও সেশন হাইড্রেট হয় (নইলে loading-এ আটকায়)
+   222→    const t = setTimeout(() => void load(), 0)
+   223→    return () => clearTimeout(t)
+   224→  }, [load, init])
+   225→
+   226→  useEffect(() => {
+   227→    if (authStatus === 'guest') router.push('/login')
+   228→  }, [authStatus])
+   229→
+   230→  const transition = async (orderId: string, nextStatus: string, riderId?: string) => {
+   231→    setBusy(true)
+   232→    try {
+   233→      await apiFetch(`/api/orders/${orderId}/status`, { body: { status: nextStatus, ...(riderId ? { riderId } : {}) } })
+   234→      setMsg(`${nextStatus} ✔`)
+   235→      await load()
+   236→    } catch (e) {
+   237→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   238→    }
+   239→    setBusy(false)
+   240→    setAssigning(null)
+   241→    setTimeout(() => setMsg(null), 2500)
+   242→  }
+   243→
+   244→  const savePrice = async () => {
+   245→    if (!priceEdit) return
+   246→    setBusy(true)
+   247→    try {
+   248→      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: priceEdit.id, currentPrice: Number(priceEdit.value), reason: 'MANUAL' } })
+   249→      setMsg('দাম আপডেট হয়েছে — PriceHistory লগ হয়েছে')
+   250→      await load()
+   251→    } catch (e) {
+   252→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   253→    }
+   254→    setPriceEdit(null)
+   255→    setBusy(false)
+   256→    setTimeout(() => setMsg(null), 3000)
+   257→  }
+   258→
+   259→  const sendPush = async () => {
+   260→    setBusy(true)
+   261→    try {
+   262→      const ids = pushForm.userIds.split(',').map((s) => s.trim()).filter(Boolean)
+   263→      const res = await apiFetch<{ sent?: number; scheduled?: boolean }>('/api/admin/notifications', {
+   264→        body: {
+   265→          title: pushForm.title, body: pushForm.body, priority: pushForm.priority, targetType: ids.length ? 'USER' : 'ALL',
+   266→          targetFilterJson: ids.length ? { userIds: ids } : {},
+   267→        },
+   268→      })
+   269→      setMsg(`পুশ পাঠানো হয়েছে (${res.sent ?? 0} ডিভাইস)${res.scheduled ? ' — শিডিউল হয়েছে' : ''}`)
+   270→      setPushForm({ title: '', body: '', priority: 'NORMAL', userIds: '' })
+   271→    } catch (e) {
+   272→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   273→    }
+   274→    setBusy(false)
+   275→    setTimeout(() => setMsg(null), 3000)
+   276→  }
+   277→
+   278→  /** মাস্কড ফোন রিভিল — প্রতিবার AuditLog('PHONE_REVEAL') হয় */
+   279→  const revealPhone = async (orderId: string) => {
+   280→    try {
+   281→      const res = await apiFetch<{ customerPhone: string; receiverPhone: string | null }>('/api/admin/reveal-phone', { body: { orderId } })
+   282→      setRevealed((r) => ({ ...r, [orderId]: { customerPhone: res.customerPhone, receiverPhone: res.receiverPhone } }))
+   283→      setMsg('ফোন রিভিল হয়েছে — অডিট লগ হয়েছে')
+   284→      setTimeout(() => setMsg(null), 2500)
+   285→    } catch (e) {
+   286→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   287→      setTimeout(() => setMsg(null), 2500)
+   288→    }
+   289→  }
+   290→
+   291→  const loadAudit = useCallback(async () => {
+   292→    try {
+   293→      const res = await apiFetch<{ logs: AuditRow[] }>('/api/admin/audit?take=120')
+   294→      setAuditLogs(res.logs ?? [])
+   295→    } catch { /* নগণ্য */ }
+   296→  }, [])
+   297→
+   298→  const loadReport = useCallback(async () => {
+   299→    try { setReport(await apiFetch<ReportData>('/api/admin/reports')) } catch { /* নগণ্য */ }
+   300→  }, [])
+   301→
+   302→  const loadCats = useCallback(async () => {
+   303→    try { const r = await apiFetch<{ categories: CategoryRow[] }>('/api/admin/categories?includeInactive=1'); setCats(r.categories ?? []) } catch { /* নগণ্য */ }
+   304→  }, [])
+   305→
+   306→  const loadZones = useCallback(async () => {
+   307→    try { const r = await apiFetch<{ zones: ZoneRow[] }>('/api/admin/zones?includeInactive=1'); setZones(r.zones ?? []) } catch { /* নগণ্য */ }
+   308→  }, [])
+   309→
+   310→  const loadUsers = useCallback(async (search = '', role = '') => {
+   311→    try {
+   312→      const q = new URLSearchParams({ take: '100', ...(search ? { search } : {}), ...(role ? { role } : {}) })
+   313→      const r = await apiFetch<{ users: UserRow[] }>('/api/admin/users?' + q.toString())
+   314→      setUsers(r.users ?? [])
+   315→    } catch { /* নগণ্য */ }
+   316→  }, [])
+   317→
+   318→  const loadCoupons = useCallback(async () => {
+   319→    try { const r = await apiFetch<{ coupons: CouponRow[] }>('/api/admin/coupons?includeInactive=1'); setCoupons(r.coupons ?? []) } catch { /* নগণ্য */ }
+   320→  }, [])
+   321→
+   322→  const loadBanners = useCallback(async () => {
+   323→    try { const r = await apiFetch<{ banners: BannerRow[] }>('/api/admin/banners?includeInactive=1'); setBanners(r.banners ?? []) } catch { /* নগণ্য */ }
+   324→  }, [])
+   325→
+   326→  const loadGrowth = useCallback(async () => {
+   327→    try { const r = await apiFetch<{ growth: GrowthConfig }>('/api/admin/growth'); setGrowth(r.growth) } catch { /* নগণ্য */ }
+   328→  }, [])
+   329→
+   330→  /** গ্রোথ কনফিগ সেভ — সাথে সাথে স্টোরফ্রন্টে বসে যায় (revalidateTag 'growth') */
+   331→  const saveGrowth = async (): Promise<void> => {
+   332→    if (!growth) return
+   333→    setGrowthSaving(true)
+   334→    try {
+   335→      await apiFetch('/api/admin/growth', { method: 'PUT', body: growth })
+   336→      setMsg('গ্রোথ কনফিগ সেভ হয়েছে ✔ — সাইটে সাথে সাথে কার্যকর')
+   337→      setTimeout(() => setMsg(null), 3500)
+   338→    } catch (e) {
+   339→      setMsg(e instanceof ApiError ? e.message : 'সেভ ব্যর্থ')
+   340→      setTimeout(() => setMsg(null), 3500)
+   341→    }
+   342→    setGrowthSaving(false)
+   343→  }
+   344→
+   345→  /** গ্রোথ সেকশনের একটি ফিল্ড বদলানোর হেল্পার */
+   346→  const setGrow = <S extends keyof GrowthConfig, F extends keyof GrowthConfig[S]>(section: S, field: F, value: GrowthConfig[S][F]): void => {
+   347→    setGrowth((g) => (g ? { ...g, [section]: { ...g[section], [field]: value } } : g))
+   348→  }
+   349→
+   350→  const tabLoader: Partial<Record<typeof tab, () => void>> = {
+   351→    reports: loadReport, categories: loadCats, users: () => void loadUsers(userSearch, userRole),
+   352→    zones: loadZones, coupons: loadCoupons, banners: loadBanners, growth: loadGrowth,
+   353→    reviews: () => { loadReviews(); loadQuestions() }, // রিভিউ + প্রশ্ন-উত্তর একসাথে
+   354→  }
+   355→
+   356→  /** রিভিউ মডারেশন — লিস্ট */
+   357→  function loadReviews(): void {
+   358→    apiFetch<{ reviews: AdminReviewRow[] }>('/api/admin/reviews')
+   359→      .then((r) => setAdminReviews(r.reviews ?? []))
+   360→      .catch(() => undefined)
+   361→  }
+   362→
+   363→  /** রিভিউ চালু/বন্ধ */
+   364→  const toggleReview = async (id: string, isActive: boolean): Promise<void> => {
+   365→    try {
+   366→      await apiFetch('/api/admin/reviews', { method: 'PATCH', body: { id, isActive } })
+   367→      setAdminReviews((rows) => rows.map((r) => (r.id === id ? { ...r, isActive } : r)))
+   368→      setMsg(isActive ? 'রিভিউ চালু হয়েছে' : 'রিভিউ লুকানো হয়েছে')
+   369→    } catch (e) {
+   370→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   371→    }
+   372→    setTimeout(() => setMsg(null), 2500)
+   373→  }
+   374→
+   375→  /** প্রশ্ন-উত্তর মডারেশন — লিস্ট */
+   376→  function loadQuestions(): void {
+   377→    apiFetch<{ questions: AdminQuestionRow[] }>('/api/admin/questions')
+   378→      .then((r) => setAdminQuestions(r.questions ?? []))
+   379→      .catch(() => undefined)
+   380→  }
+   381→
+   382→  /** প্রশ্ন লুকাও/চালু — লুকালে শুধু প্রশ্নকর্তা নিজে দেখবে */
+   383→  const toggleQuestion = async (id: string, isActive: boolean): Promise<void> => {
+   384→    try {
+   385→      await apiFetch('/api/admin/questions', { method: 'PATCH', body: { id, isActive } })
+   386→      setAdminQuestions((rows) => rows.map((r) => (r.id === id ? { ...r, isActive } : r)))
+   387→      setMsg(isActive ? 'প্রশ্ন চালু হয়েছে' : 'প্রশ্ন লুকানো হয়েছে — শুধু প্রশ্নকর্তা দেখবে')
+   388→    } catch (e) {
+   389→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   390→    }
+   391→    setTimeout(() => setMsg(null), 3000)
+   392→  }
+   393→
+   394→  /** ইউজারের ঠিকানা ম্যাপ থেকে সেভ (admin/staff) */
+   395→  const saveUserLocation = async (): Promise<void> => {
+   396→    if (!locUser) return
+   397→    setBusy(true)
+   398→    try {
+   399→      await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: locUser.id, action: 'addLocation', label: locForm.label || 'লোকেশন', address: locForm.address, lat: locForm.lat, lng: locForm.lng } })
+   400→      setMsg(`ঠিকানা সেভ হয়েছে ✔ — ${locUser.name}`)
+   401→      setLocUser(null)
+   402→      setLocForm({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
+   403→    } catch (e) {
+   404→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   405→    }
+   406→    setBusy(false)
+   407→    setTimeout(() => setMsg(null), 3000)
+   408→  }
+   409→
+   410→  // লাইভ — স্ট্যাটাস বদল/নতুন অর্ডার/স্টক বদল অটো দেখা যাবে (রিফ্রেশ ছাড়াই)
+   411→  useEffect(() => { tabRef.current = tab }, [tab])
+   412→  useEffect(() => { searchRoleRef.current = { search: userSearch, role: userRole } }, [userSearch, userRole])
+   413→  useLiveSync(() => {
+   414→    void load() // অর্ডার ডেল্টা — সস্তা
+   415→    const t = tabRef.current
+   416→    if (t === 'audit') void loadAudit()
+   417→    else if (t === 'users') void loadUsers(searchRoleRef.current.search, searchRoleRef.current.role)
+   418→    else if (t === 'categories') void loadCats()
+   419→  }, 6000)
+   420→
+   421→  /** প্রোডাক্ট ছবি আপলোড — ImgBB (/api/upload) */
+   422→  const uploadImages = async (files: FileList): Promise<void> => {
+   423→    const urls: string[] = []
+   424→    for (const file of Array.from(files).slice(0, 8)) {
+   425→      try {
+   426→        const buf = await file.arrayBuffer()
+   427→        const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
+   428→        const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
+   429→        urls.push(res.url)
+   430→      } catch (e) {
+   431→        setMsg(e instanceof ApiError ? e.message : 'ছবি আপলোড ব্যর্থ')
+   432→        setTimeout(() => setMsg(null), 3000)
+   433→      }
+   434→    }
+   435→    if (urls.length) setProdForm((f) => ({ ...f, images: [...f.images, ...urls].slice(0, 8) }))
+   436→  }
+   437→
+   438→  /** বিদ্যমান প্রোডাক্টে আরও ছবি আপলোড */
+   439→  const uploadImagesForEdit = async (files: FileList): Promise<void> => {
+   440→    if (!editImg) return
+   441→    const urls: string[] = []
+   442→    for (const file of Array.from(files).slice(0, 8)) {
+   443→      try {
+   444→        const buf = await file.arrayBuffer()
+   445→        const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)))
+   446→        const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
+   447→        urls.push(res.url)
+   448→      } catch (e) {
+   449→        setMsg(e instanceof ApiError ? e.message : 'ছবি আপলোড ব্যর্থ')
+   450→        setTimeout(() => setMsg(null), 3000)
+   451→      }
+   452→    }
+   453→    if (urls.length) setEditImg((cur) => (cur ? { ...cur, images: [...cur.images, ...urls].slice(0, 10) } : cur))
+   454→  }
+   455→
+   456→  /** বিদ্যমান প্রোডাক্টের ছবি-অ্যারে সেভ (ফিচার্ড/ক্রম/মুছা — সব এক PATCH-এ) */
+   457→  const saveProductImages = async (): Promise<void> => {
+   458→    if (!editImg) return
+   459→    setBusy(true)
+   460→    try {
+   461→      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: editImg.id, imagesJson: editImg.images } })
+   462→      setMsg('ছবি আপডেট হয়েছে ✔ — কভার ছবিসহ সব প্লেসে সাথে সাথে বদলে যাবে')
+   463→      setEditImg(null)
+   464→      await load()
+   465→    } catch (e) {
+   466→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   467→    }
+   468→    setBusy(false)
+   469→    setTimeout(() => setMsg(null), 3500)
+   470→  }
+   471→
+   472→  /** প্রোডাক্টের দামের ইতিহাস মডাল */
+   473→  const openHistory = async (p: AdminProduct) => {
+   474→    try {
+   475→      const res = await apiFetch<{ product: { title: string }; history: PriceHistEntry[] }>(`/api/admin/price-history?productId=${encodeURIComponent(p.id)}`)
+   476→      setHistModal({ title: res.product.title, entries: res.history ?? [] })
+   477→    } catch (e) {
+   478→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   479→      setTimeout(() => setMsg(null), 2500)
+   480→    }
+   481→  }
+   482→
+   483→  if (authStatus === 'loading' || authStatus === 'guest') {
+   484→    return <main className="flex flex-1 items-center justify-center p-8"><p className="animate-pulse text-neutral-500">লোড হচ্ছে…</p></main>
+   485→  }
+   486→
+   487→  return (
+   488→    <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-16">
+   489→      <header className="mb-3 flex items-center justify-between">
+   490→        <div>
+   491→          <h1 className="text-lg font-bold text-teal-700">রিজকো ERP</h1>
+   492→          <p className="text-xs text-neutral-500">{user?.name} · {user?.role}</p>
+   493→        </div>
+   494→        <div className="flex items-center gap-2">
+   495→          <SyncBadge />
+   496→          <Link href="/admin/cron" className={btn2}>ক্রন</Link>
+   497→          <button className={btn2} onClick={() => void load()}>রিফ্রেশ</button>
+   498→          <button className={btn2} onClick={() => void logout()}>লগআউট</button>
+   499→        </div>
+   500→      </header>
+   501→
+   502→      <nav className="mb-4 flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1">
+   503→        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['growth', 'হরমোজি গ্রোথ'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['audit', 'অডিট']] as const).map(([k, l]) => (
+   504→          <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
+   505→        ))}
+   506→      </nav>
+   507→
+   508→      {msg && <p className="mb-3 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-800">{msg}</p>}
+   509→
+   510→      {tab === 'orders' && (
+   511→        <div className="space-y-3">
+   512→          {orders.map((o) => (
+   513→            <article key={o.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   514→              <div className="flex flex-wrap items-center justify-between gap-2">
+   515→                <div>
+   516→                  <p className="text-sm font-semibold">{o.orderNo} <span className={`ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-xs`}>{STATUS_BN[o.status] ?? o.status}</span></p>
+   517→                  <p className="text-xs text-neutral-500">
+   518→                    {o.customer?.name} ({o.customer?.phone}) · {taka(o.total)} · {o.paymentMethod} · রাইডার: {o.rider?.name ?? '—'}
+   519→                    <button className="ml-2 text-teal-700 underline" onClick={() => void revealPhone(o.id)}>ফোন রিভিল</button>
+   520→                    {revealed[o.id] && (
+   521→                      <span className="ml-1 font-medium text-neutral-800">→ {revealed[o.id].customerPhone}{revealed[o.id].receiverPhone ? ` / ${revealed[o.id].receiverPhone}` : ''}</span>
+   522→                    )}
+   523→                  </p>
+   524→                  <p className="mt-1 text-xs text-neutral-600">
+   525→                    {o.items?.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(' · ')}
+   526→                  </p>
+   527→                  {o.location && <p className="text-xs text-neutral-500">📍 {o.location.address} {o.location.landmarkNote ? `(${o.location.landmarkNote})` : ''} — {o.location.receiverName} {o.location.receiverPhone}</p>}
+   528→                </div>
+   529→                <div className="flex flex-wrap gap-1.5">
+   530→                  {(NEXT_STEPS[o.status] ?? []).map((s) =>
+   531→                    s.status === 'ASSIGNED' ? (
+   532→                      <button key={s.status} className={btn} onClick={() => setAssigning(assigning === o.id ? null : o.id)} disabled={busy}>{s.label}</button>
+   533→                    ) : (
+   534→                      <button key={s.status} className={s.status === 'CANCELLED' ? `${btn2} text-red-600` : btn} onClick={() => void transition(o.id, s.status)} disabled={busy}>{s.label}</button>
+   535→                    ),
+   536→                  )}
+   537→                  {['PICKED_UP', 'ON_THE_WAY', 'DELIVERED'].includes(o.status) && o.riderId && (
+   538→                    <span className="rounded bg-neutral-100 px-2 py-1 text-xs text-neutral-500">রাইডার অ্যাপ থেকে চলবে</span>
+   539→                  )}
+   540→                </div>
+   541→              </div>
+   542→              {assigning === o.id && (
+   543→                <div className="mt-3 flex items-center gap-2 rounded-lg bg-neutral-50 p-2.5">
+   544→                  <select className={input} value={riderPick} onChange={(e) => setRiderPick(e.target.value)}>
+   545→                    <option value="">রাইডার নির্বাচন…</option>
+   546→                    {riders.map((r) => <option key={r.id} value={r.id}>{r.name} ({r.phone})</option>)}
+   547→                  </select>
+   548→                  <button className={btn} disabled={!riderPick || busy} onClick={() => void transition(o.id, 'ASSIGNED', riderPick)}>অ্যাসাইন</button>
+   549→                </div>
+   550→              )}
+   551→            </article>
+   552→          ))}
+   553→          {orders.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কোনো অর্ডার নেই</p>}
+   554→        </div>
+   555→      )}
+   556→
+   557→      {tab === 'products' && (
+   558→        <div className="space-y-3">
+   559→          <div className="flex justify-end">
+   560→            <button className={btn} onClick={() => setShowProdForm(!showProdForm)}>{showProdForm ? 'ফর্ম বন্ধ' : '+ নতুন প্রোডাক্ট'}</button>
+   561→          </div>
+   562→          {showProdForm && (
+   563→            <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+   564→              <p className="mb-2 text-sm font-semibold">নতুন প্রোডাক্ট + ভ্যারিয়েন্ট</p>
+   565→              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+   566→                <input className={input} placeholder="প্রোডাক্টের নাম *" value={prodForm.title} onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })} />
+   567→                <input className={input} placeholder="ব্র্যান্ড (যেমন BRB, Walton)" value={prodForm.brand} onChange={(e) => setProdForm({ ...prodForm, brand: e.target.value })} />
+   568→                <select className={input} value={prodForm.categoryId} onChange={(e) => setProdForm({ ...prodForm, categoryId: e.target.value })}>
+   569→                  <option value="">ক্যাটাগরি *</option>
+   570→                  {cats.filter((c) => c.isActive).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+   571→                </select>
+   572→                <select className={input} value={prodForm.stockMode} onChange={(e) => setProdForm({ ...prodForm, stockMode: e.target.value })}>
+   573→                  <option value="TRACKED">স্টক ট্র্যাকড</option><option value="UNLIMITED">আনলিমিটেড</option><option value="DEMAND_ONLY">ডিমান্ড কিউ</option>
+   574→                </select>
+   575→                <input className={input} placeholder="বাজার দাম (রিটেইল)" inputMode="numeric" value={prodForm.retailPrice} onChange={(e) => setProdForm({ ...prodForm, retailPrice: e.target.value })} />
+   576→                <input className={input} placeholder="আজকের পাইকারি দাম *" inputMode="numeric" value={prodForm.currentPrice} onChange={(e) => setProdForm({ ...prodForm, currentPrice: e.target.value })} />
+   577→                <input className={input} placeholder="ফ্লোর (সর্বনিম্ন)" inputMode="numeric" value={prodForm.floorPrice} onChange={(e) => setProdForm({ ...prodForm, floorPrice: e.target.value })} />
+   578→                <input className={input} placeholder="সিলিং (সর্বোচ্চ)" inputMode="numeric" value={prodForm.ceilingPrice} onChange={(e) => setProdForm({ ...prodForm, ceilingPrice: e.target.value })} />
+   579→                <input className={input} placeholder="SKU * (যেমন LED12W)" value={prodForm.sku} onChange={(e) => setProdForm({ ...prodForm, sku: e.target.value })} />
+   580→                <input className={input} placeholder="ইউনিট (পিস/বস্তা)" value={prodForm.unitName} onChange={(e) => setProdForm({ ...prodForm, unitName: e.target.value })} />
+   581→                <input className={input} placeholder="ইউনিট ক্যাপাসিটি" inputMode="numeric" value={prodForm.unitCapacity} onChange={(e) => setProdForm({ ...prodForm, unitCapacity: e.target.value })} />
+   582→                <input className={input} placeholder="ভ্যারিয়েন্ট দাম (খালি = আজকের দাম)" inputMode="numeric" value={prodForm.price} onChange={(e) => setProdForm({ ...prodForm, price: e.target.value })} />
+   583→                <input className={input} placeholder="স্টক (পিস)" inputMode="numeric" value={prodForm.stockQty} onChange={(e) => setProdForm({ ...prodForm, stockQty: e.target.value })} />
+   584→              </div>
+   585→              <textarea className={`${input} mt-2 w-full`} rows={2} placeholder="বর্ণনা" value={prodForm.description} onChange={(e) => setProdForm({ ...prodForm, description: e.target.value })} />
+   586→              {/* ছবি আপলোড — ImgBB (প্রথমটাই কার্ড-কভার) */}
+   587→              <div className="mt-2">
+   588→                <input
+   589→                  type="file"
+   590→                  accept="image/*"
+   591→                  multiple
+   592→                  className="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs"
+   593→                  onChange={(e) => { if (e.target.files?.length) void uploadImages(e.target.files) }}
+   594→                />
+   595→                <ImageManager images={prodForm.images} onChange={(imgs) => setProdForm((f) => ({ ...f, images: imgs }))} />
+   596→                <p className="mt-1 text-xs text-neutral-400">একসাথে একাধিক ছবি নির্বাচন করা যায় (সর্বোচ্চ ৮) — ImgBB-তে হোস্ট হয়। যেকোনো ছবিতে ★ চেপে সেটাকে ফিচার্ড (কভার) বানান; ◀ ▶ দিয়ে ক্রম ঠিক করুন।</p>
+   597→              </div>
+   598→              <button
+   599→                className={`${btn} mt-2`}
+   600→                disabled={busy || !prodForm.title || !prodForm.categoryId || !prodForm.currentPrice || !prodForm.sku || !prodForm.unitName}
+   601→                onClick={async () => {
+   602→                  setBusy(true)
+   603→                  try {
+   604→                    await apiFetch('/api/admin/products', {
+   605→                      body: {
+   606→                        title: prodForm.title, categoryId: prodForm.categoryId, stockMode: prodForm.stockMode,
+   607→                        ...(prodForm.brand ? { brand: prodForm.brand } : {}),
+   608→                        ...(prodForm.retailPrice ? { retailPrice: Number(prodForm.retailPrice) } : {}),
+   609→                        currentPrice: Number(prodForm.currentPrice),
+   610→                        ...(prodForm.floorPrice ? { floorPrice: Number(prodForm.floorPrice) } : {}),
+   611→                        ...(prodForm.ceilingPrice ? { ceilingPrice: Number(prodForm.ceilingPrice) } : {}),
+   612→                        ...(prodForm.description ? { description: prodForm.description } : {}),
+   613→                        ...(prodForm.images.length ? { imagesJson: prodForm.images } : {}),
+   614→                        variants: [{ sku: prodForm.sku, unitName: prodForm.unitName, unitCapacity: Number(prodForm.unitCapacity) || 1, ...(prodForm.price ? { price: Number(prodForm.price) } : {}), stockQty: Number(prodForm.stockQty) || 0 }],
+   615→                      },
+   616→                    })
+   617→                    setMsg('প্রোডাক্ট তৈরি হয়েছে ✔')
+   618→                    setProdForm({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] })
+   619→                    setShowProdForm(false)
+   620→                    await load()
+   621→                  } catch (e2) { setMsg(e2 instanceof ApiError ? e2.message : 'ব্যর্থ') }
+   622→                  setBusy(false)
+   623→                  setTimeout(() => setMsg(null), 3000)
+   624→                }}
+   625→              >প্রোডাক্ট তৈরি করুন</button>
+   626→              <p className="mt-1.5 text-xs text-neutral-400">SKU ইউনিক হতে হবে। স্টক পরে ওয়্যারহাউজ পেজ থেকেও ঢোকানো যাবে।</p>
+   627→            </div>
+   628→          )}
+   629→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+   630→          <table className="w-full text-sm">
+   631→            <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+   632→              <tr><th className="p-3">প্রোডাক্ট</th><th className="p-3">বাজার</th><th className="p-3">আজকের দাম</th><th className="p-3">সীমা</th><th className="p-3">স্টক</th><th className="p-3"></th></tr>
+   633→            </thead>
+   634→            <tbody>
+   635→              {products.map((p) => (
+   636→                <tr key={p.id} className="border-t border-neutral-100">
+   637→                  <td className="p-3 font-medium">{p.title}<br /><span className="text-xs text-neutral-400">{p.category?.name}</span></td>
+   638→                  <td className="p-3 text-neutral-500 line-through">৳{Number(p.retailPrice).toLocaleString('bn-BD')}</td>
+   639→                  <td className="p-3 font-bold text-teal-700">
+   640→                    {priceEdit?.id === p.id ? (
+   641→                      <div className="flex gap-1"><input className={`${input} w-24`} value={priceEdit.value} onChange={(e) => setPriceEdit({ id: p.id, value: e.target.value })} /><button className={btn} onClick={() => void savePrice()} disabled={busy}>সেভ</button></div>
+   642→                    ) : (
+   643→                      <>৳{Number(p.currentPrice).toLocaleString('bn-BD')}</>
+   644→                    )}
+   645→                  </td>
+   646→                  <td className="p-3 text-xs text-neutral-500">{p.floorPrice ? `৳${p.floorPrice}` : '—'} – {p.ceilingPrice ? `৳${p.ceilingPrice}` : '—'}</td>
+   647→                  <td className="p-3 text-xs">{p.variants.map((v) => `${v.unitName}: ${v.stockQty}`).join(', ')}</td>
+   648→                  <td className="p-3">
+   649→                    <div className="flex gap-1.5">
+   650→                      <button className={btn2} onClick={() => setPriceEdit({ id: p.id, value: String(p.currentPrice) })}>দাম বদল</button>
+   651→                      <button className={btn2} onClick={() => void openHistory(p)}>ইতিহাস</button>
+   652→                      <button className={btn2} onClick={() => {
+   653→                        const imgs = Array.isArray(p.imagesJson) ? (p.imagesJson as unknown[]).map(String).filter((x) => /^https?:\/\//.test(x)) : []
+   654→                        setEditImg({ id: p.id, title: p.title, images: imgs })
+   655→                      }}>ছবি</button>
+   656→                    </div>
+   657→                  </td>
+   658→                </tr>
+   659→              ))}
+   660→            </tbody>
+   661→          </table>
+   662→          {editImg && (
+   663→            <div className="m-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+   664→              <div className="mb-2 flex items-center justify-between">
+   665→                <p className="text-sm font-semibold text-teal-800">🖼️ ছবি ম্যানেজ — {editImg.title}</p>
+   666→                <button className={btn2} onClick={() => setEditImg(null)}>বন্ধ</button>
+   667→              </div>
+   668→              <ImageManager images={editImg.images} onChange={(imgs) => setEditImg((cur) => (cur ? { ...cur, images: imgs } : cur))} />
+   669→              <input
+   670→                ref={imgFileRef}
+   671→                type="file"
+   672→                accept="image/*"
+   673→                multiple
+   674→                className="hidden"
+   675→                onChange={(e) => { if (e.target.files?.length) void uploadImagesForEdit(e.target.files); e.target.value = '' }}
+   676→              />
+   677→              <div className="mt-2 flex flex-wrap gap-2">
+   678→                <button className={btn2} onClick={() => imgFileRef.current?.click()}>+ নতুন ছবি যোগ (একাধিক)</button>
+   679→                <button className={btn} disabled={busy} onClick={() => void saveProductImages()}>সেভ করুন ({editImg.images.length} ছবি)</button>
+   680→              </div>
+   681→              <p className="mt-1 text-xs text-neutral-500">যেকোনো ছবিতে ★ চাপলে সেটা ফিচার্ড/কভার হবে — স্টোরফ্রন্ট কার্ডে প্রথমেই দেখা যাবে।</p>
+   682→            </div>
+   683→          )}
+   684→          <p className="border-t border-neutral-100 p-3 text-xs text-neutral-400">দাম কমালে &quot;দাম কমলে জানান&quot; ওয়াচকারীরা স্বয়ংক্রিয় পুশ পাবেন। floor/ceiling সীমা সম্মানিত হয়।</p>
+   685→          </div>
+   686→        </div>
+   687→      )}
+   688→
+   689→      {/* রিভিউ মডারেশন */}
+   690→      {tab === 'reviews' && (
+   691→        <div className="space-y-3">
+   692→          <p className="text-sm text-neutral-500">কাস্টমারদের রিভিউ — অনুপযুক্ত হলে লুকান (স্টোরে সাথে সাথে অদৃশ্য হবে)।</p>
+   693→          {adminReviews.length === 0 && (
+   694→            <div className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">এখনো কোনো রিভিউ নেই</div>
+   695→          )}
+   696→          {/* প্রশ্ন-উত্তর মডারেশন */}
+   697→          <div className="mt-2 flex items-center justify-between">
+   698→            <h3 className="text-sm font-bold">প্রশ্ন-উত্তর মডারেশন <span className="text-xs font-normal text-neutral-400">({adminQuestions.length.toLocaleString('bn-BD')})</span></h3>
+   699→            <button className={btn2} onClick={() => void loadQuestions()}>প্রশ্ন লোড</button>
+   700→          </div>
+   701→          <p className="text-xs text-neutral-500">কাস্টমারের প্রশ্নে সরাসরি পণ্য পেজেই উত্তর দেওয়া যায় (নিচের বক্সে লিখে Enter)। অনুপযুক্ত হলে &quot;লুকান&quot; চাপুন — প্রশ্নটি তখন শুধু প্রশ্নকর্তা নিজে দেখবে, অন্য কাস্টমার দেখবে না।</p>
+   702→          {adminQuestions.length === 0 && (
+   703→            <div className="rounded-xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-400">কোনো প্রশ্ন নেই — প্রশ্ন লোড চাপুন</div>
+   704→          )}
+   705→          {adminQuestions.map((qq) => (
+   706→            <article key={qq.id} className={`rounded-xl border bg-white p-4 shadow-sm ${qq.isActive ? 'border-neutral-200' : 'border-red-200 bg-red-50/40'}`}>
+   707→              <div className="flex flex-wrap items-start justify-between gap-2">
+   708→                <div className="min-w-0 flex-1">
+   709→                  <p className="text-sm font-semibold">
+   710→                    {qq.product?.title ?? 'প্রোডাক্ট'}
+   711→                    {!qq.isActive && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-600">লুকানো</span>}
+   712→                  </p>
+   713→                  <p className="mt-1 text-sm text-neutral-700"><b>প্রশ্ন:</b> {qq.question}</p>
+   714→                  <p className="mt-0.5 text-xs text-neutral-400">{qq.user?.name ?? '—'} ({qq.user?.phone}) · {new Date(qq.createdAt).toLocaleDateString('bn-BD')}</p>
+   715→                  {qq.answers.map((a) => (
+   716→                    <p key={a.id} className="mt-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs text-neutral-700">
+   717→                      <b className="text-teal-700">{a.user?.name}:</b> {a.answer}
+   718→                    </p>
+   719→                  ))}
+   720→                </div>
+   721→                <div className="flex gap-1.5">
+   722→                  {qq.isActive ? (
+   723→                    <button className={`${btn2} text-red-600`} onClick={() => void toggleQuestion(qq.id, false)}>লুকান</button>
+   724→                  ) : (
+   725→                    <button className={btn2} onClick={() => void toggleQuestion(qq.id, true)}>চালু করুন</button>
+   726→                  )}
+   727→                  <a className={btn2} href={`/product/${qq.product?.slug ?? ''}`} target="_blank" rel="noreferrer">পেজে যান</a>
+   728→                </div>
+   729→              </div>
+   730→            </article>
+   731→          ))}
+   732→          {adminReviews.map((r) => (
+   733→            <article key={r.id} className={`rounded-xl border bg-white p-4 shadow-sm ${r.isActive ? 'border-neutral-200' : 'border-red-200 bg-red-50/40'}`}>
+   734→              <div className="flex flex-wrap items-start justify-between gap-2">
+   735→                <div className="min-w-0 flex-1">
+   736→                  <p className="text-sm font-semibold">
+   737→                    {r.product?.title ?? 'প্রোডাক্ট'}
+   738→                    <span className="ml-2 text-amber-500">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
+   739→                    {!r.isActive && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-600">লুকানো</span>}
+   740→                    {r.isVerifiedPurchase && <span className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">ভেরিফায়েড ক্রয়</span>}
+   741→                  </p>
+   742→                  <p className="mt-0.5 text-xs text-neutral-400">{r.user?.name ?? '—'} ({r.user?.phone}) · {new Date(r.createdAt).toLocaleDateString('bn-BD')}</p>
+   743→                  {r.comment && <p className="mt-1 text-sm text-neutral-600">{r.comment}</p>}
+   744→                </div>
+   745→                <div className="flex gap-1.5">
+   746→                  {r.isActive ? (
+   747→                    <button className={`${btn2} text-red-600`} onClick={() => void toggleReview(r.id, false)}>লুকান</button>
+   748→                  ) : (
+   749→                    <button className={btn2} onClick={() => void toggleReview(r.id, true)}>চালু করুন</button>
+   750→                  )}
+   751→                </div>
+   752→              </div>
+   753→            </article>
+   754→          ))}
+   755→        </div>
+   756→      )}
+   757→
+   758→      {tab === 'demand' && (
+   759→        <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   760→          <p className="mb-2 text-sm font-semibold">কাস্টমাররা যা চেয়েছে — সোর্সিং প্রায়োরিটি (§৫.৭)</p>
+   761→          <ul className="divide-y divide-neutral-100">
+   762→            {demands.map((d, i) => (
+   763→              <li key={String(d.id ?? i)} className="flex items-center justify-between py-2 text-sm">
+   764→                <span>{String(d.keyword)} <span className="text-xs text-neutral-400">· {String(d.status)}</span></span>
+   765→                <span className="text-xs font-medium text-teal-700">{String(d.requestCount)} চাহিদা · স্কোর {Number(d.score).toFixed(0)}</span>
+   766→              </li>
+   767→            ))}
+   768→            {demands.length === 0 && <li className="py-6 text-center text-sm text-neutral-400">এখনো কোনো চাহিদা নেই</li>}
+   769→          </ul>
+   770→        </div>
+   771→      )}
+   772→
+   773→      {tab === 'push' && (
+   774→        <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   775→          <p className="mb-2 text-sm font-semibold">পুশ কম্পোজার (§৫.১০)</p>
+   776→          <div className="space-y-2">
+   777→            <input className={`${input} w-full`} placeholder="শিরোনাম (যেমন: আজকের পাইকারি দাম)" value={pushForm.title} onChange={(e) => setPushForm({ ...pushForm, title: e.target.value })} />
+   778→            <textarea className={`${input} w-full`} rows={2} placeholder="বার্তা" value={pushForm.body} onChange={(e) => setPushForm({ ...pushForm, body: e.target.value })} />
+   779→            <div className="flex gap-2">
+   780→              <select className={input} value={pushForm.priority} onChange={(e) => setPushForm({ ...pushForm, priority: e.target.value })}>
+   781→                <option value="NORMAL">NORMAL</option><option value="HIGH">HIGH (নীরব-সময় ভাঙে)</option><option value="LOW">LOW</option>
+   782→              </select>
+   783→              <input className={`${input} flex-1`} placeholder="নির্দিষ্ট userId (কমা-আলাদা; খালি = সবাই)" value={pushForm.userIds} onChange={(e) => setPushForm({ ...pushForm, userIds: e.target.value })} />
+   784→            </div>
+   785→            <button className={btn} onClick={() => void sendPush()} disabled={busy || !pushForm.title || !pushForm.body}>পাঠান</button>
+   786→            <p className="text-xs text-neutral-400">দিনে ইউজারপ্রতি সর্বোচ্চ ২-৩টি মার্কেটিং পুশ; ২২:০০–৮:০০ (ঢাকা) এ HIGH ছাড়া পাঠানো হয় না — সকাল ৮টায় শিডিউল হবে।</p>
+   787→          </div>
+   788→        </div>
+   789→      )}
+   790→
+   791→      {/* বাকি খাতা ট্যাব বাদ — পেমেন্ট এখন শুধু COD/ওয়ালেট */}
+   792→
+   793→      {tab === 'audit' && (
+   794→        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+   795→          <p className="border-b border-neutral-100 p-3 text-sm font-semibold">অডিট লগ (append-only — কে কী করেছে, কবে)</p>
+   796→          <div className="max-h-[65vh] overflow-y-auto">
+   797→            <table className="w-full text-sm">
+   798→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+   799→                <tr><th className="p-3">সময়</th><th className="p-3">কে</th><th className="p-3">কাজ</th><th className="p-3">টার্গেট</th></tr>
+   800→              </thead>
+   801→              <tbody>
+   802→                {auditLogs.map((l) => (
+   803→                  <tr key={l.id} className="border-t border-neutral-100">
+   804→                    <td className="p-3 text-xs text-neutral-500">{bnTime(l.createdAt)}</td>
+   805→                    <td className="p-3 text-xs">{l.actor?.name ?? '—'} <span className="text-neutral-400">({l.actor?.role ?? ''})</span></td>
+   806→                    <td className="p-3"><span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs">{l.action}</span></td>
+   807→                    <td className="p-3 text-xs text-neutral-500">{l.entityType ? `${l.entityType} ${(l.entityId ?? '').slice(0, 10)}` : '—'}</td>
+   808→                  </tr>
+   809→                ))}
+   810→              </tbody>
+   811→            </table>
+   812→            {auditLogs.length === 0 && <p className="p-8 text-center text-sm text-neutral-400">কোনো অডিট লগ নেই</p>}
+   813→          </div>
+   814→        </div>
+   815→      )}
+   816→
+   817→      {tab === 'reports' && (
+   818→        <div className="space-y-3">
+   819→          {!report ? (
+   820→            <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>
+   821→          ) : (
+   822→            <>
+   823→              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+   824→                {([['আজকের অর্ডার', report.ordersToday, ''], ['৭ দিনের অর্ডার', report.orders7d, ''], ['৩০ দিনের অর্ডার', report.orders30d, ''], ['৩০ দিনে রেভিনিউ (ডেলিভারি)', Number(report.revenue30d), '']] as const).map(([l, v]) => (
+   825→                  <div key={String(l)} className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">{l}</p><p className="text-lg font-bold text-teal-700">{typeof v === 'number' && String(l).includes('রেভিনিউ') ? taka(v) : String(v)}</p></div>
+   826→                ))}
+   827→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">অপেক্ষমাণ অর্ডার</p><p className="text-lg font-bold text-amber-600">{report.pendingOrders}</p></div>
+   828→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">কাস্টমার</p><p className="text-lg font-bold">{report.customers}</p></div>
+   829→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">সচল প্রোডাক্ট</p><p className="text-lg font-bold">{report.activeProducts}</p></div>
+   830→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">কুপন ছাড় (৩০ দিন)</p><p className="text-lg font-bold text-neutral-700">{taka(Number(report.couponDiscount30d))}</p></div>
+   831→              </div>
+   832→              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   833→                <p className="mb-2 text-sm font-semibold">টপ বিক্রি প্রোডাক্ট (৩০ দিন)</p>
+   834→                <ul className="divide-y divide-neutral-100">
+   835→                  {report.topProducts.map((t) => (
+   836→                    <li key={t.name} className="flex items-center justify-between py-2 text-sm"><span>{t.name}</span><span className="text-xs font-medium text-teal-700">{t.qty} ইউনিট · {taka(t.amount)}</span></li>
+   837→                  ))}
+   838→                  {report.topProducts.length === 0 && <li className="py-4 text-center text-sm text-neutral-400">এখনো বিক্রি নেই</li>}
+   839→                </ul>
+   840→              </div>
+   841→              {report.lowStock.length > 0 && (
+   842→                <div className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm">
+   843→                  <p className="mb-2 text-sm font-semibold text-red-700">স্টক কম (রিঅর্ডার করুন)</p>
+   844→                  <ul className="text-sm text-red-800">
+   845→                    {report.lowStock.map((v) => <li key={v.sku} className="py-0.5">{v.product.title} — {v.unitName}: {v.stockQty} (সীমা {v.lowStockThreshold})</li>)}
+   846→                  </ul>
+   847→                </div>
+   848→              )}
+   849→              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   850→                <p className="mb-2 text-sm font-semibold">শেষ ১৪ দিনের ডেলিভারি রেভিনিউ</p>
+   851→                <div className="flex items-end gap-1" style={{ height: 96 }}>
+   852→                  {(() => {
+   853→                    const max = Math.max(...report.dailySales.map((d) => d.revenue), 1)
+   854→                    return report.dailySales.map((d) => (
+   855→                      <div key={d.date} className="flex flex-1 flex-col items-center justify-end" title={`${d.date}: ${taka(d.revenue)}`}>
+   856→                        <div className="w-full rounded-t bg-teal-500" style={{ height: `${Math.max((d.revenue / max) * 80, 2)}px` }} />
+   857→                        <span className="mt-0.5 text-[9px] text-neutral-400">{d.date.slice(8)}</span>
+   858→                      </div>
+   859→                    ))
+   860→                  })()}
+   861→                </div>
+   862→              </div>
+   863→            </>
+   864→          )}
+   865→        </div>
+   866→      )}
+   867→
+   868→      {tab === 'categories' && (
+   869→        <div className="space-y-3">
+   870→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+   871→            <p className="mb-2 text-sm font-semibold">নতুন ক্যাটাগরি</p>
+   872→            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+   873→              <input className={input} placeholder="নাম * (যেমন ইলেকট্রিক্যাল)" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} />
+   874→              <input className={input} placeholder="slug (খালি = অটো)" value={catForm.slug} onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })} />
+   875→              <select className={input} value={catForm.deliveryGroup} onChange={(e) => setCatForm({ ...catForm, deliveryGroup: e.target.value })}>
+   876→                <option value="REGULAR">REGULAR (সাধারণ)</option><option value="HEAVY">HEAVY (ভারী)</option><option value="FRAGILE">FRAGILE (ভঙ্গুর)</option><option value="FOOD">FOOD (খাদ্য)</option>
+   877→              </select>
+   878→              <input className={input} placeholder="ক্রম" inputMode="numeric" value={catForm.sortOrder} onChange={(e) => setCatForm({ ...catForm, sortOrder: e.target.value })} />
+   879→            </div>
+   880→            <button className={`${btn} mt-2`} disabled={busy || !catForm.name} onClick={async () => {
+   881→              setBusy(true)
+   882→              try {
+   883→                await apiFetch('/api/admin/categories', { body: { name: catForm.name, ...(catForm.slug ? { slug: catForm.slug } : {}), deliveryGroup: catForm.deliveryGroup, sortOrder: Number(catForm.sortOrder) || 0 } })
+   884→                setMsg('ক্যাটাগরি তৈরি হয়েছে ✔'); setCatForm({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' }); await loadCats()
+   885→              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+   886→              setBusy(false); setTimeout(() => setMsg(null), 3000)
+   887→            }}>তৈরি করুন</button>
+   888→          </div>
+   889→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+   890→            <table className="w-full text-sm">
+   891→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ক্যাটাগরি</th><th className="p-3">গ্রুপ</th><th className="p-3">প্রোডাক্ট</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
+   892→              <tbody>
+   893→                {cats.map((c) => (
+   894→                  <tr key={c.id} className="border-t border-neutral-100">
+   895→                    <td className="p-3 font-medium">{c.name}<br /><span className="text-xs text-neutral-400">{c.slug} · ক্রম {c.sortOrder}</span></td>
+   896→                    <td className="p-3 text-xs">{c.deliveryGroup}</td>
+   897→                    <td className="p-3 text-xs">{c.productCount ?? 0}</td>
+   898→                    <td className="p-3 text-xs">{c.isActive ? <span className="text-green-700">সচল</span> : <span className="text-neutral-400">বন্ধ</span>}</td>
+   899→                    <td className="p-3"><button className={btn2} onClick={async () => {
+   900→                      try { await apiFetch('/api/admin/categories', { method: 'PATCH', body: { id: c.id, isActive: !c.isActive } }); await loadCats() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+   901→                    }}>{c.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+   902→                  </tr>
+   903→                ))}
+   904→                {cats.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-sm text-neutral-400">কোনো ক্যাটাগরি নেই</td></tr>}
+   905→              </tbody>
+   906→            </table>
+   907→          </div>
+   908→        </div>
+   909→      )}
+   910→
+   911→      {tab === 'users' && (
+   912→        <div className="space-y-3">
+   913→          {/* নতুন ইউজার তৈরি — যেকোনো রোল (admin/super_admin) */}
+   914→          {canSeePass && (
+   915→            <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+   916→              <button className="mb-1 text-sm font-semibold text-teal-800" onClick={() => setShowNewUser(!showNewUser)}>
+   917→                {showNewUser ? '▾ নতুন ইউজার ফর্ম বন্ধ করুন' : '▸ + নতুন ইউজার (customer/rider/staff/manager/admin)'}
+   918→              </button>
+   919→              {showNewUser && (
+   920→                <div className="mt-2 space-y-2">
+   921→                  <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+   922→                    <input className={input} placeholder="নাম *" value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} />
+   923→                    <input className={input} placeholder="ফোন * (01712345678)" inputMode="numeric" value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} />
+   924→                    <input className={input} placeholder="পাসওয়ার্ড * (≥ ৮ অক্ষর)" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
+   925→                    <select className={input} value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
+   926→                      {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+   927→                    </select>
+   928→                  </div>
+   929→                  <button className={btn} disabled={busy || !newUser.name || !newUser.phone || newUser.password.length < 8} onClick={async () => {
+   930→                    setBusy(true)
+   931→                    try {
+   932→                      await apiFetch('/api/admin/users', { body: { name: newUser.name, phone: newUser.phone, password: newUser.password, role: newUser.role } })
+   933→                      setMsg(`ইউজার তৈরি হয়েছে ✔ (${newUser.role}) — ফোন: ${newUser.phone}`)
+   934→                      setNewUser({ name: '', phone: '', password: '', role: 'rider' })
+   935→                      setShowNewUser(false)
+   936→                      await loadUsers(userSearch, userRole)
+   937→                    } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+   938→                    setBusy(false); setTimeout(() => setMsg(null), 4000)
+   939→                  }}>ইউজার তৈরি করুন</button>
+   940→                </div>
+   941→              )}
+   942→            </div>
+   943→          )}
+   944→
+   945→          <div className="flex flex-wrap gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+   946→            <input className={input} placeholder="নাম/ফোন/রেফারেল কোড সার্চ" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void loadUsers(userSearch, userRole) }} />
+   947→            <select className={input} value={userRole} onChange={(e) => { setUserRole(e.target.value); void loadUsers(userSearch, e.target.value) }}>
+   948→              <option value="">সব রোল</option>
+   949→              {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+   950→            </select>
+   951→            <button className={btn2} onClick={() => void loadUsers(userSearch, userRole)}>সার্চ</button>
+   952→            <label className="flex items-center gap-1 text-xs text-neutral-500"><input type="checkbox" onChange={(e) => { const url = e.target.checked ? '?includeBlocked=1&take=100' : '?take=100'; apiFetch<{ users: UserRow[] }>('/api/admin/users' + url).then((r) => setUsers(r.users ?? [])).catch(() => {}) }} /> ব্লকড-ও দেখাও</label>
+   953→          </div>
+   954→          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+   955→            <table className="w-full text-sm">
+   956→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">পয়েন্ট</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
+   957→              <tbody>
+   958→                {users.map((u) => (
+   959→                  <tr key={u.id} className="border-t border-neutral-100">
+   960→                    <td className="p-3">
+   961→                      {editUser?.id === u.id ? (
+   962→                        <div className="space-y-1">
+   963→                          <input className={`${input} w-36 text-xs`} value={editUser.name} onChange={(e) => setEditUser({ ...editUser, name: e.target.value })} />
+   964→                          <input className={`${input} w-36 text-xs`} value={editUser.phone} onChange={(e) => setEditUser({ ...editUser, phone: e.target.value })} />
+   965→                          <div className="flex gap-1">
+   966→                            <button className={btn} onClick={async () => {
+   967→                              try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'edit', name: editUser.name, phone: editUser.phone } }); setMsg('ইউজার এডিট হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+   968→                              setEditUser(null); setTimeout(() => setMsg(null), 2500)
+   969→                            }}>সেভ</button>
+   970→                            <button className={btn2} onClick={() => setEditUser(null)}>বাতিল</button>
+   971→                          </div>
+   972→                        </div>
+   973→                      ) : (
+   974→                        <>
+   975→                          <span className="font-medium">{u.name}</span><br />
+   976→                          <span className="text-xs text-neutral-500">{u.phone} · {u.referralCode ?? ''}</span>
+   977→                        </>
+   978→                      )}
+   979→                    </td>
+   980→                    {canSeePass && (
+   981→                      <td className="p-3">
+   982→                        {passEdit?.id === u.id ? (
+   983→                          <div className="flex gap-1">
+   984→                            <input className={`${input} w-28 text-xs`} placeholder="নতুন পাসওয়ার্ড" value={passEdit.value} onChange={(e) => setPassEdit({ id: u.id, value: e.target.value })} />
+   985→                            <button className={btn} disabled={passEdit.value.length < 8} onClick={async () => {
+   986→                              try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'setPassword', password: passEdit.value } }); setMsg('পাসওয়ার্ড বদল হয়েছে ✔ — ইউজারের সব সেশন লগআউট'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+   987→                              setPassEdit(null); setTimeout(() => setMsg(null), 4000)
+   988→                            }}>সেভ</button>
+   989→                            <button className={btn2} onClick={() => setPassEdit(null)}>×</button>
+   990→                          </div>
+   991→                        ) : (
+   992→                          <div className="flex items-center gap-1">
+   993→                            <span className="font-mono text-xs">{showPass[u.id] ? (u.password ?? '— (লগইনে ব্যাকফিল হবে)') : '••••••••'}</span>
+   994→                            {u.password && (
+   995→                              <>
+   996→                                <button className="text-xs text-neutral-400 hover:text-neutral-700" title="দেখাও/গোপন" onClick={() => setShowPass((s) => ({ ...s, [u.id]: !s[u.id] }))}>{showPass[u.id] ? '🙈' : '👁'}</button>
+   997→                                <button className="text-xs text-teal-600 hover:underline" title="কপি" onClick={() => { void navigator.clipboard?.writeText(u.password ?? ''); setMsg('পাসওয়ার্ড কপি হয়েছে'); setTimeout(() => setMsg(null), 2000) }}>📋</button>
+   998→                              </>
+   999→                            )}
+  1000→                            <button className="text-xs text-teal-700 hover:underline" onClick={() => setPassEdit({ id: u.id, value: '' })}>বদল</button>
+  1001→                          </div>
+  1002→                        )}
+  1003→                      </td>
+  1004→                    )}
+  1005→                    <td className="p-3">
+  1006→                      <select className={`${input} text-xs`} value={u.role} onChange={async (e) => {
+  1007→                        try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'changeRole', role: e.target.value } }); setMsg('রোল বদল হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1008→                        setTimeout(() => setMsg(null), 2500)
+  1009→                      }}>
+  1010→                        {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{r}</option>)}
+  1011→                      </select>
+  1012→                    </td>
+  1013→                    <td className="p-3 text-xs">{taka(u.walletAccount?.balance)}</td>
+  1014→                    <td className="p-3">
+  1015→                      {pointsEdit?.id === u.id ? (
+  1016→                        <div className="flex gap-1">
+  1017→                          <input className={`${input} w-20 text-xs`} placeholder="± পয়েন্ট" value={pointsEdit.value} onChange={(e) => setPointsEdit({ id: u.id, value: e.target.value.replace(/[^\d-]/g, '') })} />
+  1018→                          <button className={btn} onClick={async () => {
+  1019→                            try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'adjustPoints', points: Number(pointsEdit.value), note: 'অ্যাডমিন সমন্বয়' } }); setMsg('পয়েন্ট সমন্বয় হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1020→                            setPointsEdit(null); setTimeout(() => setMsg(null), 2500)
+  1021→                          }}>সেভ</button>
+  1022→                          <button className={btn2} onClick={() => setPointsEdit(null)}>×</button>
+  1023→                        </div>
+  1024→                      ) : (
+  1025→                        <div className="flex items-center gap-1">
+  1026→                          <span className="font-semibold text-amber-700">{(u.pointsBalance ?? 0).toLocaleString('bn-BD')}</span>
+  1027→                          <button className="text-xs text-teal-700 hover:underline" title="পয়েন্ট বাড়ান/কমান (+50 / −50)" onClick={() => setPointsEdit({ id: u.id, value: '' })}>±</button>
+  1028→                        </div>
+  1029→                      )}
+  1030→                    </td>
+  1031→                    <td className="p-3 text-xs">
+  1032→                      {u.isBlocked ? <span className="text-red-600">ব্লকড{u.blockedReason ? ` — ${u.blockedReason}` : ''}</span> : u.isVerified ? <span className="text-green-700">ভেরিফায়েড</span> : <span className="text-amber-600">অযাচাইকৃত</span>}
+  1033→                    </td>
+  1034→                    <td className="p-3">
+  1035→                      <div className="flex flex-wrap gap-1">
+  1036→                        <button className={`${btn2} ${u.isBlocked ? 'text-green-700' : 'text-red-600'}`} onClick={async () => {
+  1037→                          try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: u.isBlocked ? 'unblock' : 'block' } }); setMsg(u.isBlocked ? 'আনব্লক হয়েছে ✔' : 'ব্লক হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1038→                          setTimeout(() => setMsg(null), 2500)
+  1039→                        }}>{u.isBlocked ? 'আনব্লক' : 'ব্লক'}</button>
+  1040→                        {!u.isBlocked && <button className={btn2} onClick={() => setEditUser({ id: u.id, name: u.name, phone: u.phone })}>এডিট</button>}
+  1041→                        {!u.isBlocked && <button className={btn2} onClick={() => setLocUser({ id: u.id, name: u.name, phone: u.phone })}>📍 লোকেশন</button>}
+  1042→                        {canSeePass && u.role !== 'super_admin' && u.id !== user?.id && (
+  1043→                          <button className={`${btn2} text-red-600`} onClick={async () => {
+  1044→                            if (!window.confirm(`${u.name} (${u.phone}) ডিলিট করতে চান? অর্ডার/হিসাব থাকলে ডিলিট হবে না — ব্লক করুন।`)) return
+  1045→                            try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'delete' } }); setMsg('ইউজার ডিলিট হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1046→                            setTimeout(() => setMsg(null), 5000)
+  1047→                          }}>ডিলিট</button>
+  1048→                        )}
+  1049→                      </div>
+  1050→                    </td>
+  1051→                  </tr>
+  1052→                ))}
+  1053→                {users.length === 0 && <tr><td colSpan={canSeePass ? 7 : 6} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
+  1054→              </tbody>
+  1055→            </table>
+  1056→          </div>
+  1057→          {locUser && (
+  1058→            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+  1059→              <div className="mb-2 flex items-center justify-between">
+  1060→                <p className="text-sm font-semibold text-teal-800">📍 ঠিকানা বসান — {locUser.name} ({locUser.phone})</p>
+  1061→                <button className={btn2} onClick={() => setLocUser(null)}>বন্ধ</button>
+  1062→              </div>
+  1063→              <div className="grid gap-2 md:grid-cols-2">
+  1064→                <input className={input} placeholder="লেবেল (বাড়ি/দোকান)" value={locForm.label} onChange={(e) => setLocForm({ ...locForm, label: e.target.value })} />
+  1065→                <input className={input} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে)" value={locForm.address} onChange={(e) => setLocForm({ ...locForm, address: e.target.value })} />
+  1066→              </div>
+  1067→              <div className="mt-2">
+  1068→                <MapPicker lat={locForm.lat} lng={locForm.lng} onChange={(la, ln, opts) => setLocForm((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address }))} height={240} />
+  1069→              </div>
+  1070→              <button className={`${btn} mt-2 w-full`} disabled={busy} onClick={() => void saveUserLocation()}>ঠিকানা সেভ করুন (কাস্টমার প্যানেলে দেখাবে)</button>
+  1071→            </div>
+  1072→          )}
+  1073→          <p className="text-xs text-neutral-400">মোট {users.length} জন দেখানো হচ্ছে{canSeePass ? '। পাসওয়ার্ড দেখা/কপি/বদল + এডিট/ডিলিট শুধু admin/super_admin-এর জন্য' : ''}। ব্লক = লগইন/অর্ডার বন্ধ; ডিলিট = হিসাব না থাকলেই সম্ভব।</p>
+  1074→        </div>
+  1075→      )}
+  1076→
+  1077→      {tab === 'zones' && (
+  1078→        <div className="space-y-3">
+  1079→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+  1080→            <p className="mb-2 text-sm font-semibold">নতুন ডেলিভারি জোন</p>
+  1081→            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+  1082→              <input className={input} placeholder="জোনের নাম * (যেমন উত্তরা)" value={zoneForm.name} onChange={(e) => setZoneForm({ ...zoneForm, name: e.target.value })} />
+  1083→              <input className={input} placeholder="জেলা (ম্যাপে পিন বসালে অটো)" value={zoneForm.district} onChange={(e) => setZoneForm({ ...zoneForm, district: e.target.value })} />
+  1084→              <input className={input} placeholder="উপজেলা/থানা (অটো)" value={zoneForm.upazila} onChange={(e) => setZoneForm({ ...zoneForm, upazila: e.target.value })} />
+  1085→              <input className={input} placeholder="ডেলিভারি চার্জ ৳" inputMode="numeric" value={zoneForm.deliveryCharge} onChange={(e) => setZoneForm({ ...zoneForm, deliveryCharge: e.target.value })} />
+  1086→              <input className={input} placeholder="মিনিমাম অর্ডার ৳" inputMode="numeric" value={zoneForm.minOrder} onChange={(e) => setZoneForm({ ...zoneForm, minOrder: e.target.value })} />
+  1087→            </div>
+  1088→            {/* ম্যাপ-পিকার — জোনের কেন্দ্র পিন বসান; জেলা/উপজেলা অটো-ফিল হয় */}
+  1089→            <div className="mt-2">
+  1090→              <MapPicker
+  1091→                lat={zoneForm.lat ?? 23.7808}
+  1092→                lng={zoneForm.lng ?? 90.2794}
+  1093→                height={220}
+  1094→                onChange={(la, ln, opts) => {
+  1095→                  setZoneForm((prev) => ({
+  1096→                    ...prev,
+  1097→                    lat: la,
+  1098→                    lng: ln,
+  1099→                    ...(opts?.autoAddress && !prev.district ? { district: opts.autoAddress.split(',').map((s) => s.trim()).find((_, i, arr) => arr.length - 1 - i >= 3) ?? prev.district } : {}),
+  1100→                  }))
+  1101→                  void (async () => {
+  1102→                    try {
+  1103→                      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${ln}&zoom=12&addressdetails=1&accept-language=bn`, { signal: AbortSignal.timeout(8000) })
+  1104→                      const j = (await res.json()) as { address?: Record<string, string> }
+  1105→                      const a = j.address ?? {}
+  1106→                      setZoneForm((prev) => ({
+  1107→                        ...prev,
+  1108→                        district: prev.district || a.state_district || a.state || prev.district || '',
+  1109→                        upazila: prev.upazila || a.county || a.district || a.suburb || prev.upazila || '',
+  1110→                      }))
+  1111→                    } catch { /* ম্যাপের কাজ চলতে থাকবে */ }
+  1112→                  })()
+  1113→                }}
+  1114→              />
+  1115→            </div>
+  1116→            <div className="mt-2 flex items-center gap-2">
+  1117→              <input className={`${input} w-48`} placeholder="ফ্রি ডেলিভারি সীমা ৳" inputMode="numeric" value={zoneForm.freeDeliveryThreshold} onChange={(e) => setZoneForm({ ...zoneForm, freeDeliveryThreshold: e.target.value })} />
+  1118→              <button className={btn} disabled={busy || !zoneForm.name} onClick={async () => {
+  1119→                setBusy(true)
+  1120→                try {
+  1121→                  await apiFetch('/api/admin/zones', { body: { name: zoneForm.name, district: zoneForm.district, upazila: zoneForm.upazila, deliveryCharge: Number(zoneForm.deliveryCharge) || 0, minOrder: Number(zoneForm.minOrder) || 0, freeDeliveryThreshold: Number(zoneForm.freeDeliveryThreshold) || 0, ...(zoneForm.lat != null && zoneForm.lng != null ? { lat: zoneForm.lat, lng: zoneForm.lng } : {}) } })
+  1122→                  setMsg('জোন তৈরি হয়েছে ✔'); setZoneForm({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', lat: null, lng: null }); await loadZones()
+  1123→                } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+  1124→                setBusy(false); setTimeout(() => setMsg(null), 3000)
+  1125→              }}>তৈরি করুন</button>
+  1126→            </div>
+  1127→          </div>
+  1128→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+  1129→            <table className="w-full text-sm">
+  1130→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">জোন</th><th className="p-3">চার্জ</th><th className="p-3">মিনিমাম</th><th className="p-3">ফ্রি ডেলিভারি</th><th className="p-3">কাস্টমার</th><th className="p-3"></th></tr></thead>
+  1131→              <tbody>
+  1132→                {zones.map((z) => (
+  1133→                  <tr key={z.id} className="border-t border-neutral-100">
+  1134→                    <td className="p-3 font-medium">{z.name}<br /><span className="text-xs text-neutral-400">{z.upazila ? `${z.upazila}, ` : ''}{z.district ?? ''} {z.isActive ? '' : '· বন্ধ'}{z.lat != null && z.lng != null ? ` · 📍 ${Number(z.lat).toFixed(3)}, ${Number(z.lng).toFixed(3)}` : ''}</span></td>
+  1135→                    <td className="p-3 text-xs">{taka(z.deliveryCharge)}</td>
+  1136→                    <td className="p-3 text-xs">{taka(z.minOrder)}</td>
+  1137→                    <td className="p-3 text-xs">{Number(z.freeDeliveryThreshold) > 0 ? `${taka(z.freeDeliveryThreshold)}+ এ ফ্রি` : '—'}</td>
+  1138→                    <td className="p-3 text-xs">{z.customerCount ?? 0}</td>
+  1139→                    <td className="p-3"><button className={btn2} onClick={async () => {
+  1140→                      try { await apiFetch('/api/admin/zones', { method: 'PATCH', body: { id: z.id, isActive: !z.isActive } }); await loadZones() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+  1141→                    }}>{z.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+  1142→                  </tr>
+  1143→                ))}
+  1144→                {zones.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-neutral-400">কোনো জোন নেই</td></tr>}
+  1145→              </tbody>
+  1146→            </table>
+  1147→          </div>
+  1148→        </div>
+  1149→      )}
+  1150→
+  1151→      {tab === 'coupons' && (
+  1152→        <div className="space-y-3">
+  1153→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+  1154→            <p className="mb-2 text-sm font-semibold">নতুন কুপন/প্রোমো</p>
+  1155→            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+  1156→              <input className={input} placeholder="কোড * (যেমন EID50)" value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })} />
+  1157→              <select className={input} value={couponForm.type} onChange={(e) => setCouponForm({ ...couponForm, type: e.target.value })}>
+  1158→                <option value="PERCENT">PERCENT (% ছাড়)</option><option value="FLAT">FLAT (৳ ছাড়)</option><option value="FREE_DELIVERY">FREE_DELIVERY (ডেলিভারি ফ্রি)</option>
+  1159→              </select>
+  1160→              <input className={input} placeholder={couponForm.type === 'PERCENT' ? 'value: % (১-৯০)' : 'value: ৳'} inputMode="numeric" value={couponForm.value} onChange={(e) => setCouponForm({ ...couponForm, value: e.target.value })} />
+  1161→              <input className={input} placeholder="সর্বনিম্ন অর্ডার ৳" inputMode="numeric" value={couponForm.minOrder} onChange={(e) => setCouponForm({ ...couponForm, minOrder: e.target.value })} />
+  1162→              <input className={input} placeholder="সর্বোচ্চ ছাড় ৳ (% এর জন্য)" inputMode="numeric" value={couponForm.maxDiscount} onChange={(e) => setCouponForm({ ...couponForm, maxDiscount: e.target.value })} />
+  1163→              <input className={input} placeholder="মোট ব্যবহার সীমা (খালি = আনলিমিটেড)" inputMode="numeric" value={couponForm.usageLimit} onChange={(e) => setCouponForm({ ...couponForm, usageLimit: e.target.value })} />
+  1164→              <input className={input} placeholder="প্রতি কাস্টমার কতবার" inputMode="numeric" value={couponForm.perUserLimit} onChange={(e) => setCouponForm({ ...couponForm, perUserLimit: e.target.value })} />
+  1165→              <input className={input} type="date" value={couponForm.endsAt} onChange={(e) => setCouponForm({ ...couponForm, endsAt: e.target.value })} />
+  1166→            </div>
+  1167→            <input className={`${input} mt-2 w-full`} placeholder="বিবরণ (যেমন: ঈদ অফার — ১০% ছাড়)" value={couponForm.description} onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })} />
+  1168→            <button className={`${btn} mt-2`} disabled={busy || !couponForm.code} onClick={async () => {
+  1169→              setBusy(true)
+  1170→              try {
+  1171→                await apiFetch('/api/admin/coupons', {
+  1172→                  body: {
+  1173→                    code: couponForm.code, type: couponForm.type, value: Number(couponForm.value) || 0, minOrder: Number(couponForm.minOrder) || 0,
+  1174→                    ...(couponForm.maxDiscount ? { maxDiscount: Number(couponForm.maxDiscount) } : {}),
+  1175→                    ...(couponForm.usageLimit ? { usageLimit: Number(couponForm.usageLimit) } : {}),
+  1176→                    perUserLimit: Number(couponForm.perUserLimit) || 1,
+  1177→                    ...(couponForm.endsAt ? { endsAt: new Date(couponForm.endsAt + 'T23:59:59+06:00').toISOString() } : {}),
+  1178→                    ...(couponForm.description ? { description: couponForm.description } : {}),
+  1179→                  },
+  1180→                })
+  1181→                setMsg('কুপন তৈরি হয়েছে ✔ — এখন চেকআউটে কোড কাজ করবে')
+  1182→                setCouponForm({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
+  1183→                await loadCoupons()
+  1184→              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+  1185→              setBusy(false); setTimeout(() => setMsg(null), 3000)
+  1186→            }}>কুপন তৈরি করুন</button>
+  1187→          </div>
+  1188→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+  1189→            <table className="w-full text-sm">
+  1190→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">কোড</th><th className="p-3">ছাড়</th><th className="p-3">শর্ত</th><th className="p-3">ব্যবহার</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
+  1191→              <tbody>
+  1192→                {coupons.map((c) => (
+  1193→                  <tr key={c.id} className="border-t border-neutral-100">
+  1194→                    <td className="p-3"><span className="rounded bg-teal-50 px-2 py-0.5 font-mono text-xs font-bold text-teal-800">{c.code}</span><br /><span className="text-xs text-neutral-400">{c.description ?? ''}</span></td>
+  1195→                    <td className="p-3 text-xs">{c.type === 'PERCENT' ? `${Number(c.value)}%` : c.type === 'FLAT' ? taka(c.value) : 'ডেলিভারি ফ্রি'}{c.type === 'PERCENT' && c.maxDiscount ? ` (সর্বোচ্চ ${taka(c.maxDiscount)})` : ''}</td>
+  1196→                    <td className="p-3 text-xs">মিনিমাম {taka(c.minOrder)}{c.endsAt ? ` · মেয়াদ ${new Date(c.endsAt).toLocaleDateString('bn-BD')}` : ''}</td>
+  1197→                    <td className="p-3 text-xs">{c.usedCount}{c.usageLimit ? `/${c.usageLimit}` : ''} · জনপ্রতি {c.perUserLimit}</td>
+  1198→                    <td className="p-3 text-xs">{c.isActive ? <span className="text-green-700">সচল</span> : <span className="text-neutral-400">বন্ধ</span>}</td>
+  1199→                    <td className="p-3"><button className={btn2} onClick={async () => {
+  1200→                      try { await apiFetch('/api/admin/coupons', { method: 'PATCH', body: { id: c.id, isActive: !c.isActive } }); await loadCoupons() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+  1201→                    }}>{c.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+  1202→                  </tr>
+  1203→                ))}
+  1204→                {coupons.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-neutral-400">কোনো কুপন নেই</td></tr>}
+  1205→              </tbody>
+  1206→            </table>
+  1207→          </div>
+  1208→        </div>
+  1209→      )}
+  1210→
+  1211→      {tab === 'banners' && (
+  1212→        <div className="space-y-3">
+  1213→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+  1214→            <p className="mb-2 text-sm font-semibold">নতুন ব্যানার (হোম স্ক্রিনে দেখাবে)</p>
+  1215→            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+  1216→              <input className={input} placeholder="টাইটেল *" value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} />
+  1217→              <input className={input} placeholder="ইমেজ URL * (imgbb আপলোড করে নিন)" value={bannerForm.image} onChange={(e) => setBannerForm({ ...bannerForm, image: e.target.value })} />
+  1218→              <input className={input} placeholder="ডিপ-লিংক (ঐচ্ছিক)" value={bannerForm.deepLink} onChange={(e) => setBannerForm({ ...bannerForm, deepLink: e.target.value })} />
+  1219→              <select className={input} value={bannerForm.position} onChange={(e) => setBannerForm({ ...bannerForm, position: e.target.value })}>
+  1220→                <option value="HOME_TOP">HOME_TOP (উপরে)</option><option value="HOME_MID">HOME_MID (মাঝে)</option><option value="CATEGORY">CATEGORY</option>
+  1221→              </select>
+  1222→              <input className={input} placeholder="ক্রম" inputMode="numeric" value={bannerForm.sortOrder} onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: e.target.value })} />
+  1223→            </div>
+  1224→            <button className={`${btn} mt-2`} disabled={busy || !bannerForm.title || !bannerForm.image} onClick={async () => {
+  1225→              setBusy(true)
+  1226→              try {
+  1227→                await apiFetch('/api/admin/banners', { body: { title: bannerForm.title, image: bannerForm.image, ...(bannerForm.deepLink ? { deepLink: bannerForm.deepLink } : {}), position: bannerForm.position, sortOrder: Number(bannerForm.sortOrder) || 0 } })
+  1228→                setMsg('ব্যানার তৈরি হয়েছে ✔'); setBannerForm({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' }); await loadBanners()
+  1229→              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+  1230→              setBusy(false); setTimeout(() => setMsg(null), 3000)
+  1231→            }}>ব্যানার তৈরি করুন</button>
+  1232→          </div>
+  1233→          <div className="grid gap-3 md:grid-cols-2">
+  1234→            {banners.map((b) => (
+  1235→              <article key={b.id} className={`rounded-xl border bg-white p-3 shadow-sm ${b.isActive ? 'border-neutral-200' : 'border-neutral-100 opacity-60'}`}>
+  1236→                {b.image && <img src={b.image} alt={b.title} className="mb-2 h-24 w-full rounded-lg object-cover" />}
+  1237→                <p className="text-sm font-semibold">{b.title} <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px]">{b.position}</span></p>
+  1238→                {b.deepLink && <p className="text-xs text-neutral-400">{b.deepLink}</p>}
+  1239→                <div className="mt-2 flex gap-1.5">
+  1240→                  <button className={btn2} onClick={async () => { try { await apiFetch('/api/admin/banners', { method: 'PATCH', body: { id: b.id, isActive: !b.isActive } }); await loadBanners() } catch { /* নগণ্য */ } }}>{b.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button>
+  1241→                </div>
+  1242→              </article>
+  1243→            ))}
+  1244→            {banners.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 md:col-span-2">কোনো ব্যানার নেই</p>}
+  1245→          </div>
+  1246→        </div>
+  1247→      )}
+  1248→
+  1249→      {histModal && (
+  1250→        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" onClick={() => setHistModal(null)}>
+  1251→          <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+  1252→            <div className="mb-3 flex items-center justify-between">
+  1253→              <h2 className="font-bold">দামের ইতিহাস — {histModal.title}</h2>
+  1254→              <button onClick={() => setHistModal(null)} className="text-neutral-400">✕</button>
+  1255→            </div>
+  1256→            {histModal.entries.length === 0 && <p className="py-6 text-center text-sm text-neutral-400">এখনো দাম বদল হয়নি</p>}
+  1257→            <ul className="divide-y divide-neutral-100">
+  1258→              {histModal.entries.map((h) => {
+  1259→                const prev = Number(h.previousPrice ?? 0)
+  1260→                const now = Number(h.price)
+  1261→                const drop = prev > 0 && now < prev
+  1262→                return (
+  1263→                  <li key={h.id} className="flex items-center justify-between py-2 text-sm">
+  1264→                    <div>
+  1265→                      <b className={drop ? 'text-green-700' : prev > 0 && now > prev ? 'text-red-600' : 'text-neutral-800'}>
+  1266→                        {prev > 0 ? `${taka(prev)} → ${taka(now)}` : taka(now)}
+  1267→                      </b>
+  1268→                      <span className="ml-2 text-xs text-neutral-400">{h.reason ?? ''}</span>
+  1269→                    </div>
+  1270→                    <span className="text-xs text-neutral-500">{bnTime(h.changedAt)}</span>
+  1271→                  </li>
+  1272→                )
+  1273→              })}
+  1274→            </ul>
+  1275→            <p className="mt-3 text-[11px] text-neutral-400">AUTO = সকাল ৪টার রুল-ভিত্তিক অটো দাম (floor/ceiling clamp সহ), MANUAL = অ্যাডমিনের হাতে বদল। প্রতিটি বদল PriceHistory-তে স্থায়ী।</p>
+  1276→          </div>
+  1277→        </div>
+  1278→      )}
+  1279→
+  1280→      {/* ─── হরমোজি গ্রোথ — সব গ্রোথ/মার্কেটিং মডিউলের আলাদা নিয়ন্ত্রণ-কেন্দ্র ─── */}
+  1281→      {tab === 'growth' && (
+  1282→        <div className="space-y-4">
+  1283→          <div className="rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm">
+  1284→            <h2 className="text-sm font-extrabold text-orange-700">🚀 Alex Hormozi গ্রোথ সিস্টেম — কন্ট্রোল সেন্টার</h2>
+  1285→            <p className="mt-1 text-xs text-neutral-600">
+  1286→              কাস্টমার গেইন ও বিক্রি বাড়ানোর সব মডিউল এখান থেকে চালু/বন্ধ + কাস্টমাইজ করুন।
+  1287→              সেভ করলে সাইটে <b>সাথে সাথে</b> কার্যকর হয় — কোনো ডিপ্লয় লাগে না।
+  1288→            </p>
+  1289→          </div>
+  1290→
+  1291→          {!growth ? (
+  1292→            <p className="animate-pulse rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কনফিগ লোড হচ্ছে…</p>
+  1293→          ) : (
+  1294→            <>
+  1295→              {/* ১. অফার স্ট্যাক (ভ্যালু-ইকুয়েশন) — প্রোডাক্ট পেজ */}
+  1296→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1297→                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+  1298→                  <input type="checkbox" checked={growth.offerStack.enabled} onChange={(e) => setGrow('offerStack', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+  1299→                  ১. অফার স্ট্যাক (প্রোডাক্ট পেজ) — গ্রাহক কী কী পাচ্ছে তার হিসাব
+  1300→                </label>
+  1301→                <div className="grid gap-2 md:grid-cols-2">
+  1302→                  <label className="text-xs font-semibold text-neutral-600">হেডলাইন<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.headline} onChange={(e) => setGrow('offerStack', 'headline', e.target.value)} /></label>
+  1303→                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন (রিটার্ন/টাকা ফেরত)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.returnLine} onChange={(e) => setGrow('offerStack', 'returnLine', e.target.value)} /></label>
+  1304→                  <label className="text-xs font-semibold text-neutral-600">ক্যাশ-অন-ডেলিভারি লাইন (ঝুঁকি শূন্য)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.codLine} onChange={(e) => setGrow('offerStack', 'codLine', e.target.value)} /></label>
+  1305→                  <label className="text-xs font-semibold text-neutral-600">ওয়ালেট/রিওয়ার্ড লাইন<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.walletLine} onChange={(e) => setGrow('offerStack', 'walletLine', e.target.value)} /></label>
+  1306→                </div>
+  1307→                <div className="grid gap-2 md:grid-cols-[120px_1fr]">
+  1308→                  <label className="text-xs font-semibold text-neutral-600">স্কারসিটি সীমা (পিস)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.offerStack.stockThreshold} onChange={(e) => setGrow('offerStack', 'stockThreshold', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1309→                  <label className="text-xs font-semibold text-neutral-600">স্কারসিটি মেসেজ — {'{count}'} = বাকি স্টক<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.stockMessage} onChange={(e) => setGrow('offerStack', 'stockMessage', e.target.value)} /></label>
+  1310→                </div>
+  1311→                <label className="flex items-center gap-2 text-xs font-semibold text-neutral-700">
+  1312→                  <input type="checkbox" checked={growth.offerStack.socialProofEnabled} onChange={(e) => setGrow('offerStack', 'socialProofEnabled', e.target.checked)} className="h-3.5 w-3.5 accent-teal-600" />
+  1313→                  সোশ্যাল প্রুফ লাইন দেখাও (কতজন কিনেছে)
+  1314→                </label>
+  1315→                <label className="block text-xs font-semibold text-neutral-600">সোশ্যাল প্রুফ টেক্সট — {'{sold}'} {'{reviewsPart}'} {'{rating}'} প্লেসহোল্ডার<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.socialProofText} onChange={(e) => setGrow('offerStack', 'socialProofText', e.target.value)} /></label>
+  1316→              </section>
+  1317→
+  1318→              {/* ২. রেফারেল / ওয়ার্ড-অব-মাউথ */}
+  1319→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1320→                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+  1321→                  <input type="checkbox" checked={growth.referral.enabled} onChange={(e) => setGrow('referral', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+  1322→                  ২. রেফারেল/ওয়ার্ড-অব-মাউথ লুপ (হোম কার্ড + অর্ডার সাকসেস)
+  1323→                </label>
+  1324→                <div className="grid gap-2 md:grid-cols-2">
+  1325→                  <label className="text-xs font-semibold text-neutral-600">হোম কার্ড টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.referral.homeTitle} onChange={(e) => setGrow('referral', 'homeTitle', e.target.value)} /></label>
+  1326→                  <label className="text-xs font-semibold text-neutral-600">হোম কার্ড বর্ণনা<input className={`${input} mt-0.5 w-full`} value={growth.referral.homeDesc} onChange={(e) => setGrow('referral', 'homeDesc', e.target.value)} /></label>
+  1327→                </div>
+  1328→                <label className="block text-xs font-semibold text-neutral-600">অর্ডার-সাকসেস স্ক্রিনের রেফারেল লাইন<input className={`${input} mt-0.5 w-full`} value={growth.referral.successNote} onChange={(e) => setGrow('referral', 'successNote', e.target.value)} /></label>
+  1329→                {/* সাইনআপ উপহার — রেফারেল ছাড়া জয়েন = ০ টাকা, কোড দিয়ে জয়েন = টাকা উপহার */}
+  1330→                <div className="mt-1 rounded-lg border border-amber-200 bg-amber-50/50 p-2.5">
+  1331→                  <p className="text-xs font-bold text-amber-800">🎁 সাইনআপ উপহার (রেফারেল-নির্ভর)</p>
+  1332→                  <p className="mt-0.5 text-[11px] text-neutral-600">রেফারেল কোড <b>ছাড়া</b> অ্যাকাউন্ট খুললে <b>০ টাকা</b> — কোনো উপহার নয়। কোড দিয়ে জয়েন করলে সাথে সাথেই টাকা উপহার পাবে।</p>
+  1333→                  <div className="mt-2 grid gap-2 md:grid-cols-2">
+  1334→                    <label className="text-xs font-semibold text-neutral-600">কোড দিয়ে জয়েন করলে নতুন গ্রাহকের উপহার (টাকা)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.signup.welcomeGiftTk} onChange={(e) => setGrow('signup', 'welcomeGiftTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1335→                    <label className="text-xs font-semibold text-neutral-600">রেফার করা ব্যক্তির প্রথম-ডেলিভারি বোনাস (টাকা)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.signup.referrerBonusTk} onChange={(e) => setGrow('signup', 'referrerBonusTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1336→                  </div>
+  1337→                  <label className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-neutral-700">
+  1338→                    <input type="checkbox" checked={growth.signup.enabled} onChange={(e) => setGrow('signup', 'enabled', e.target.checked)} className="h-3.5 w-3.5 accent-amber-600" />
+  1339→                    রেফারেল-উপহার সিস্টেম চালু (বন্ধ করলে কোড দিলেও উপহার হবে না)
+  1340→                  </label>
+  1341→                </div>
+  1342→              </section>
+  1343→
+  1344→              {/* ৩. সোশ্যাল প্রুফ স্ট্রিপ — হোম */}
+  1345→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1346→                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+  1347→                  <input type="checkbox" checked={growth.socialProofStrip.enabled} onChange={(e) => setGrow('socialProofStrip', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+  1348→                  ৩. সোশ্যাল প্রুফ স্ট্রিপ (হোম) — লাইভ কাউন্ট (পণ্য/গ্রাহক/অর্ডার)
+  1349→                </label>
+  1350→                <div className="grid gap-2 md:grid-cols-2">
+  1351→                  <label className="text-xs font-semibold text-neutral-600">পণ্য লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.productsLabel} onChange={(e) => setGrow('socialProofStrip', 'productsLabel', e.target.value)} /></label>
+  1352→                  <label className="text-xs font-semibold text-neutral-600">গ্রাহক লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.customersLabel} onChange={(e) => setGrow('socialProofStrip', 'customersLabel', e.target.value)} /></label>
+  1353→                  <label className="text-xs font-semibold text-neutral-600">অর্ডার লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.ordersLabel} onChange={(e) => setGrow('socialProofStrip', 'ordersLabel', e.target.value)} /></label>
+  1354→                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.guaranteeLine} onChange={(e) => setGrow('socialProofStrip', 'guaranteeLine', e.target.value)} /></label>
+  1355→                </div>
+  1356→              </section>
+  1357→
+  1358→              {/* ৪. ট্রাস্ট ব্যাজ — হোম */}
+  1359→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1360→                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+  1361→                  <input type="checkbox" checked={growth.trustBadges.enabled} onChange={(e) => setGrow('trustBadges', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+  1362→                  ৪. ট্রাস্ট ব্যাজ (হোমের ৪-গ্রিড)
+  1363→                </label>
+  1364→                <div className="grid gap-2 md:grid-cols-2">
+  1365→                  {growth.trustBadges.items.map((it, i) => (
+  1366→                    <div key={i} className="flex gap-1.5 rounded-lg border border-neutral-100 bg-neutral-50 p-2">
+  1367→                      <input className={`${input} w-12 text-center`} value={it.icon} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], icon: e.target.value.slice(0, 8) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="আইকন" />
+  1368→                      <input className={`${input} flex-1`} value={it.title} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], title: e.target.value.slice(0, 60) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="টাইটেল" />
+  1369→                      <input className={`${input} flex-1`} value={it.desc} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], desc: e.target.value.slice(0, 80) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="বর্ণনা" />
+  1370→                    </div>
+  1371→                  ))}
+  1372→                </div>
+  1373→              </section>
+  1374→
+  1375→              {/* ৫. হোম সেকশন শিরোনাম */}
+  1376→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1377→                <p className="text-sm font-bold text-neutral-800">৫. হোম সেকশন শিরোনাম</p>
+  1378→                <div className="grid gap-2 md:grid-cols-2">
+  1379→                  <label className="text-xs font-semibold text-neutral-600">ফ্ল্যাশ ডিল টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.flashTitle} onChange={(e) => setGrow('headings', 'flashTitle', e.target.value)} /></label>
+  1380→                  <label className="text-xs font-semibold text-neutral-600">বেস্ট সেলার টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.bestTitle} onChange={(e) => setGrow('headings', 'bestTitle', e.target.value)} /></label>
+  1381→                  <label className="text-xs font-semibold text-neutral-600">বেস্ট সেলার সাব-টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.bestSubtitle} onChange={(e) => setGrow('headings', 'bestSubtitle', e.target.value)} /></label>
+  1382→                  <label className="text-xs font-semibold text-neutral-600">নতুন এসেছে টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.newTitle} onChange={(e) => setGrow('headings', 'newTitle', e.target.value)} /></label>
+  1383→                  <label className="text-xs font-semibold text-neutral-600">নতুন এসেছে সাব-টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.newSubtitle} onChange={(e) => setGrow('headings', 'newSubtitle', e.target.value)} /></label>
+  1384→                </div>
+  1385→              </section>
+  1386→
+  1387→              {/* ৬. রিজকো পয়েন্ট (Hormozi loyalty) — অর্ডারে জমে, চেকআউটে টাকায় বদলায় */}
+  1388→              <section className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/40 p-4 shadow-sm">
+  1389→                <div className="flex items-center justify-between">
+  1390→                  <p className="text-sm font-bold text-neutral-800">৬. রিজকো পয়েন্ট (লয়ালটি রিওয়ার্ড)</p>
+  1391→                  <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600">
+  1392→                    <input type="checkbox" checked={growth.points.enabled} onChange={(e) => setGrow('points', 'enabled', e.target.checked)} className="h-4 w-4 accent-amber-600" />
+  1393→                    চালু
+  1394→                  </label>
+  1395→                </div>
+  1396→                <p className="text-[11px] text-neutral-500">প্রতিটি অর্ডারে কাস্টমার পয়েন্ট পায় — পরের চেকআউটে পয়েন্ট বদলে টাকায় ছাড় নেয় (Hormozi retention লুপ)। রেট বদলালে সাথে সাথে সাইটে কার্যকর হয়।</p>
+  1397→                <div className="grid gap-2 md:grid-cols-3">
+  1398→                  <label className="text-xs font-semibold text-neutral-600">প্রতি অর্ডারে ফ্ল্যাট পয়েন্ট<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.points.perOrderPoints} onChange={(e) => setGrow('points', 'perOrderPoints', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1399→                  <label className="text-xs font-semibold text-neutral-600">প্রতি ১০০ টাকায় বোনাস পয়েন্ট<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.points.per100TkPoints} onChange={(e) => setGrow('points', 'per100TkPoints', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1400→                  <label className="text-xs font-semibold text-neutral-600">কত পয়েন্ট = ১ টাকা (কনভার্সন)<input type="number" min={1} className={`${input} mt-0.5 w-full`} value={growth.points.pointsPerTaka} onChange={(e) => setGrow('points', 'pointsPerTaka', Math.max(1, Math.trunc(Number(e.target.value) || 1)))} /></label>
+  1401→                  <label className="text-xs font-semibold text-neutral-600">টাকায় বদলানোর ন্যূনতম পয়েন্ট<input type="number" min={1} className={`${input} mt-0.5 w-full`} value={growth.points.minRedeemPoints} onChange={(e) => setGrow('points', 'minRedeemPoints', Math.max(1, Math.trunc(Number(e.target.value) || 1)))} /></label>
+  1402→                  <label className="text-xs font-semibold text-neutral-600">এক অর্ডারে সর্বোচ্চ ছাড় (সাবটোটালের %)<input type="number" min={1} max={100} className={`${input} mt-0.5 w-full`} value={growth.points.maxRedeemPct} onChange={(e) => setGrow('points', 'maxRedeemPct', Math.max(1, Math.min(100, Math.trunc(Number(e.target.value) || 1))))} /></label>
+  1403→                  <label className="text-xs font-semibold text-neutral-600">অর্ডার-সাকসেস নোট — {'{points}'} = অর্জিত পয়েন্ট<input className={`${input} mt-0.5 w-full`} value={growth.points.earnedNote} onChange={(e) => setGrow('points', 'earnedNote', e.target.value)} /></label>
+  1404→                </div>
+  1405→                <p className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-neutral-500">উদাহরণ: প্রতি অর্ডারে <b>২০</b> + প্রতি ১০০ টাকায় <b>১০</b> পয়েন্ট — ৫০০ টাকার অর্ডারে ৭০ পয়েন্ট। <b>১০</b> পয়েন্ট = ১ টাকা হলে ৭০ পয়েন্ট = ৭ টাকা ছাড়।</p>
+  1406→              </section>
+  1407→
+  1408→              <div className="sticky bottom-16 z-10 md:bottom-4">
+  1409→                <button className={`${btn} w-full py-3 text-sm shadow-lg`} disabled={growthSaving} onClick={() => void saveGrowth()}>
+  1410→                  {growthSaving ? 'সেভ হচ্ছে…' : '💾 সেভ করুন — সাইটে সাথে সাথে কার্যকর'}
+  1411→                </button>
+  1412→              </div>
+  1413→            </>
+  1414→          )}
+  1415→        </div>
+  1416→      )}
+  1417→
+  1418→      <p className="mt-6 text-center text-xs text-neutral-400">
+  1419→        <Link href="/admin/cron" className="underline">ক্রন প্যানেল</Link> · <Link href="/" className="underline">কাস্টমার অ্যাপ</Link> · <Link href="/rider" className="underline">রাইডার</Link> · <Link href="/warehouse" className="underline">ওয়্যারহাউজ</Link>
+  1420→      </p>
+  1421→    </main>
+  1422→  )
+  1423→}
+  1424→

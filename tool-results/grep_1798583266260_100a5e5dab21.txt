@@ -1,0 +1,252 @@
+/home/z/my-project/Rizqo/src/stores/auth.ts:20:  creditLimit: string
+/home/z/my-project/Rizqo/src/stores/auth.ts:21:  dueBalance: string
+/home/z/my-project/Rizqo/src/lib/auth/guard.ts:76:    creditLimit: u.creditLimit,
+/home/z/my-project/Rizqo/src/lib/auth/guard.ts:77:    dueBalance: u.dueBalance,
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:11: *   (বাকি খাতা / DUE পেমেন্ট সিস্টেম বাদ — শুধু COD ও ওয়ালেট)
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:77:    // বাকি খাতা (DUE) বাদ — পেমেন্ট শুধু COD/WALLET
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:308:    // (বাকি খাতা সিস্টেম বাদ — ক্রেডিট-ভিত্তিক DUE পেমেন্ট আর গ্রহণ করা হয় না)
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:30:  creditLimit: runtime.Decimal | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:31:  dueBalance: runtime.Decimal | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:39:  creditLimit: runtime.Decimal | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:40:  dueBalance: runtime.Decimal | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:58:  creditLimit: runtime.Decimal | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:59:  dueBalance: runtime.Decimal | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:83:  creditLimit: runtime.Decimal | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:84:  dueBalance: runtime.Decimal | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:108:  creditLimit: number
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:109:  dueBalance: number
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:125:  creditLimit?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:126:  dueBalance?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:134:  creditLimit?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:135:  dueBalance?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:153:  creditLimit?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:154:  dueBalance?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:178:  creditLimit?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:179:  dueBalance?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:203:  creditLimit?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:204:  dueBalance?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:315:  creditLimit: runtime.Decimal
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:316:  dueBalance: runtime.Decimal
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:363:  creditLimit?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:364:  dueBalance?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:415:  creditLimit?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:416:  dueBalance?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:471:  creditLimit?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:472:  dueBalance?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:523:  creditLimit?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:524:  dueBalance?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:556:  creditLimit?: Prisma.DecimalWithAggregatesFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:557:  dueBalance?: Prisma.DecimalWithAggregatesFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:579:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:580:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:631:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:632:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:679:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:680:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:731:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:732:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:781:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:782:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:804:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:805:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:829:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:830:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:875:  creditLimit?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:876:  dueBalance?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:890:  creditLimit?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:891:  dueBalance?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:909:  creditLimit?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:910:  dueBalance?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:934:  creditLimit?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:935:  dueBalance?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:949:  creditLimit?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:950:  dueBalance?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1461:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1462:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1512:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1513:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1564:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1565:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1614:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1615:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1683:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1684:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1734:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1735:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1802:  creditLimit?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1803:  dueBalance?: Prisma.DecimalFilter<"User"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1825:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1826:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1876:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1877:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1939:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1940:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1990:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1991:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2037:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2038:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2088:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2089:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2151:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2152:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2202:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2203:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2249:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2250:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2300:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2301:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2363:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2364:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2414:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2415:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2461:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2462:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2512:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2513:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2575:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2576:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2626:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2627:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2673:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2674:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2723:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2724:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2797:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2798:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2848:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2849:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2911:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2912:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2962:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2963:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3009:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3010:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3060:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3061:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3123:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3124:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3174:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3175:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3221:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3222:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3272:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3273:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3335:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3336:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3386:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3387:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3433:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3434:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3484:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3485:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3547:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3548:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3598:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3599:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3645:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3646:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3696:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3697:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3759:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3760:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3810:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3811:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3857:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3858:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3908:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3909:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3960:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3961:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4011:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4012:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4074:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4075:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4125:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4126:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4183:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4184:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4234:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4235:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4281:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4282:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4332:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4333:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4395:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4396:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4446:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4447:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4493:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4494:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4544:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4545:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4607:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4608:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4658:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4659:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4705:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4706:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4756:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4757:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4819:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4820:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4870:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4871:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4917:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4918:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4968:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4969:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5031:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5032:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5082:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5083:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5129:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5130:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5180:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5181:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5243:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5244:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5294:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5295:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5341:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5342:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5392:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5393:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5444:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5445:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5495:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5496:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5558:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5559:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5609:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5610:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5667:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5668:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5718:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5719:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5765:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5766:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5816:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5817:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5879:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5880:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5930:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5931:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5977:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5978:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6028:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6029:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6091:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6092:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6142:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6143:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6189:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6190:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6240:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6241:  dueBalance?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6303:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6304:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6354:  creditLimit?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6355:  dueBalance?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6401:  creditLimit?: runtime.Decimal | runtime.DecimalJsLike | number | string
+
+[Showing results with pagination = limit: 250]

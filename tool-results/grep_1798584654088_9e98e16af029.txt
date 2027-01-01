@@ -1,0 +1,252 @@
+/home/z/my-project/Rizqo/src/stores/auth.ts:49:  wallet: WalletInfo | null
+/home/z/my-project/Rizqo/src/stores/auth.ts:78:  wallet: null,
+/home/z/my-project/Rizqo/src/stores/auth.ts:89:        set({ status: 'authenticated', user, wallet: null })
+/home/z/my-project/Rizqo/src/stores/auth.ts:103:      const res = await apiFetch<{ ok: true; token: string; expiresAt: string; deviceId: string; user: PublicUser; wallet: WalletInfo | null }>(
+/home/z/my-project/Rizqo/src/stores/auth.ts:112:      set({ status: 'authenticated', user: res.user, wallet: res.wallet, busy: false })
+/home/z/my-project/Rizqo/src/stores/auth.ts:126:      const res = await apiFetch<{ ok: true; token: string; deviceId: string; user: PublicUser; wallet: WalletInfo | null }>(
+/home/z/my-project/Rizqo/src/stores/auth.ts:135:      set({ status: 'authenticated', user: res.user, wallet: res.wallet, busy: false })
+/home/z/my-project/Rizqo/src/stores/auth.ts:153:    set({ status: 'guest', user: null, wallet: null, error: null })
+/home/z/my-project/Rizqo/src/stores/auth.ts:158:      const res = await apiFetch<{ ok: true; user: PublicUser; wallet: WalletInfo | null }>('/api/auth/me')
+/home/z/my-project/Rizqo/src/stores/auth.ts:159:      set({ user: res.user, wallet: res.wallet, status: 'authenticated' })
+/home/z/my-project/Rizqo/src/stores/auth.ts:170:    set({ status: 'guest', user: null, wallet: null, error: 'সেশন শেষ — আবার লগইন করুন' })
+/home/z/my-project/Rizqo/src/lib/db.ts:79:  wallet_accounts!: Table<SyncRow, string>
+/home/z/my-project/Rizqo/src/lib/db.ts:80:  wallet_txns!: Table<SyncRow, string>
+/home/z/my-project/Rizqo/src/lib/db.ts:105:      wallet_accounts: 'id, userId, updatedAt',
+/home/z/my-project/Rizqo/src/lib/db.ts:106:      wallet_txns: 'id, accountId, orderId, updatedAt',
+/home/z/my-project/Rizqo/src/lib/db.ts:164:  'wallet_accounts',
+/home/z/my-project/Rizqo/src/lib/db.ts:165:  'wallet_txns',
+/home/z/my-project/Rizqo/src/lib/growth.ts:28:    walletLine: string // সাশ্রয়/রিওয়ার্ড = ভ্যালু
+/home/z/my-project/Rizqo/src/lib/growth.ts:120:    walletLine: 'প্রতিটি অর্ডারে রিজকো টোকেন জমে — পরের চেকআউটে টাকায় বদলান',
+/home/z/my-project/Rizqo/src/lib/growth.ts:216:        walletLine: s('walletLine', 200, GROWTH_DEFAULTS.offerStack.walletLine),
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:53:  /** পুলের সময় relation-ভিত্তিক ownership (যেমন wallet_txn → account.userId) */
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:63:  /** idempotencyKey ফিল্ড (Phase 3: orders, wallet_txns) */
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:260:const walletAccounts: TableRule = {
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:261:  model: 'walletAccount',
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:268:const walletTxns: TableRule = {
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:269:  model: 'walletTxn',
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:364:  wallet_accounts: walletAccounts,
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:365:  wallet_txns: walletTxns,
+/home/z/my-project/Rizqo/src/lib/sync/apply.ts:101:            // idempotencyKey দিয়ে শেষ চেষ্টা (Phase 3: orders/wallet) — সরাসরি ফিল্ড লুকআপ
+/home/z/my-project/Rizqo/src/app/(shop)/product/[slug]/page.tsx:179:                    {os.walletLine}
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:462:  walletTxns?: Prisma.WalletTxnListRelationFilter
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:507:  walletTxns?: Prisma.WalletTxnOrderByRelationAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:556:  walletTxns?: Prisma.WalletTxnListRelationFilter
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:671:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:712:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:753:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:794:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1380:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1420:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1470:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1510:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1628:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1668:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1734:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1774:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1840:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1880:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1936:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1976:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2016:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2056:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2112:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2152:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2192:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2232:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2288:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2328:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2545:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2585:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2641:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2681:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2721:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2761:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2817:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2857:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2897:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2937:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2993:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3033:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3073:  walletTxns?: Prisma.WalletTxnCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3113:  walletTxns?: Prisma.WalletTxnUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3169:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3209:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3312:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3352:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3424:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3464:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3568:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3608:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3712:  walletTxns?: Prisma.WalletTxnUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3752:  walletTxns?: Prisma.WalletTxnUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3800:  walletTxns: number
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3811:  walletTxns?: boolean | OrderCountOutputTypeCountWalletTxnsArgs
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3923:  walletTxns?: boolean | Prisma.Order$walletTxnsArgs<ExtArgs>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3975:  walletTxns?: boolean | Prisma.Order$walletTxnsArgs<ExtArgs>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3993:    walletTxns: Prisma.$WalletTxnPayload<ExtArgs>[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4377:  walletTxns<T extends Prisma.Order$walletTxnsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$walletTxnsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WalletTxnPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4918: * Order.walletTxns
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4920:export type Order$walletTxnsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/app/api/orders/[id]/status/route.ts:197:          const wallet = await prisma.walletAccount.findUnique({ where: { userId: order.customerId } })
+/home/z/my-project/Rizqo/src/app/api/orders/[id]/status/route.ts:198:          if (wallet) {
+/home/z/my-project/Rizqo/src/app/api/orders/[id]/status/route.ts:200:              await tx.walletAccount.update({
+/home/z/my-project/Rizqo/src/app/api/orders/[id]/status/route.ts:201:                where: { id: wallet.id },
+/home/z/my-project/Rizqo/src/app/api/orders/[id]/status/route.ts:204:              await tx.walletTxn.create({
+/home/z/my-project/Rizqo/src/app/api/orders/[id]/status/route.ts:207:                  accountId: wallet.id,
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1071:}, ExtArgs["result"]["walletTxn"]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1091:export type WalletTxnOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "accountId" | "type" | "status" | "amount" | "orderId" | "referralId" | "idempotencyKey" | "unlockAt" | "unlockedAt" | "note" | "createdAt" | "updatedAt", ExtArgs["result"]["walletTxn"]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1119:  }, ExtArgs["result"]["walletTxn"]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1137:   * const walletTxn = await prisma.walletTxn.findUnique({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1151:   * const walletTxn = await prisma.walletTxn.findUniqueOrThrow({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1166:   * const walletTxn = await prisma.walletTxn.findFirst({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1182:   * const walletTxn = await prisma.walletTxn.findFirstOrThrow({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1197:   * const walletTxns = await prisma.walletTxn.findMany()
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1200:   * const walletTxns = await prisma.walletTxn.findMany({ take: 10 })
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1203:   * const walletTxnWithIdOnly = await prisma.walletTxn.findMany({ select: { id: true } })
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1213:   * const WalletTxn = await prisma.walletTxn.create({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1227:   * const walletTxn = await prisma.walletTxn.createMany({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1241:   * const WalletTxn = await prisma.walletTxn.delete({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1255:   * const walletTxn = await prisma.walletTxn.update({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1272:   * const { count } = await prisma.walletTxn.deleteMany({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1288:   * const walletTxn = await prisma.walletTxn.updateMany({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1305:   * const walletTxn = await prisma.walletTxn.upsert({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1327:   * const count = await prisma.walletTxn.count({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:634:}, ExtArgs["result"]["walletAccount"]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:648:export type WalletAccountOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "balance" | "pendingBalance" | "totalEarned" | "createdAt" | "updatedAt", ExtArgs["result"]["walletAccount"]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:669:  }, ExtArgs["result"]["walletAccount"]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:687:   * const walletAccount = await prisma.walletAccount.findUnique({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:701:   * const walletAccount = await prisma.walletAccount.findUniqueOrThrow({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:716:   * const walletAccount = await prisma.walletAccount.findFirst({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:732:   * const walletAccount = await prisma.walletAccount.findFirstOrThrow({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:747:   * const walletAccounts = await prisma.walletAccount.findMany()
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:750:   * const walletAccounts = await prisma.walletAccount.findMany({ take: 10 })
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:753:   * const walletAccountWithIdOnly = await prisma.walletAccount.findMany({ select: { id: true } })
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:763:   * const WalletAccount = await prisma.walletAccount.create({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:777:   * const walletAccount = await prisma.walletAccount.createMany({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:791:   * const WalletAccount = await prisma.walletAccount.delete({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:805:   * const walletAccount = await prisma.walletAccount.update({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:822:   * const { count } = await prisma.walletAccount.deleteMany({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:838:   * const walletAccount = await prisma.walletAccount.updateMany({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:855:   * const walletAccount = await prisma.walletAccount.upsert({
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:877:   * const count = await prisma.walletAccount.count({
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:388:  walletAccount?: Prisma.XOR<Prisma.WalletAccountNullableScalarRelationFilter, Prisma.WalletAccountWhereInput> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:440:  walletAccount?: Prisma.WalletAccountOrderByWithRelationInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:496:  walletAccount?: Prisma.XOR<Prisma.WalletAccountNullableScalarRelationFilter, Prisma.WalletAccountWhereInput> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:604:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:654:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:704:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:754:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1485:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1534:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1588:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1637:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1707:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1756:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1849:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1898:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1963:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2012:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2061:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2110:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2175:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2224:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2273:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2322:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2387:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2436:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2485:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2534:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2599:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2648:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2697:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2746:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2822:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2871:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2936:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2985:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3034:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3083:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3148:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3197:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3246:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3295:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3360:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3409:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3458:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3507:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3572:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3621:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3669:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3718:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3783:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3832:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3881:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3930:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3984:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4033:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4098:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4147:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4207:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4256:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4305:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4354:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4419:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4468:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4517:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4566:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4631:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4680:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4729:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4778:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4843:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4892:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5154:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5203:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5268:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5317:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5366:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5415:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5469:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5518:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5583:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5632:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5692:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5741:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5790:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5839:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5904:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5953:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6002:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6051:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6116:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6165:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6214:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6263:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6328:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6377:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6426:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6475:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6540:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6589:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6638:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6687:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6752:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6801:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6850:  walletAccount?: Prisma.WalletAccountCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6899:  walletAccount?: Prisma.WalletAccountUncheckedCreateNestedOneWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6964:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7013:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7085:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7134:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7231:  walletAccount?: Prisma.WalletAccountUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7280:  walletAccount?: Prisma.WalletAccountUncheckedUpdateOneWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7594:  walletAccount?: boolean | Prisma.User$walletAccountArgs<ExtArgs>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7653:  walletAccount?: boolean | Prisma.User$walletAccountArgs<ExtArgs>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7686:    walletAccount: Prisma.$WalletAccountPayload<ExtArgs> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8077:  walletAccount<T extends Prisma.User$walletAccountArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$walletAccountArgs<ExtArgs>>): Prisma.Prisma__WalletAccountClient<runtime.Types.Result.GetResult<Prisma.$WalletAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8792: * User.walletAccount
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8794:export type User$walletAccountArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/Referral.ts:270:  walletTxns?: Prisma.WalletTxnListRelationFilter
+/home/z/my-project/Rizqo/src/generated/prisma/models/Referral.ts:288:  walletTxns?: Prisma.WalletTxnOrderByRelationAggregateInput
+
+[Showing results with pagination = limit: 250]

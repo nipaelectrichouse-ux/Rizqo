@@ -1,0 +1,510 @@
+    38→    38→  const [payMethod, setPayMethod] = useState<'COD' | 'WALLET'>('COD')
+    39→    39→  const [locId, setLocId] = useState('')
+    40→    40→  const [zoneId, setZoneId] = useState('')
+    41→    41→  const [locForm, setLocForm] = useState(false)
+    42→    42→  const [newLoc, setNewLoc] = useState({ label: '', address: '', landmarkNote: '', lat: 23.7808, lng: 90.2794, receiverName: '', receiverPhone: '', accuracy: null as number | null })
+    43→    43→  const [couponInput, setCouponInput] = useState('')
+    44→    44→  const [couponInfo, setCouponInfo] = useState<{ code: string; discount: number; freeDelivery: boolean; message: string; valid: boolean } | null>(null)
+    45→    45→  const [placed, setPlaced] = useState(false)
+    46→    46→  const [placing, setPlacing] = useState(false)
+    47→    47→  const [placedNo, setPlacedNo] = useState<string | null>(null)
+    48→    48→  const [placedOtp, setPlacedOtp] = useState('')
+    49→    49→  const [earnedPoints, setEarnedPoints] = useState(0)
+    50→    50→  /** সার্ভার অর্ডার বাতিল করলে (স্টক/উত্তর/ব্যালেন্স) — কারণসহ দেখানো হয়, কার্ট ফিরিয়ে দেওয়া হয় */
+    51→    51→  const [placeError, setPlaceError] = useState<string | null>(null)
+    52→    52→  // Hormozi গ্রোথ কনফিগ — পাবলিক /api/growth (ক্যাশড) থেকে
+    53→    53→  const [referralCfg, setReferralCfg] = useState<GrowthConfig['referral'] | null>(null)
+    54→    54→  const [pointsCfg, setPointsCfg] = useState<GrowthConfig['points'] | null>(null)
+    55→    55→  // পয়েন্ট বদলানো (Hormozi loyalty) — X পয়েন্ট = ১ টাকা
+    56→    56→  const [redeemInput, setRedeemInput] = useState('')
+    57→    57→
+    58→    58→  // প্রথম-অর্ডার ভেরিফিকেশন
+    59→    59→  const [secQs, setSecQs] = useState<{ id: string; question: string }[]>([])
+    60→    60→  const [secAnswer, setSecAnswer] = useState('')
+    61→    61→
+    62→    62→  const reload = useCallback(async () => {
+    63→    63→    try {
+    64→    64→      const db = getDb()
+    65→    65→      const [z, l, p] = await Promise.all([db.zones.toArray(), db.customer_locations.toArray(), db.products.toArray()])
+    66→    66→      setZones(z)
+    67→    67→      setLocations(l)
+    68→    68→      setProducts(p)
+    69→    69→      const lrows = l as SyncRow[]
+    70→    70→      const zrows = z as SyncRow[]
+    71→    71→      // ডিফল্ট — isDefault লোকেশন, না থাকলে প্রথম
+    72→    72→      const def = lrows.find((x) => x.isDefault === true) ?? lrows[0]
+    73→    73→      setLocId((prev) => prev || String(def?.id ?? ''))
+    74→    74→      // জোন ডিফল্ট — কাস্টমারের নিজের জোন (session_user), না পেলে প্রথম জোন;
+    75→    75→      // আগে সবসময় প্রথম জোন বসত — ভুল জোনের ডেলিভারি-চার্জ প্রিভিউ দেখাত
+    76→    76→      let suZone: string | null | undefined
+    77→    77→      try { suZone = (await getMeta<{ zoneId?: string | null }>('session_user'))?.zoneId ?? null } catch { /* ignore */ }
+    78→    78→      const suValid = suZone && zrows.some((z) => String(z.id) === String(suZone))
+    79→    79→      setZoneId((prev) => prev || (suValid ? String(suZone) : String(zrows[0]?.id ?? '')))
+    80→    80→    } catch { /* ignore */ }
+    81→    81→  }, [])
+    82→    82→
+    83→    83→  useEffect(() => {
+    84→    84→    const t = setTimeout(() => { void cart.load(); void reload(); void startSyncLoop(); void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: GrowthConfig }) => { if (j.ok && j.growth) { setReferralCfg(j.growth.referral); setPointsCfg(j.growth.points) } }).catch(() => undefined) }, 0)
+    85→    85→    return () => clearTimeout(t)
+    86→    86→    // eslint-disable-next-line react-hooks/exhaustive-deps
+    87→    87→  }, [])
+    88→    88→
+    89→    89→  useEffect(() => {
+    90→    90→    if (status !== 'authenticated') return
+    91→    91→    const t = setTimeout(() => { void refresh() }, 0)
+    92→    92→    return () => clearTimeout(t)
+    93→    93→  }, [status, refresh])
+    94→    94→
+    95→    95→  // লাইভ — জোন/লোকেশন/ওয়ালেট বদলালে প্রিভিউ অটো-আপডেট (রিফ্রেশ ছাড়াই)
+    96→    96→  useLiveSync((tables) => {
+    97→    97→    void reload()
+    98→    98→    if (tables.includes('wallet_txns') || tables.includes('orders')) void refresh()
+    99→    99→  }, 4000, [reload, refresh])
+   100→   100→
+   101→   101→  // প্রথম-অর্ডার ভেরিফিকেশনের প্রশ্ন — একবার ফেল হলেও অনলাইন এলে/বাটনে আবার চেষ্টা হয়
+   102→   102→  const fetchSecQs = useCallback(async (): Promise<void> => {
+   103→   103→    if (!user || user.isVerified) return
+   104→   104→    try {
+   105→   105→      const res = await apiFetch<{ questions: { id: string; question: string }[] }>(`/api/auth/security-questions?phone=${encodeURIComponent(user.phone)}`, { auth: true, timeoutMs: 8000 })
+   106→   106→      setSecQs(res.questions ?? [])
+   107→   107→    } catch { setSecQs([]) }
+   108→   108→    // eslint-disable-next-line react-hooks/exhaustive-deps
+   109→   109→  }, [status])
+   110→   110→
+   111→   111→  useEffect(() => {
+   112→   112→    const t = setTimeout(() => { void fetchSecQs() }, 0)
+   113→   113→    const on = () => { void fetchSecQs() }
+   114→   114→    window.addEventListener('online', on)
+   115→   115→    return () => { clearTimeout(t); window.removeEventListener('online', on) }
+   116→   116→  }, [fetchSecQs])
+   117→   117→
+   118→   118→  // লগইন ছাড়া চেকআউট — লগইনে পাঠান
+   119→   119→  useEffect(() => {
+   120→   120→    if (status === 'guest') router.replace('/login?next=/checkout')
+   121→   121→  }, [status, router])
+   122→   122→
+   123→   123→  const { subtotal, savings, count } = cartTotals(cart.items)
+   124→   124→
+   125→   125→  // জোন চার্জ প্রিভিউ — চূড়ান্ত হিসাব সার্ভার করবে
+   126→   126→  const selZone = zones.find((z) => String(z.id) === zoneId)
+   127→   127→  const deliveryPreview = selZone
+   128→   128→    ? (Number(selZone.freeDeliveryThreshold) > 0 && subtotal >= Number(selZone.freeDeliveryThreshold) ? 0 : Number(selZone.deliveryCharge))
+   129→   129→    : 0
+   130→   130→  const couponDiscount = couponInfo?.valid ? (couponInfo.freeDelivery ? 0 : Math.min(couponInfo.discount, subtotal)) : 0
+   131→   131→
+   132→   132→  // পয়েন্ট → টাকা প্রিভিউ (চূড়ান্ত হিসাব সার্ভার করবে — একই নিয়ম ক্লায়েন্টেও)
+   133→   133→  const pointsBalance = user?.pointsBalance ?? 0
+   134→   134→  const redeemPoints = Math.max(0, Math.trunc(Number(redeemInput) || 0))
+   135→   135→  const redeemRate = pointsCfg?.pointsPerTaka ?? 10
+   136→   136→  const minRedeem = pointsCfg?.minRedeemPoints ?? 100
+   137→   137→  const redeemCapPct = pointsCfg?.maxRedeemPct ?? 50
+   138→   138→  let redeemTakaPreview = 0
+   139→   139→  let redeemHint: string | null = null
+   140→   140→  if (pointsCfg?.enabled && redeemPoints > 0) {
+   141→   141→    redeemTakaPreview = Math.floor(redeemPoints / redeemRate)
+   142→   142→    const cap = Math.floor((subtotal * redeemCapPct) / 100)
+   143→   143→    if (redeemPoints > pointsBalance) { redeemHint = `আছে ${pointsBalance.toLocaleString('bn-BD')} পয়েন্ট — তার বেশি দেওয়া যাবে না`; redeemTakaPreview = 0 }
+   144→   144→    else if (redeemPoints < minRedeem) { redeemHint = `ন্যূনতম ${minRedeem.toLocaleString('bn-BD')} পয়েন্ট বদলানো যায়`; redeemTakaPreview = 0 }
+   145→   145→    else if (redeemTakaPreview > cap) { redeemTakaPreview = Math.max(0, cap); redeemHint = `সর্বোচ্চ ${redeemCapPct}% ছাড় — ${redeemTakaPreview.toLocaleString('bn-BD')} টাকায় সীমিত হবে` }
+   146→   146→    else redeemHint = `${redeemPoints.toLocaleString('bn-BD')} পয়েন্ট = ${redeemTakaPreview.toLocaleString('bn-BD')} টাকা ছাড়`
+   147→   147→  }
+   148→   148→  const pointsDiscount = redeemTakaPreview
+   149→   149→
+   150→   150→  const deliveryFinal = couponInfo?.valid && couponInfo.freeDelivery ? 0 : deliveryPreview
+   151→   151→  const grandTotal = Math.max(subtotal + deliveryFinal - couponDiscount - pointsDiscount, 0)
+   152→   152→
+   153→   153→  const applyCoupon = async (): Promise<void> => {
+   154→   154→    if (!couponInput.trim()) return
+   155→   155→    try {
+   156→   156→      const res = await apiFetch<{ valid: boolean; message: string; discount: number; freeDelivery: boolean; code: string }>('/api/coupons/validate', { body: { code: couponInput.trim(), subtotal } })
+   157→   157→      setCouponInfo(res.valid
+   158→   158→        ? { code: res.code, discount: res.discount, freeDelivery: res.freeDelivery, message: res.message, valid: true }
+   159→   159→        : { code: '', discount: 0, freeDelivery: false, message: res.message, valid: false })
+   160→   160→    } catch (e) {
+   161→   161→      setCouponInfo({ code: '', discount: 0, freeDelivery: false, message: e instanceof ApiError ? e.message : 'কুপন যাচাই ব্যর্থ — নেট চেক করুন', valid: false })
+   162→   162→    }
+   163→   163→  }
+   164→   164→
+   165→   165→  const saveLocation = async (): Promise<void> => {
+   166→   166→    if (!newLoc.label.trim()) { toast('ঠিকানার নাম লিখুন (বাড়ি/দোকান)', 'err'); return }
+   167→   167→    if (newLoc.address.trim().length < 5) { toast('ঠিকানা লিখুন — ম্যাপে পিন বসালে অটো-আসে', 'err'); return }
+   168→   168→    if (!(newLoc.lat >= 20.5 && newLoc.lat <= 26.7 && newLoc.lng >= 88.0 && newLoc.lng <= 92.7)) {
+   169→   169→      toast('পিন বাংলাদেশের বাইরে — সঠিক জায়গায় পিন বসান', 'err'); return
+   170→   170→    }
+   171→   171→    const row = await insertRemote('customer_locations', {
+   172→   172→      customerId: user?.id ?? '',
+   173→   173→      label: newLoc.label.trim(),
+   174→   174→      address: newLoc.address.trim(),
+   175→   175→      lat: newLoc.lat, lng: newLoc.lng, isDefault: locations.length === 0, isVerified: false,
+   176→   176→      ...(newLoc.landmarkNote.trim() ? { landmarkNote: newLoc.landmarkNote.trim().slice(0, 500) } : { landmarkNote: '' }),
+   177→   177→      ...(newLoc.receiverName.trim() ? { receiverName: newLoc.receiverName.trim() } : { receiverName: '' }),
+   178→   178→      ...(newLoc.receiverPhone.trim() ? { receiverPhone: newLoc.receiverPhone.trim() } : { receiverPhone: '' }),
+   179→   179→      ...(typeof newLoc.accuracy === 'number' && Number.isFinite(newLoc.accuracy) ? { accuracy: newLoc.accuracy } : {}),
+   180→   180→    })
+   181→   181→    setLocId(String(row.id))
+   182→   182→    setLocForm(false)
+   183→   183→    void reload()
+   184→   184→    toast('লোকেশন সেভ হয়েছে — ম্যাপ-পিনসহ')
+   185→   185→  }
+   186→   186→
+   187→   187→  /** বাতিল হওয়া অর্ডারের আইটেম কার্টে ফেরত — কাস্টমার কিছু হারায় না */
+   188→   188→  const restoreCartFromOrder = async (row: SyncRow): Promise<void> => {
+   189→   189→    try {
+   190→   190→      const items = Array.isArray(row.items) ? (row.items as { productId?: unknown; variantId?: unknown; quantity?: unknown }[]) : []
+   191→   191→      const db = getDb()
+   192→   192→      const [products, variants] = await Promise.all([db.products.toArray(), db.product_variants.toArray()])
+   193→   193→      for (const it of items) {
+   194→   194→        const pid = String(it.productId ?? '')
+   195→   195→        const vid = it.variantId ? String(it.variantId) : ''
+   196→   196→        const p = products.find((x) => String(x.id) === pid)
+   197→   197→        const v = vid ? variants.find((x) => String(x.id) === vid) : undefined
+   198→   198→        if (!p && !v) continue
+   199→   199→        await cart.add({
+   200→   200→          productId: pid,
+   201→   201→          variantId: vid,
+   202→   202→          productTitle: String(p?.title ?? 'পণ্য'),
+   203→   203→          unitName: String(v?.unitName ?? 'পিস'),
+   204→   204→          unitPrice: Number(v?.price ?? p?.currentPrice ?? 0),
+   205→   205→          retailPrice: Number(p?.retailPrice ?? 0),
+   206→   206→          quantity: Math.max(1, Math.trunc(Number(it.quantity ?? 1))),
+   207→   207→        })
+   208→   208→      }
+   209→   209→    } catch { /* ফিরত দিতে ব্যর্থ হলেও কার্ট না থাকার অবস্থা থাকে না — নীরব */ }
+   210→   210→  }
+   211→   211→
+   212→   212→  const placeOrder = async (): Promise<void> => {
+   213→   213→    if (!cart.items.length || !locId || !user) return
+   214→   214→    setPlacing(true)
+   215→   215→    setPlaceError(null)
+   216→   216→    try {
+   217→   217→      const needVerify = !user.isVerified
+   218→   218→      // সার্ভার হুক সর্বোচ্চ ১২৮ অক্ষর নেয় — newId() একাই ৩৬ অক্ষর, নিরাপদ
+   219→   219→      const idemKey = newId()
+   220→   220→      const items = cart.items.map((i: CartItem) => ({
+   221→   221→        productId: i.productId,
+   222→   222→        variantId: i.variantId || null, // '' হলে null — ভ্যারিয়েন্ট-বিহীন পণ্য
+   223→   223→        quantity: i.quantity,
+   224→   224→      }))
+   225→   225→      const result = await insertRemote('orders', {
+   226→   226→        customerId: user.id, idempotencyKey: idemKey, paymentMethod: payMethod,
+   227→   227→        locationId: locId, zoneId: zoneId || undefined, items, status: 'PENDING', orderNo: 'local-pending',
+   228→   228→        notes: null,
+   229→   229→        ...(couponInfo?.valid && couponInfo.code ? { couponCode: couponInfo.code } : {}),
+   230→   230→        ...(pointsCfg?.enabled && redeemPoints >= minRedeem && redeemPoints <= pointsBalance ? { redeemPoints } : {}),
+   231→   231→        ...(needVerify && secAnswer.trim() ? { securityAnswer: secAnswer.trim() } : {}),
+   232→   232→      })
+   233→   233→      for (const i of cart.items) void enqueueIntent('PURCHASE', i.productId, { total: subtotal, quantity: i.quantity })
+   234→   234→      // সিঙ্কের আগেও অর্ডার-কার্ডে আইটেম দেখাতে লোকাল order_items-এ placeholder বসানো —
+   235→   235→      // সার্ভারের আসল রো এলে (localPlaceholder ফিল্টার) ওগুলো সরে যায়
+   236→   236→      try {
+   237→   237→        const ldb = getDb()
+   238→   238→        const nowIso = new Date().toISOString()
+   239→   239→        await ldb.order_items.bulkPut(cart.items.map((i: CartItem) => ({
+   240→   240→          id: newId(), orderId: result.id, productId: i.productId, variantId: i.variantId || null,
+   241→   241→          productNameSnapshot: i.productTitle, quantity: i.quantity, unitName: i.unitName,
+   242→   242→          unitPrice: String(i.unitPrice), lineTotal: String(i.unitPrice * i.quantity),
+   243→   243→          savingsAmount: String(Math.max(Number(i.retailPrice ?? 0) - i.unitPrice, 0) * i.quantity),
+   244→   244→          localPlaceholder: true, createdAt: nowIso, updatedAt: nowIso,
+   245→   245→        })))
+   246→   246→      } catch { /* placeholder ব্যর্থ হলেও অর্ডার আটকায় না */ }
+   247→   247→      await cart.clear()
+   248→   248→
+   249→   249→      // অনলাইন হলে এখনই নিশ্চিত ফ্লাশ — runSync অন্য চক্রে ব্যস্ত থাকলে ('skipped')
+   250→   250→      // অপেক্ষা করে আবার; সফল হলে সার্ভারের RZQ-নম্বর+হিসাব তাৎক্ষণিক দেখা যায়।
+   251→   251→      if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
+   252→   252→        for (let i = 0; i < 3; i++) {
+   253→   253→          const r = await runSync().catch(() => 'failed' as const)
+   254→   254→          if (r !== 'skipped') break
+   255→   255→          await new Promise((res) => setTimeout(res, 400))
+   256→   256→        }
+   257→   257→      }
+   258→   258→
+   259→   259→      const db = getDb()
+   260→   260→      let row: SyncRow | undefined
+   261→   261→      try { row = await db.orders.get(String(result.id)) } catch { /* ignore */ }
+   262→   262→      const no = String(row?.orderNo ?? '')
+   263→   263→      const synced = Boolean(no && no !== 'local-pending')
+   264→   264→
+   265→   265→      if (!synced) {
+   266→   266→        // ফ্লাশ হয়নি — সার্ভার-বাতিল (স্টক/উত্তর/ব্যালেন্স) না নেটওয়ার্ক-সমস্যা আলাদা করা
+   267→   267→        const entries = (await db.outbox.where('table').equals('orders').toArray()) as { id: string; rowId: string; lastError?: string; deadAt?: number; errKind?: string }[]
+   268→   268→        const entry = entries.find((e) => String(e.rowId) === String(result.id))
+   269→   269→        const online = typeof navigator === 'undefined' || navigator.onLine !== false
+   270→   270→        // errKind='rejected' = সার্ভার সত্যিই বাতিল করেছে; পুরনো এন্ট্রিতে রেজেক্স-ফলব্যাক
+   271→   271→        const netFail = entry?.errKind === 'rejected'
+   272→   272→          ? false
+   273→   273→          : entry?.errKind === 'network'
+   274→   274→            ? true
+   275→   275→            : !entry?.lastError
+   276→   276→            ? true
+   277→   277→            : /নেটওয়ার্ক|অফলাইন|দ্রুত|সমস্যা হয়েছে|timeout|Failed to fetch|NetworkError|aborted/i.test(entry.lastError)
+   278→   278→        if (online && entry?.lastError && !netFail) {
+   279→   279→          // সার্ভার সত্যিই বাতিল করেছে — মিথ্যা 'গ্রহণ হয়েছে' দেখানো হবে না:
+   280→   280→          // ভুল অর্ডার-রো + আউটবক্স এন্ট্রি মুছে কার্ট ফেরত দিয়ে কারণ দেখানো।
+   281→   281→          try {
+   282→   282→            if (row) await restoreCartFromOrder(row)
+   283→   283→            await db.orders.delete(String(result.id))
+   284→   284→            await db.outbox.delete(String(entry.id))
+   285→   285→          } catch { /* ignore */ }
+   286→   286→          toast('অর্ডার গ্রহণ হয়নি', 'err')
+   287→   287→          setPlaceError(String(entry.lastError))
+   288→   288→          setPlacing(false)
+   289→   289→          void refresh()
+   290→   290→          return
+   291→   291→        }
+   292→   292→      }
+   293→   293→
+   294→   294→      // সফল সিঙ্ক — আসল নম্বর; অফলাইন/নেট-সমস্যা — নিরাপদে আউটবক্সে আছে, নেট এলেই হবে
+   295→   295→      const shown = (row ?? result) as SyncRow
+   296→   296→      setPlaced(true)
+   297→   297→      setPlacedNo(no && no !== 'local-pending' ? no : '')
+   298→   298→      setPlacedOtp(typeof row?.deliveryOtp === 'string' ? String(row.deliveryOtp) : '')
+   299→   299→      setEarnedPoints(Math.max(0, Math.trunc(Number(shown.pointsEarned ?? 0))))
+   300→   300→      void refresh()
+   301→   301→    } catch (e) {
+   302→   302→      toast(e instanceof Error ? e.message : 'অর্ডার ব্যর্থ — আবার চেষ্টা করুন', 'err')
+   303→   303→    }
+   304→   304→    setPlacing(false)
+   305→   305→  }
+   306→   306→
+   307→   307→  // ─── সাকসেস স্ক্রিন ───
+   308→   308→  if (placed) {
+   309→   309→    return (
+   310→   310→      <div className="mx-auto max-w-md rounded-xl border border-green-200 bg-white p-8 text-center shadow-sm">
+   311→   311→        <p className="text-5xl">✅</p>
+   312→   312→        <h1 className="mt-3 text-lg font-extrabold text-green-700">অর্ডার গ্রহণ হয়েছে!</h1>
+   313→   313→        {placedNo ? (
+   314→   314→          <p className="mt-1 text-sm text-neutral-600">অর্ডার নম্বর: <b className="font-mono">{placedNo}</b></p>
+   315→   315→        ) : (
+   316→   316→          <p className="mt-1 text-sm text-neutral-600">অর্ডার সংরক্ষিত — নেট এলেই সার্ভারে সিঙ্ক হয়ে <b className="font-mono">RZQ-…</b> নম্বর বসবে</p>
+   317→   317→        )}
+   318→   318→        {/* ডেলিভারি OTP — সাথে সাথেই বড় করে দেখানো, ডেলিভারি ম্যানকে এটাই দিতে হবে */}
+   319→   319→        {placedOtp ? (
+   320→   320→          <div className="mt-4 rounded-xl border border-teal-300 bg-teal-50 px-4 py-3">
+   321→   321→            <p className="text-xs font-extrabold text-teal-800">ডেলিভারি OTP</p>
+   322→   322→            <p className="mt-0.5 font-mono text-3xl font-extrabold tracking-[0.35em] text-teal-900">{placedOtp}</p>
+   323→   323→            <p className="mt-1 text-xs leading-tight text-teal-700/80">ডেলিভারি ম্যানকে এই কোডটি দেখান বা বলুন — তারপরই ডেলিভারি সম্পন্ন হবে</p>
+   324→   324→          </div>
+   325→   325→        ) : (
+   326→   326→          <p className="mt-2 text-xs text-neutral-500">অফলাইনে থাকলেও নেট এলেই সিঙ্ক হবে। ডেলিভারি OTP সিঙ্ক হলে <Link href="/orders" className="font-semibold text-teal-700 underline">অর্ডার-পেজে</Link> দেখা যাবে।</p>
+   327→   327→        )}
+   328→   328→        {/* Hormozi-লুপ: সাকসেস মোমেন্ট = রেফারেল শেয়ারের সেরা সময় — ERP থেকে টগল+টেক্সট */}
+   329→   329→        {referralCfg?.enabled !== false && user?.referralCode && (
+   330→   330→          <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left">
+   331→   331→            <p className="text-xs font-bold text-amber-800">{referralCfg?.successNote ?? '🎁 বন্ধুকে রিজকোর লিংক দিন — তার প্রথম ডেলিভারিতে দুজনের ওয়ালেটেই ৳৫০ করে ঢুকবে'}</p>
+   332→   332→            <button
+   333→   333→              className="mt-2 w-full rounded-lg bg-amber-500 py-2 text-xs font-bold text-white hover:bg-amber-600"
+   334→   334→              onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/login?ref=${user.referralCode}`); toast('রেফারেল লিংক কপি হয়েছে!') }}
+   335→   335→            >
+   336→   336→              রেফারেল লিংক কপি করুন ({user.referralCode})
+   337→   337→            </button>
+   338→   338→          </div>
+   339→   339→        )}
+   340→   340→        {/* Hormozi loyalty — অর্ডারে পয়েন্ট অর্জিত (ERP থেকে লেবেল+রেট কাস্টমাইজেবল) */}
+   341→   341→        {earnedPoints > 0 && (
+   342→   342→          <div className="mt-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-left">
+   343→   343→            <p className="text-xs font-bold text-teal-800">{(pointsCfg?.earnedNote ?? '🎁 এই অর্ডারে আপনি {points} রিজকো পয়েন্ট পেয়েছেন — পরের অর্ডারে টাকায় বদলান!').split('{points}').join(earnedPoints.toLocaleString('bn-BD'))}</p>
+   344→   344→            <Link href="/account" className="mt-1 inline-block text-[11px] font-semibold text-teal-700 underline">পয়েন্ট ব্যালেন্স দেখুন →</Link>
+   345→   345→          </div>
+   346→   346→        )}
+   347→   347→        <div className="mt-4 flex gap-2">
+   348→   348→          <Link href="/orders" className="flex-1 rounded-lg bg-teal-600 py-2.5 text-sm font-bold text-white hover:bg-teal-700">অর্ডার ট্র্যাক করুন</Link>
+   349→   349→          <Link href="/products" className="flex-1 rounded-lg border border-neutral-300 py-2.5 text-sm font-bold text-neutral-600 hover:bg-neutral-50">আরও কিনুন</Link>
+   350→   350→        </div>
+   351→   351→      </div>
+   352→   352→    )
+   353→   353→  }
+   354→   354→
+   355→   355→  if (status === 'loading' || status === 'guest') {
+   356→   356→    return <p className="animate-pulse py-16 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>
+   357→   357→  }
+   358→   358→
+   359→   359→  return (
+   360→   360→    <div className="mx-auto max-w-4xl space-y-4">
+   361→   361→      <h1 className="text-lg font-extrabold text-neutral-800">চেকআউট</h1>
+   362→   362→
+   363→   363→      {placeError && (
+   364→   364→        <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+   365→   365→          <p className="text-sm font-bold text-red-700">⚠ অর্ডার গ্রহণ করা হয়নি</p>
+   366→   366→          <p className="mt-1 text-sm text-red-600">কারণ: {placeError}</p>
+   367→   367→          <p className="mt-1 text-xs text-neutral-500">আপনার কার্ট ফিরিয়ে দেওয়া হয়েছে — সমস্যা ঠিক করে আবার অর্ডার করুন।</p>
+   368→   368→          <button className="mt-2 rounded-lg bg-red-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-700" onClick={() => setPlaceError(null)}>বুঝেছি</button>
+   369→   369→        </div>
+   370→   370→      )}
+   371→   371→
+   372→   372→      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+   373→   373→        {/* ফর্ম */}
+   374→   374→        <div className="space-y-4">
+   375→   375→          {/* আইটেম প্রিভিউ */}
+   376→   376→          <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   377→   377→            <h2 className="mb-2 text-sm font-bold">আপনার পণ্য ({count.toLocaleString('bn-BD')})</h2>
+   378→   378→            <ul className="divide-y divide-neutral-100">
+   379→   379→              {cart.items.map((i) => {
+   380→   380→                const p = products.find((x) => String(x.id) === i.productId)
+   381→   381→                const imgs = Array.isArray(p?.imagesJson) ? (p?.imagesJson as string[]) : []
+   382→   382→                return (
+   383→   383→                  <li key={i.id} className="flex items-center gap-3 py-2">
+   384→   384→                    <span className="flex h-12 w-12 flex-none items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
+   385→   385→                      {imgs[0] ? (
+   386→   386→                        // eslint-disable-next-line @next/next/no-img-element
+   387→   387→                        <img src={imgs[0]} alt="" className="h-full w-full object-cover" />
+   388→   388→                      ) : <b className="text-neutral-400">{i.productTitle.charAt(0)}</b>}
+   389→   389→                    </span>
+   390→   390→                    <div className="min-w-0 flex-1">
+   391→   391→                      <p className="truncate text-sm font-medium">{i.productTitle}</p>
+   392→   392→                      <p className="text-xs text-neutral-500">{i.unitName} × {i.quantity.toLocaleString('bn-BD')}</p>
+   393→   393→                    </div>
+   394→   394→                    <b className="text-sm text-teal-700">{taka(i.unitPrice * i.quantity)}</b>
+   395→   395→                  </li>
+   396→   396→                )
+   397→   397→              })}
+   398→   398→            </ul>
+   399→   399→          </section>
+   400→   400→
+   401→   401→          {/* লোকেশন */}
+   402→   402→          <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   403→   403→            <h2 className="mb-2 text-sm font-bold">ডেলিভারি লোকেশন</h2>
+   404→   404→            <select className={inputCls} value={locId} onChange={(e) => setLocId(e.target.value)}>
+   405→   405→              {locations.length === 0 && <option value="">লোকেশন নেই — নিচে যোগ করুন</option>}
+   406→   406→              {locations.map((l) => <option key={String(l.id)} value={String(l.id)}>{String(l.label)} — {String(l.address ?? '')}</option>)}
+   407→   407→            </select>
+   408→   408→            {!locForm ? (
+   409→   409→              <button
+   410→   410→                className="mt-1.5 text-xs font-semibold text-teal-700 hover:underline"
+   411→   411→                onClick={() => {
+   412→   412→                  // নতুন পিন বর্তমান লোকেশনের কাছে খুলুক — ঢাকা-সেন্টার নয়
+   413→   413→                  const cur = locations.find((l) => String(l.id) === locId)
+   414→   414→                  if (cur && Number(cur.lat) && Number(cur.lng)) setNewLoc({ label: '', address: '', landmarkNote: '', lat: Number(cur.lat), lng: Number(cur.lng), receiverName: '', receiverPhone: '', accuracy: typeof cur.accuracy === 'number' ? cur.accuracy : null })
+   415→   415→                  setLocForm(true)
+   416→   416→                }}
+   417→   417→              >+ নতুন লোকেশন যোগ করুন (ম্যাপে পিন বসিয়ে)</button>
+   418→   418→            ) : (
+   419→   419→              <div className="mt-2 space-y-1.5 rounded-lg bg-neutral-50 p-3">
+   420→   420→                <div className="grid grid-cols-2 gap-2">
+   421→   421→                  <input className={inputCls} placeholder="লেবেল (বাড়ি/দোকান)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
+   422→   422→                  <input className={inputCls} placeholder="ল্যান্ডমার্ক (ঐচ্ছিক)" value={newLoc.landmarkNote} onChange={(e) => setNewLoc({ ...newLoc, landmarkNote: e.target.value })} />
+   423→   423→                </div>
+   424→   424→                {/* ম্যাপ পিকার — GPS/সার্চ/ট্যাপ দিয়ে ঠিক জায়গা বাছুন */}
+   425→   425→                <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, ...(opts?.forceAddress ? { address: opts.forceAddress } : opts?.autoAddress && !prev.address.trim() ? { address: opts.autoAddress } : {}), ...(opts && 'accuracy' in opts ? { accuracy: typeof opts.accuracy === 'number' ? opts.accuracy : null } : {}) }))} height={220} />
+   426→   426→                <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
+   427→   427→                <div className="grid grid-cols-2 gap-2">
+   428→   428→                  <input className={inputCls} placeholder="প্রাপকের নাম (ঐচ্ছিক)" value={newLoc.receiverName} onChange={(e) => setNewLoc({ ...newLoc, receiverName: e.target.value })} />
+   429→   429→                  <input className={inputCls} placeholder="প্রাপকের ফোন (ঐচ্ছিক)" inputMode="numeric" value={newLoc.receiverPhone} onChange={(e) => setNewLoc({ ...newLoc, receiverPhone: e.target.value })} />
+   430→   430→                </div>
+   431→   431→                <button className={`${btnCls} w-full`} onClick={() => void saveLocation()}>লোকেশন সেভ করুন</button>
+   432→   432→                <button className="text-xs font-semibold text-red-500 hover:underline" onClick={() => setLocForm(false)}>বাতিল</button>
+   433→   433→              </div>
+   434→   434→            )}
+   435→   435→
+   436→   436→            <label className="mb-1 mt-3 block text-xs font-semibold text-neutral-600">জোন (ডেলিভারি চার্জ)</label>
+   437→   437→            <select className={inputCls} value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
+   438→   438→              {zones.map((z) => <option key={String(z.id)} value={String(z.id)}>{String(z.name)} — চার্জ {taka(z.deliveryCharge)}{Number(z.freeDeliveryThreshold) > 0 ? ` · ${taka(z.freeDeliveryThreshold)}+ এ ফ্রি` : ''}</option>)}
+   439→   439→            </select>
+   440→   440→          </section>
+   441→   441→
+   442→   442→          {/* পেমেন্ট — বাকি খাতা সিস্টেম বাদ */}
+   443→   443→          <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   444→   444→            <h2 className="mb-2 text-sm font-bold">পেমেন্ট মেথড</h2>
+   445→   445→            <div className="grid grid-cols-2 gap-2">
+   446→   446→              {([['COD', 'ক্যাশ ডেলিভারি', 'পণ্য হাতে পেয়ে টাকা'], ['WALLET', `ওয়ালেট (${taka(wallet?.balance)})`, 'রিজকো ওয়ালেট ব্যালেন্স']] as const).map(([m, lbl, sub]) => (
+   447→   447→                <button
+   448→   448→                  key={m}
+   449→   449→                  onClick={() => setPayMethod(m)}
+   450→   450→                  className={`rounded-lg border-2 p-2.5 text-left transition ${payMethod === m ? 'border-teal-600 bg-teal-50' : 'border-neutral-200 hover:border-teal-300'}`}
+   451→   451→                >
+   452→   452→                  <p className={`text-xs font-bold ${payMethod === m ? 'text-teal-700' : 'text-neutral-700'}`}>{lbl}</p>
+   453→   453→                  <p className="mt-0.5 text-[10px] text-neutral-400">{sub}</p>
+   454→   454→                </button>
+   455→   455→              ))}
+   456→   456→            </div>
+   457→   457→            <p className="mt-2 text-xs text-neutral-400">✔ ১০০% নিরাপদ — পণ্য হাতে পেয়ে OTP যাচাই করে টাকা দিন।</p>
+   458→   458→          </section>
+   459→   459→
+   460→   460→          {/* প্রথম-অর্ডার ভেরিফিকেশন */}
+   461→   461→          {user && !user.isVerified && (
+   462→   462→            <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+   463→   463→              <p className="text-sm font-bold text-amber-800">প্রথম অর্ডার — ভেরিফিকেশন (OTP নেই)</p>
+   464→   464→              {secQs.length > 0 ? (
+   465→   465→                <>
+   466→   466→                  <p className="mt-1 text-xs text-amber-700">{secQs[0]?.question}</p>
+   467→   467→                  <input className={`${inputCls} mt-1.5`} placeholder="আপনার উত্তর" value={secAnswer} onChange={(e) => setSecAnswer(e.target.value)} />
+   468→   468→                </>
+   469→   469→              ) : (
+   470→   470→                <p className="mt-1 text-xs text-amber-700">
+   471→   471→                  আগে প্রোফাইলে সিকিউরিটি প্রশ্ন সেট করুন — <Link href="/account" className="font-semibold underline">প্রোফাইলে যান</Link>
+   472→   472→                  <button type="button" onClick={() => void fetchSecQs()} className="ml-2 rounded border border-amber-400 px-1.5 py-0.5 font-semibold hover:bg-amber-100">আবার চেষ্টা</button>
+   473→   473→                </p>
+   474→   474→              )}
+   475→   475→            </section>
+   476→   476→          )}
+   477→   477→        </div>
+   478→   478→
+   479→   479→        {/* সামারি */}
+   480→   480→        <aside className="h-fit space-y-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:sticky lg:top-36">
+   481→   481→          <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
+   482→   482→          <div className="space-y-1.5 text-sm">
+   483→   483→            <div className="flex justify-between"><span className="text-neutral-500">সাবটোটাল</span><b>{taka(subtotal)}</b></div>
+   484→   484→            <div className="flex justify-between"><span className="text-neutral-500">ডেলিভারি চার্জ{selZone ? ` (${String(selZone.name)})` : ''}</span><b>{deliveryFinal === 0 && selZone ? 'ফ্রি 🎉' : taka(deliveryFinal)}</b></div>
+   485→   485→            {couponDiscount > 0 && <div className="flex justify-between text-green-700"><span>কুপন ({couponInfo?.code})</span><b>-{taka(couponDiscount)}</b></div>}
+   486→   486→            {pointsDiscount > 0 && <div className="flex justify-between text-teal-700"><span>পয়েন্ট ছাড় ({redeemPoints.toLocaleString('bn-BD')} পয়েন্ট)</span><b>-{taka(pointsDiscount)}</b></div>}
+   487→   487→            <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
+   488→   488→            <div className="flex justify-between border-t border-neutral-200 pt-2 text-base"><span className="font-bold">সর্বমোট</span><b className="text-teal-700">{taka(grandTotal)}</b></div>
+   489→   489→          </div>
+   490→   490→
+   491→   491→          {/* কুপন */}
+   492→   492→          <div>
+   493→   493→            <div className="flex gap-1.5">
+   494→   494→              <input
+   495→   495→                className={inputCls}
+   496→   496→                placeholder="কুপন কোড (যেমন EID50)"
+   497→   497→                value={couponInput}
+   498→   498→                onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCouponInfo(null) }}
+   499→   499→                onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon() }}
+   500→   500→              />
+   501→   501→              <button className={`${btnCls} shrink-0 px-4`} disabled={!couponInput.trim()} onClick={() => void applyCoupon()}>প্রয়োগ</button>
+   502→   502→            </div>
+   503→   503→            {couponInfo && <p className={`mt-1 text-xs ${couponInfo.valid ? 'text-green-700' : 'text-red-600'}`}>{couponInfo.message}</p>}
+   504→   504→          </div>
+   505→   505→
+   506→   506→          {/* পয়েন্ট বদলানো — Hormozi loyalty (X পয়েন্ট = ১ টাকা) */}
+   507→   507→          {pointsCfg?.enabled && (
+   508→   508→            <div className="rounded-lg border border-teal-200 bg-teal-50/60 p-2.5">
+   509→   509→              <div className="flex items-center justify-between">
+   510→   510→                <p className="text-xs font-bold text-teal-800">🎁 রিজকো পয়েন্ট</p>
+   511→   511→                <p className="text-xs font-semibold text-teal-700">ব্যালেন্স: {pointsBalance.toLocaleString('bn-BD')} পয়েন্ট</p>
+   512→   512→              </div>
+   513→   513→              <p className="mt-0.5 text-[10px] text-neutral-500">{redeemRate.toLocaleString('bn-BD')} পয়েন্ট = ১ টাকা · ন্যূনতম {minRedeem.toLocaleString('bn-BD')} পয়েন্ট · সর্বোচ্চ {redeemCapPct}% ছাড়</p>
+   514→   514→              {pointsBalance >= minRedeem && (
+   515→   515→                <div className="mt-1.5 flex gap-1.5">
+   516→   516→                  <input
+   517→   517→                    className={`${inputCls} min-w-0 flex-1 py-1.5 text-xs`}
+   518→   518→                    placeholder={`যত পয়েন্ট বদলাতে চান (যেমন ${minRedeem.toLocaleString('bn-BD')})`}
+   519→   519→                    inputMode="numeric"
+   520→   520→                    value={redeemInput}
+   521→   521→                    onChange={(e) => setRedeemInput(e.target.value.replace(/[^\d]/g, ''))}
+   522→   522→                  />
+   523→   523→                  <button type="button" className="shrink-0 rounded-lg border border-teal-600 px-2.5 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-600 hover:text-white" onClick={() => setRedeemInput(String(Math.min(pointsBalance, Math.max(minRedeem, Math.floor((subtotal * redeemCapPct / 100) * redeemRate)))))}>
+   524→   524→                    সব বদলান
+   525→   525→                  </button>
+   526→   526→                </div>
+   527→   527→              )}
+   528→   528→              {redeemHint && <p className={`mt-1 text-[11px] font-medium ${pointsDiscount > 0 ? 'text-teal-700' : 'text-neutral-500'}`}>{redeemHint}</p>}
+   529→   529→            </div>
+   530→   530→          )}
+   531→   531→
+   532→   532→          <button
+   533→   533→            className="rzq-btn-primary w-full py-3 text-sm disabled:bg-neutral-300"
+   534→   534→            disabled={!cart.items.length || !locId || placing || Boolean(user && !user.isVerified && secQs.length === 0)}
+   535→   535→            onClick={() => void placeOrder()}
+   536→   536→          >
+   537→   537→            {placing ? 'অর্ডার হচ্ছে…' : `অর্ডার নিশ্চিত করুন — ${taka(grandTotal)}`}
+   538→   538→          </button>
+   539→   539→          <p className="text-center text-[11px] text-neutral-400">
+   540→   540→            চূড়ান্ত দাম সার্ভার যাচাই করবে · {sync.status === 'offline' ? '⚠ অফলাইন — নেট এলেই সিঙ্ক হবে' : '✔ অনলাইন'}
+   541→   541→          </p>
+   542→   542→        </aside>
+   543→   543→      </div>
+   544→   544→    </div>
+   545→   545→  )
+   546→   546→}
+   547→   547→

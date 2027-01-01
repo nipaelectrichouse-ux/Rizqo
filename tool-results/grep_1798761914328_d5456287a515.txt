@@ -1,0 +1,252 @@
+/home/z/my-project/src/app/admin/page.tsx:118:  id: string; orderNo: string; status: string; total: string; savingsAmount: string; paymentMethod: string
+/home/z/my-project/src/app/(shop)/orders/page.tsx:20:  orderNo?: string; status?: string; total?: string; subtotal?: string; savingsAmount?: string
+/home/z/my-project/src/app/(shop)/orders/page.tsx:187:                      {bnTime(o.createdAt)} · {unsynced ? 'সাশ্রয় সিঙ্কের পরে আসবে' : `সাশ্রয় ${taka(o.savingsAmount)}`} · {payBn(o.paymentMethod)}
+/home/z/my-project/src/app/(shop)/checkout/page.tsx:156:  const { subtotal, savings, count } = cartTotals(cart.items)
+/home/z/my-project/src/app/(shop)/checkout/page.tsx:304:          savingsAmount: String(Math.max(Number(i.retailPrice ?? 0) - i.unitPrice, 0) * i.quantity),
+/home/z/my-project/src/app/(shop)/checkout/page.tsx:584:            <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
+/home/z/my-project/src/app/(shop)/account/page.tsx:32:interface SavingsRow extends SyncRow { amount?: string; createdAt?: string }
+/home/z/my-project/src/app/(shop)/account/page.tsx:42:  const [savingsLogs, setSavingsLogs] = useState<SavingsRow[]>([])
+/home/z/my-project/src/app/(shop)/account/page.tsx:61:        db.savings_logs.toArray(), db.customer_locations.toArray(),
+/home/z/my-project/src/app/(shop)/account/page.tsx:64:      setSavingsLogs([...(sl as SavingsRow[])].sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))))
+/home/z/my-project/src/app/(shop)/account/page.tsx:277:        <p className="text-sm font-bold">সাশ্রয়ের ইতিহাস <span className="text-xs font-normal text-neutral-400">({savingsLogs.length.toLocaleString('bn-BD')} অর্ডারে {taka(savingsLogs.reduce((s, x) => s + Number(x.amount ?? 0), 0))})</span></p>
+/home/z/my-project/src/app/(shop)/account/page.tsx:278:        {savingsLogs.length === 0 ? (
+/home/z/my-project/src/app/(shop)/account/page.tsx:282:            {savingsLogs.slice(0, 8).map((s) => (
+/home/z/my-project/src/generated/prisma/browser.ts:176: * Model SavingsLog
+/home/z/my-project/src/generated/prisma/browser.ts:179:export type SavingsLog = Prisma.SavingsLogModel
+/home/z/my-project/src/generated/prisma/models.ts:42:export type * from './models/SavingsLog'
+/home/z/my-project/src/app/(shop)/cart/page.tsx:99:  const { subtotal, savings, count } = cartTotals(cart.items)
+/home/z/my-project/src/app/(shop)/cart/page.tsx:236:              <div className="flex justify-between text-green-700"><span>সাশ্রয় (বাজার দামের তুলনায়)</span><b>{taka(savings)}</b></div>
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:34:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:44:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:60:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:79:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:98:  savingsAmount: number
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:114:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:124:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:140:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:159:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:178:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:285:  savingsAmount: runtime.Decimal
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:328:  savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:351:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:378:  savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:401:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:429:  savingsAmount?: Prisma.DecimalWithAggregatesFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:446:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:469:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:486:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:509:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:529:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:546:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:566:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:602:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:616:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:632:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:651:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:664:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:803:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:824:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:873:  savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:890:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:911:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:954:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:975:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1020:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1037:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1058:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1077:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1096:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1113:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1134:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1153:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1172:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1189:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1210:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1229:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1251:  savingsAmount?: boolean
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1276:  savingsAmount?: boolean
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1285:export type OrderItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "productId" | "variantId" | "productNameSnapshot" | "quantity" | "unitName" | "unitPrice" | "lineTotal" | "retailPriceSnapshot" | "savingsAmount" | "returnedQty" | "rateBookSnapshotJson" | "paidWithTokens" | "tokensPaid" | "stockDecremented" | "createdAt", ExtArgs["result"]["orderItem"]>
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1310:    savingsAmount: runtime.Decimal
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1699:  readonly savingsAmount: Prisma.FieldRef<"OrderItem", 'Decimal'>
+/home/z/my-project/src/generated/prisma/models/User.ts:33:  savingsStreak: number | null
+/home/z/my-project/src/generated/prisma/models/User.ts:42:  savingsStreak: number | null
+/home/z/my-project/src/generated/prisma/models/User.ts:61:  savingsStreak: number | null
+/home/z/my-project/src/generated/prisma/models/User.ts:86:  savingsStreak: number | null
+/home/z/my-project/src/generated/prisma/models/User.ts:111:  savingsStreak: number
+/home/z/my-project/src/generated/prisma/models/User.ts:128:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:137:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:156:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:181:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:206:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:318:  savingsStreak: number
+/home/z/my-project/src/generated/prisma/models/User.ts:366:  savingsStreak?: Prisma.IntFilter<"User"> | number
+/home/z/my-project/src/generated/prisma/models/User.ts:396:  savingsLogs?: Prisma.SavingsLogListRelationFilter
+/home/z/my-project/src/generated/prisma/models/User.ts:418:  savingsStreak?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/User.ts:448:  savingsLogs?: Prisma.SavingsLogOrderByRelationAggregateInput
+/home/z/my-project/src/generated/prisma/models/User.ts:474:  savingsStreak?: Prisma.IntFilter<"User"> | number
+/home/z/my-project/src/generated/prisma/models/User.ts:504:  savingsLogs?: Prisma.SavingsLogListRelationFilter
+/home/z/my-project/src/generated/prisma/models/User.ts:526:  savingsStreak?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/User.ts:559:  savingsStreak?: Prisma.IntWithAggregatesFilter<"User"> | number
+/home/z/my-project/src/generated/prisma/models/User.ts:582:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:612:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:634:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:662:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:682:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:712:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:734:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:762:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:784:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:807:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:832:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:878:  savingsStreak?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/User.ts:893:  savingsStreak?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/User.ts:912:  savingsStreak?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/User.ts:937:  savingsStreak?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/User.ts:952:  savingsStreak?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/User.ts:1424:export type UserCreateNestedOneWithoutSavingsLogsInput = {
+/home/z/my-project/src/generated/prisma/models/User.ts:1425:  create?: Prisma.XOR<Prisma.UserCreateWithoutSavingsLogsInput, Prisma.UserUncheckedCreateWithoutSavingsLogsInput>
+/home/z/my-project/src/generated/prisma/models/User.ts:1426:  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSavingsLogsInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1430:export type UserUpdateOneRequiredWithoutSavingsLogsNestedInput = {
+/home/z/my-project/src/generated/prisma/models/User.ts:1431:  create?: Prisma.XOR<Prisma.UserCreateWithoutSavingsLogsInput, Prisma.UserUncheckedCreateWithoutSavingsLogsInput>
+/home/z/my-project/src/generated/prisma/models/User.ts:1432:  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSavingsLogsInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1433:  upsert?: Prisma.UserUpsertWithoutSavingsLogsInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1435:  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSavingsLogsInput, Prisma.UserUpdateWithoutSavingsLogsInput>, Prisma.UserUncheckedUpdateWithoutSavingsLogsInput>
+/home/z/my-project/src/generated/prisma/models/User.ts:1464:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:1493:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1515:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:1542:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1567:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:1596:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1617:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:1645:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1686:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:1715:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1737:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:1764:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1805:  savingsStreak?: Prisma.IntFilter<"User"> | number
+/home/z/my-project/src/generated/prisma/models/User.ts:1828:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:1857:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1879:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:1906:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1942:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:1971:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:1993:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2020:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2040:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2069:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2091:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2118:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2154:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2183:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2205:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2232:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2252:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2281:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2303:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2330:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2366:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2395:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2417:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2444:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2464:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2493:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2515:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2542:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2578:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2607:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2629:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2656:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2676:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2705:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2726:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2754:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2800:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2830:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2851:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:2879:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2914:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2944:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:2965:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:2993:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3012:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3042:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3063:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3091:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3126:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:3156:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3177:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:3205:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3224:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3254:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3275:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3303:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3338:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:3368:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3389:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:3417:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3436:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3466:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3487:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3515:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3550:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:3580:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3601:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:3629:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3648:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3677:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3699:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3726:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3762:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:3791:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3813:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:3840:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3860:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3889:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3911:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3938:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:3963:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:3992:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4014:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4041:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4077:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4106:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4128:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4155:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4186:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4215:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4237:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4264:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4284:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4313:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4335:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4362:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4398:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4427:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4449:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4476:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4496:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4525:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4547:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4574:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4610:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4639:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4661:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4688:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4708:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4737:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4759:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4786:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4822:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4851:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4873:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:4900:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4920:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4949:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:4971:  savingsStreak?: number
+/home/z/my-project/src/generated/prisma/models/User.ts:4998:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/src/generated/prisma/models/User.ts:5034:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:5063:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/src/generated/prisma/models/User.ts:5085:  savingsStreak?: Prisma.IntFieldUpdateOperationsInput | number
+/home/z/my-project/src/generated/prisma/models/User.ts:5112:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+
+[Showing results with pagination = limit: 250]

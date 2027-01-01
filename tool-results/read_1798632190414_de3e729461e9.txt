@@ -1,0 +1,623 @@
+     1→/**
+     2→ * রিজকো — অর্ডার তৈরির Sync Hook (Phase 3, §৪)
+     3→ *
+     4→ * অফলাইন কার্ট → আউটবক্স → এই হুক। স্পেকের সবচেয়ে গুরুত্বপূর্ণ নিয়ম:
+     5→ * **দাম ক্লায়েন্ট থেকে বিশ্বাস করা হয় না** — সার্ভার নিজে DB থেকে দাম/স্টক
+     6→ * পড়ে, মোট/সাশ্রয়/ডেলিভারি চার্জ হিসাব করে, এক ট্রানজেকশনে সব লেখে:
+     7→ *
+     8→ *   Order + OrderItems (দামের snapshot) + LedgerMovement(SALE) + stockQty↓
+     9→ *   + OrderTimeline(PENDING) + SavingsLog + User.totalSaved↑
+    10→ *   + WALLET → balance↓ + WalletTxn(ORDER_PAYMENT)
+    11→ *   (বাকি খাতা / DUE পেমেন্ট সিস্টেম বাদ — শুধু COD ও ওয়ালেট)
+    12→ *
+    13→ * idempotencyKey unique — অফলাইন রিট্রাই-সেফ (P2002 → duplicate + serverRow)।
+    14→ * কুপন: raw.couponCode সার্ভারে যাচাই → discountAmount + usedCount increment।
+    15→ */
+    16→import { prisma } from '@/lib/prisma'
+    17→import { AppError } from '@/lib/api'
+    18→import { newId, newOrderNo, newOtp, isValidId } from '@/lib/id'
+    19→import { clampTimestamp } from '@/lib/sync/sanitizer'
+    20→import { verifyAnswer } from '@/lib/auth/password'
+    21→import { audit } from '@/lib/audit'
+    22→import { getGrowth } from '@/lib/growth'
+    23→import { matchZone } from '@/lib/geo'
+    24→import { activeDealMap } from '@/lib/deals'
+    25→import { dealUnitPrice, tokensForTk } from '@/lib/format'
+    26→import type { SyncMutation, SyncMutationResult, PushContext } from '@/lib/sync/types'
+    27→import { Prisma } from '@/generated/prisma/client'
+    28→
+    29→interface RawItem {
+    30→  productId?: unknown
+    31→  variantId?: unknown
+    32→  quantity?: unknown
+    33→}
+    34→
+    35→interface RawOrderRow {
+    36→  items?: unknown
+    37→  paymentMethod?: unknown
+    38→  locationId?: unknown
+    39→  zoneId?: unknown
+    40→  notes?: unknown
+    41→  idempotencyKey?: unknown
+    42→  /** কুপন/প্রোমো কোড (ঐচ্ছিক) — সার্ভারে যাচাই হয় */
+    43→  couponCode?: unknown
+    44→  /** প্রথম অর্ডার ভেরিফিকেশন (OTP নেই — সিকিউরিটি প্রশ্নের উত্তর) */
+    45→  securityAnswer?: unknown
+    46→  /** রিজকো পয়েন্ট বদলানো — কত পয়েন্ট কেটে টাকায় ছাড় হবে (সার্ভার যাচাই করে) */
+    47→  redeemPoints?: unknown
+    48→  [key: string]: unknown
+    49→}
+    50→
+    51→const GROUP_PRIORITY: Record<string, number> = { FOOD: 0, HEAVY: 1, FRAGILE: 2, REGULAR: 3 }
+    52→
+    53→const ITEMS_SELECT = {
+    54→  id: true, productId: true, variantId: true, productNameSnapshot: true,
+    55→  quantity: true, unitName: true, unitPrice: true, lineTotal: true, savingsAmount: true,
+    56→} as const
+    57→
+    58→/** registry.push.orders — পুরো বিজনেস লজিক এখানে */
+    59→export async function createOrderHook(mutation: SyncMutation, ctx: PushContext): Promise<SyncMutationResult> {
+    60→  const base: SyncMutationResult = { id: mutation.id, status: 'rejected' }
+    61→  try {
+    62→    if (mutation.op !== 'insert') {
+    63→      return { ...base, message: 'অর্ডার শুধু insert হয় — বদল করতে স্টাফ প্যানেল ব্যবহার করুন' }
+    64→    }
+    65→    const raw = (mutation.row ?? {}) as RawOrderRow
+    66→
+    67→    // ─── ভ্যালিডেশন ────────────────────────────────────────────────────────
+    68→    // নিয়ম: ক্লায়েন্ট যে-কোনো ৮–১২৮ অক্ষরের কী দিলে সেটাই; না দিলে rowId থেকে
+    69→    // ডিটারমিনিস্টিক কী জেনারেট — পুরনো ভার্সনের কিউ-হওয়া অর্ডারও নিরাপদে গ্রহণ হয়
+    70→    // (পুরনো বিল্ডে কী ছিল না / ৭৯-অক্ষরের ছিল — সেগুলো এখানেই আনব্লক হয়)।
+    71→    let idempotencyKey =
+    72→      typeof raw.idempotencyKey === 'string' && raw.idempotencyKey.length >= 8 && raw.idempotencyKey.length <= 128
+    73→        ? raw.idempotencyKey
+    74→        : null
+    75→    if (!idempotencyKey) idempotencyKey = `ord-${mutation.rowId}`
+    76→
+    77→    if (!Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > 50) {
+    78→      return { ...base, message: 'অর্ডারে ১-৫০টি আইটেম হতে হবে' }
+    79→    }
+    80→    // বাকি খাতা (DUE) ও ওয়ালেট-পেমেন্ট বাদ — পেমেন্ট শুধু COD
+    81→    const paymentMethod = raw.paymentMethod === 'COD' ? 'COD' : null
+    82→    if (!paymentMethod) return { ...base, message: 'পেমেন্ট মেথড COD (ক্যাশ অন ডেলিভারি) হতে হবে' }
+    83→
+    84→    const user = await prisma.user.findUniqueOrThrow({
+    85→      where: { id: ctx.userId },
+    86→      select: { id: true, zoneId: true, isActive: true, isBlocked: true, isVerified: true, name: true, pointsBalance: true },
+    87→    })
+    88→    if (!user.isActive || user.isBlocked) return { ...base, message: 'অ্যাকাউন্ট সক্রিয় নয়' }
+    89→
+    90→    // ─── প্রথম অর্ডার ভেরিফিকেশন (§৩ — OTP নেই) ────────────────────────────
+    91→    // অযাচাইকৃত কাস্টমারের প্রথম অর্ডারে সিকিউরিটি প্রশ্নের উত্তর মিলতে হবে;
+    92→    // সঠিক হলে isVerified=true (স্থায়ী) — পরের অর্ডারে আর লাগবে না।
+    93→    if (!user.isVerified) {
+    94→      const priorOrders = await prisma.order.count({ where: { customerId: ctx.userId } })
+    95→      if (priorOrders === 0) {
+    96→        const questions = await prisma.securityQuestion.findMany({ where: { userId: ctx.userId }, select: { id: true, answerHash: true } })
+    97→        if (questions.length === 0) {
+    98→          return { ...base, message: 'প্রথম অর্ডারের আগে প্রোফাইলে সিকিউরিটি প্রশ্ন সেট করুন (পাসওয়ার্ড রিসেটের জন্যও লাগবে)' }
+    99→        }
+   100→        const answer = typeof raw.securityAnswer === 'string' ? raw.securityAnswer.trim() : ''
+   101→        if (!answer) {
+   102→          return { ...base, message: 'প্রথম অর্ডার — নিশ্চিত করতে সিকিউরিটি প্রশ্নের উত্তর দিন' }
+   103→        }
+   104→        const matched = await Promise.all(questions.map((q) => verifyAnswer(answer, q.answerHash)))
+   105→        if (!matched.some(Boolean)) {
+   106→          audit({ action: 'FIRST_ORDER_VERIFY_FAIL', actorId: ctx.userId, entityType: 'user', entityId: ctx.userId })
+   107→          return { ...base, message: 'সিকিউরিটি উত্তর মিলেনি — আবার চেষ্টা করুন' }
+   108→        }
+   109→        await prisma.user.update({ where: { id: ctx.userId }, data: { isVerified: true, verifiedAt: ctx.now } })
+   110→        audit({ action: 'CUSTOMER_VERIFIED_FIRST_ORDER', actorId: ctx.userId, entityType: 'user', entityId: ctx.userId })
+   111→      }
+   112→    }
+   113→
+   114→    // লোকেশন (ঐচ্ছিক কিন্তু থাকলে নিজের হতে হবে) — স্ন্যাপশটের জন্য ঠিকানাও আনি
+   115→    let locationId: string | null = null
+   116→    let locationSnapshot: { address: string | null; lat: number | null; lng: number | null } | null = null
+   117→    if (typeof raw.locationId === 'string' && isValidId(raw.locationId)) {
+   118→      const loc = await prisma.customerLocation.findUnique({ where: { id: raw.locationId }, select: { id: true, customerId: true, address: true, lat: true, lng: true } })
+   119→      if (!loc || loc.customerId !== ctx.userId) return { ...base, message: 'লোকেশন পাওয়া যায়নি বা আপনার নয়' }
+   120→      locationId = loc.id
+   121→      locationSnapshot = { address: loc.address, lat: loc.lat, lng: loc.lng }
+   122→    }
+   123→
+   124→    // ─── আইটেম রেজলভ (সার্ভার-ট্রাস্টেড দাম) ────────────────────────────────
+   125→    type Resolved = {
+   126→      productId: string
+   127→      variantId: string | null
+   128→      productName: string
+   129→      quantity: number
+   130→      unitName: string
+   131→      unitPrice: Prisma.Decimal
+   132→      retail: Prisma.Decimal
+   133→      savings: Prisma.Decimal
+   134→      stockMode: string
+   135→      variantStock: number | null
+   136→      deliveryGroup: string
+   137→      tokenOnly: boolean // এই লাইন টোকেনেই কেটে নেওয়া হবে (টাকার বিলে আসবে না)
+   138→      freeDeliveryDeal: boolean // ডিলে ফ্রি-ডেলিভারি টগল থাকলে অর্ডারের ডেলিভারি ফ্রি
+   139→      tokensPaid: number // এই লাইনে কাটা টোকেন (growth rate × দাম × qty)
+   140→    }
+   141→    const resolved: Resolved[] = []
+   142→    const seen = new Set<string>()
+   143→    let subtotal = new Prisma.Decimal(0) // শুধু টাকায় পেমেন্ট হবে — টোকেন-অনলি লাইন এখানে নেই
+   144→    let tokenSubtotal = new Prisma.Decimal(0) // টোকেন-অনলি লাইনের টাকা-সমতুল্য
+   145→    let savingsTotal = new Prisma.Decimal(0)
+   146→    // চালু ফ্ল্যাশ ডিল — নির্বাচিত পণ্যেই ডিল-দাম/ফ্রি-ডেলিভারি/টোকেন-অনলি প্রযোজ্য
+   147→    const dealMap = await activeDealMap()
+   148→
+   149→    // প্রথমে সব আইটেম ভ্যালিডেট + productId সংগ্রহ — তারপর এক কুয়েরিতে সব প্রোডাক্ট
+   150→    // (আগে প্রতি আইটেমে ১টি করে sequential কুয়েরি ছিল — ৫০ আইটেমে ৫০ রাউন্ড-ট্রিপ,
+   151→    // TiDB-তে ২-৫ সেকেন্ড লাগত — অর্ডার-সিঙ্ক ধীর হওয়ার আসল কারণগুলোর একটা)
+   152→    interface PendingItem { productId: string; variantId: string | null; qty: number }
+   153→    const pending: PendingItem[] = []
+   154→    for (const it of raw.items as RawItem[]) {
+   155→      const qty = Math.trunc(Number(it.quantity))
+   156→      if (!Number.isFinite(qty) || qty < 1 || qty > 999) return { ...base, message: 'পরিমাণ ১-৯৯৯ হতে হবে' }
+   157→      const productId = typeof it.productId === 'string' ? it.productId : ''
+   158→      const variantId = typeof it.variantId === 'string' && isValidId(it.variantId) ? it.variantId : null
+   159→      const key = `${productId}:${variantId ?? '-'}`
+   160→      if (seen.has(key)) return { ...base, message: 'একই আইটেম দুইবার — পরিমাণ বাড়ান' }
+   161→      seen.add(key)
+   162→      pending.push({ productId, variantId, qty })
+   163→    }
+   164→    const productIds = [...new Set(pending.map((p) => p.productId))]
+   165→    const products = await prisma.product.findMany({
+   166→      where: { id: { in: productIds } },
+   167→      include: { category: { select: { deliveryGroup: true } }, variants: { where: { isActive: true } } },
+   168→    })
+   169→    const productMap = new Map(products.map((p) => [p.id, p]))
+   170→
+   171→    for (const { productId, variantId, qty } of pending) {
+   172→      const product = productMap.get(productId)
+   173→      if (!product || !product.isActive) return { ...base, message: 'কিছু প্রোডাক্ট এখন পাওয়া যাচ্ছে না' }
+   174→      if (product.stockMode === 'DEMAND_ONLY') {
+   175→        return { ...base, message: `${product.title} — ডিমান্ড কিউতে আছে, এখনো বিক্রি হয় না` }
+   176→      }
+   177→
+   178→      // ভ্যারিয়েন্ট রেজলভ — সার্ভার-ট্রাস্টেড:
+   179→      //  - variantId দেওয়া থাকলে সেটাই
+   180→      //  - না দিলে প্রোডাক্টে ঠিক ১টি অ্যাক্টিভ ভ্যারিয়েন্ট থাকলে সেটি (স্টক-কমাও ঠিকভাবে হয়)
+   181→      const variants = variantId ? product.variants.filter((v) => v.id === variantId) : product.variants
+   182→      const variant = variantId ? (variants[0] ?? null) : (product.variants.length === 1 ? product.variants[0] : null)
+   183→      if (variantId && !variant) return { ...base, message: 'ভ্যারিয়েন্ট পাওয়া যায়নি' }
+   184→      if (variant && !variant.isActive) return { ...base, message: `${product.title} — এই প্যাক বন্ধ` }
+   185→
+   186→      // ডিল-দাম — চালু ডিলে নির্বাচিত পণ্য হলে PERCENT/FLAT ছাড় প্রযোজ্য (ভ্যারিয়েন্ট-দামেও)
+   187→      let unitPrice = variant ? variant.price : product.currentPrice
+   188→      const deal = dealMap.get(productId)
+   189→      if (deal) unitPrice = new Prisma.Decimal(dealUnitPrice(Number(unitPrice), deal))
+   190→      const retail = product.retailPrice
+   191→      const savings = retail.gt(unitPrice) ? retail.sub(unitPrice).mul(qty) : new Prisma.Decimal(0)
+   192→      const tokenOnly = product.tokenOnly || (deal?.tokenOnly ?? false)
+   193→      if (tokenOnly) {
+   194→        // টোকেন-অনলি লাইন — টাকার সাবটোটালে আসবে না, নিচে growth-rate টোকেনে কাটা হবে
+   195→        tokenSubtotal = tokenSubtotal.add(unitPrice.mul(qty))
+   196→      } else {
+   197→        subtotal = subtotal.add(unitPrice.mul(qty))
+   198→      }
+   199→      savingsTotal = savingsTotal.add(savings)
+   200→
+   201→      resolved.push({
+   202→        productId: product.id,
+   203→        variantId: variant?.id ?? null,
+   204→        productName: product.title,
+   205→        quantity: qty,
+   206→        unitName: variant?.unitName ?? 'পিস',
+   207→        unitPrice,
+   208→        retail,
+   209→        savings,
+   210→        stockMode: product.stockMode,
+   211→        variantStock: variant ? variant.stockQty : (product.stockMode === 'TRACKED' ? product.stockQty : null),
+   212→        deliveryGroup: product.category.deliveryGroup,
+   213→        tokenOnly,
+   214→        freeDeliveryDeal: deal?.freeDelivery ?? false,
+   215→        tokensPaid: 0, // growthCfg লোড হওয়ার পরে নিচে হিসাব হয়
+   216→      })
+   217→    }
+   218→
+   219→    // ─── জোন + ডেলিভারি চার্জ (অটো-ম্যাচিং সহ) ────────────────────────────────────
+   220→    // গ্রোথ-কনফিগ এখানেই আনি — জোনের-বাইরের কাস্টম চার্জ + পয়েন্ট-কনফিগ দুটোতেই লাগে
+   221→    const growthCfg = await getGrowth()
+   222→    const activeZones = await prisma.zone.findMany({ where: { isActive: true } })
+   223→    // প্রায়োরিটি: (১) চেকআউট থেকে বাছা জোন → (২) ঠিকানা-পিনের অটো-ম্যাচ → (৩) ইউজারের অ্যাসাইন জোন
+   224→    const rawZoneId = typeof raw.zoneId === 'string' && isValidId(raw.zoneId) ? raw.zoneId : null
+   225→    let zone: (typeof activeZones)[number] | null = rawZoneId ? (activeZones.find((z) => z.id === rawZoneId) ?? null) : null
+   226→    if (!zone && locationSnapshot?.lat != null && locationSnapshot?.lng != null) {
+   227→      // ঠিকানার পিন কোনো জোনের ব্যাসার্ধে পড়লে সেই জোনের চার্জ অটো লাগবে —
+   228→      // কাস্টমার জোন না বুঝলেও ভুল চার্জ হবে না (একই নিয়ম চেকআউট প্রিভিউতেও)
+   229→      const m = matchZone(locationSnapshot.lat, locationSnapshot.lng, activeZones)
+   230→      if (m) zone = m.zone
+   231→    }
+   232→    if (!zone && !rawZoneId && user.zoneId) {
+   233→      zone = activeZones.find((z) => z.id === user.zoneId) ?? null
+   234→    }
+   235→    let deliveryChargeBase: Prisma.Decimal
+   236→    if (zone) {
+   237→      if (subtotal.lt(zone.minOrder)) {
+   238→        return { ...base, message: `এই জোনে সর্বনিম্ন অর্ডার ৳${zone.minOrder}` }
+   239→      }
+   240→      deliveryChargeBase =
+   241→        zone.freeDeliveryThreshold.gt(0) && subtotal.gte(zone.freeDeliveryThreshold)
+   242→          ? new Prisma.Decimal(0)
+   243→          : zone.deliveryCharge
+   244→    } else {
+   245→      // সব জোনের বাইরে — অর্ডার আর রিজেক্ট হয় না; অ্যাডমিন-সেট কাস্টম চার্জ লাগে
+   246→      // (ERP হরমোজি-ট্যাব → ডেলিভারি সেকশনে বদলানো যায়)
+   247→      const oc = growthCfg.delivery
+   248→      if (oc.outsideMinOrder > 0 && subtotal.lt(oc.outsideMinOrder)) {
+   249→        return { ...base, message: `জোনের বাইরের ডেলিভারিতে সর্বনিম্ন অর্ডার ৳${oc.outsideMinOrder}` }
+   250→      }
+   251→      deliveryChargeBase = new Prisma.Decimal(oc.outsideCharge)
+   252→    }
+   253→    // ডিলের ফ্রি-ডেলিভারি — অর্ডারে অন্তত একটি নির্বাচিত-ডিল পণ্য থাকলে ডেলিভারি ফ্রি
+   254→    if (deliveryChargeBase.gt(0) && resolved.some((r) => r.freeDeliveryDeal)) {
+   255→      deliveryChargeBase = new Prisma.Decimal(0)
+   256→    }
+   257→
+   258→    // ─── কুপন যাচাই + ছাড় হিসাব (সার্ভার-ট্রাস্টেড) ────────────────────────────────
+   259→    let couponCode: string | null = null
+   260→    let discountAmount = new Prisma.Decimal(0)
+   261→    let deliveryCharge = deliveryChargeBase
+   262→    let couponUsageLimit: number | null = null
+   263→    const rawCoupon = typeof raw.couponCode === 'string' ? raw.couponCode.trim().toUpperCase() : ''
+   264→    if (rawCoupon) {
+   265→      const coupon = await prisma.coupon.findUnique({ where: { code: rawCoupon } })
+   266→      if (!coupon || !coupon.isActive) return { ...base, message: `কুপন '${rawCoupon}' চলছে না` }
+   267→      const t = ctx.now.getTime()
+   268→      if (coupon.startsAt && coupon.startsAt.getTime() > t) return { ...base, message: `কুপন '${rawCoupon}' এখনো চালু হয়নি` }
+   269→      if (coupon.endsAt && coupon.endsAt.getTime() < t) return { ...base, message: `কুপন '${rawCoupon}' এর মেয়াদ শেষ` }
+   270→      if (coupon.usageLimit != null && coupon.usedCount >= coupon.usageLimit) {
+   271→        return { ...base, message: `কুপন '${rawCoupon}' এর ব্যবহার সীমা শেষ` }
+   272→      }
+   273→      if (subtotal.lt(coupon.minOrder)) {
+   274→        return { ...base, message: `কুপন '${rawCoupon}' এর জন্য সর্বনিম্ন অর্ডার ৳${coupon.minOrder}` }
+   275→      }
+   276→      const pastUses = await prisma.order.count({
+   277→        where: { customerId: ctx.userId, couponCode: coupon.code, status: { notIn: ['CANCELLED'] } },
+   278→      })
+   279→      // perUserLimit = 0 → আনলিমিটেড (আগে ০ দিলে কুপন চিরকাল ব্যবহার-অযোগ্য হয়ে যেত)
+   280→      if (coupon.perUserLimit > 0 && pastUses >= coupon.perUserLimit) {
+   281→        return { ...base, message: `কুপন '${rawCoupon}' আগেই ব্যবহার করেছেন` }
+   282→      }
+   283→      if (coupon.type === 'PERCENT') {
+   284→        let d = subtotal.mul(coupon.value).div(100)
+   285→        if (coupon.maxDiscount != null && d.gt(coupon.maxDiscount)) d = coupon.maxDiscount
+   286→        if (d.gt(subtotal)) d = subtotal
+   287→        discountAmount = d
+   288→      } else if (coupon.type === 'FLAT') {
+   289→        discountAmount = coupon.value.gt(subtotal) ? subtotal : coupon.value
+   290→      } else if (coupon.type === 'FREE_DELIVERY') {
+   291→        deliveryCharge = new Prisma.Decimal(0)
+   292→      }
+   293→      couponCode = coupon.code
+   294→      // ট্রানজেকশনের ভেতরে guarded usedCount-বৃদ্ধির জন্য usageLimit মনে রাখা
+   295→      couponUsageLimit = coupon.usageLimit
+   296→    }
+   297→
+   298→    // ─── টোকেন-অনলি পণ্যের টোকেন-কস্ট (১ টাকা = growth rate টোকেন) ─────
+   299→    // ডিস্কাউন্টের পরের দাম × rate — টোকেন ছাড়া এই লাইন কেনা যাবে না।
+   300→    let tokensCost = 0
+   301→    if (tokenSubtotal.gt(0) && !growthCfg.points.enabled) {
+   302→      return { ...base, message: 'টোকেন-অনলি পণ্য এখন কিনা যাচ্ছে না — টোকেন সিস্টেম বন্ধ আছে' }
+   303→    }
+   304→    if (tokenSubtotal.gt(0) && growthCfg.points.enabled) {
+   305→      const rate = Math.max(1, growthCfg.points.pointsPerTaka)
+   306→      for (const r of resolved) {
+   307→        if (!r.tokenOnly) continue
+   308→        r.tokensPaid = tokensForTk(Number(r.unitPrice) * r.quantity, rate)
+   309→        tokensCost += r.tokensPaid
+   310→      }
+   311→    }
+   312→
+   313→    // ─── রিজকো টোকেন রিডেম্পশন (Hormozi loyalty — সার্ভার-ট্রাস্টেড) ────────────
+   314→    // ক্লায়েন্ট শুধু ইচ্ছামতো টোকেন পাঠায়; ব্যালেন্স/মিনিমাম/ক্যাপ/কনভার্সন সব
+   315→    // সার্ভার মিলিয়ে নেয় — ক্যাপ ছাড়ালে ক্যাপে রেখে বাকি টোকেন ব্যালেন্সে থাকে।
+   316→    let pointsRedeemed = 0
+   317→    let pointsDiscount = new Prisma.Decimal(0)
+   318→    if (growthCfg.points.enabled) {
+   319→      const rp = Math.trunc(Number(raw.redeemPoints ?? 0))
+   320→      if (Number.isFinite(rp) && rp > 0) {
+   321→        if (rp + tokensCost > user.pointsBalance) {
+   322→          return { ...base, message: `টোকেন ব্যালেন্স যথেষ্ট নয় — আছে ${user.pointsBalance} টোকেন${tokensCost > 0 ? ` (টোকেন-অনলি পণ্যে দরকার ${tokensCost})` : ''}` }
+   323→        }
+   324→        if (rp < growthCfg.points.minRedeemPoints) {
+   325→          return { ...base, message: `ন্যূনতম ${growthCfg.points.minRedeemPoints} টোকেন থেকে বদলানো যায়` }
+   326→        }
+   327→        const rate = Math.max(1, growthCfg.points.pointsPerTaka)
+   328→        let takaVal = Math.floor(rp / rate) // X পয়েন্ট = ১ টাকা
+   329→        const cap = Math.floor((Number(subtotal) * growthCfg.points.maxRedeemPct) / 100)
+   330→        if (takaVal > cap) takaVal = Math.max(0, cap)
+   331→        if (takaVal <= 0) {
+   332→          return { ...base, message: `টোকেন-ছাড় সাবটোটালের সর্বোচ্চ ${growthCfg.points.maxRedeemPct}% — এই অর্ডারে আর বদলানো যাবে না` }
+   333→        }
+   334→        pointsRedeemed = takaVal * rate // ক্যাপ/রাউন্ডিং সমন্বয় — বাকি পয়েন্ট থাকে
+   335→        pointsDiscount = new Prisma.Decimal(takaVal)
+   336→      }
+   337→    }
+   338→
+   339→    if (tokensCost > user.pointsBalance) {
+   340→      return { ...base, message: `টোকেন-অনলি পণ্যের জন্য ব্যালেন্স যথেষ্ট নয় — দরকার ${tokensCost} টোকেন, আছে ${user.pointsBalance}` }
+   341→    }
+   342→    const total = subtotal.add(deliveryCharge).sub(discountAmount).sub(pointsDiscount)
+   343→
+   344→    // ডেলিভারি গ্রুপ — সবচেয়ে স্পেশাল গ্রুপটা জেতে (FOOD > HEAVY > FRAGILE > REGULAR)
+   345→    const deliveryGroup = resolved.reduce(
+   346→      (best, r) => ((GROUP_PRIORITY[r.deliveryGroup] ?? 9) < (GROUP_PRIORITY[best] ?? 9) ? r.deliveryGroup : best),
+   347→      'REGULAR',
+   348→    )
+   349→
+   350→    // ─── স্টক যাচাই (TRACKED) — ভ্যারিয়েন্ট-লেভেল সবসময়; প্রোডাক্ট-লেভেল শুধু
+   351→    // stockQty>0 হলে (নতুন কলামের ডিফল্ট ০ — পুরনো পণ্যের অর্ডার ব্লক হওয়া আটকায়) ──
+   352→    for (const r of resolved) {
+   353→      if (r.stockMode !== 'TRACKED') continue
+   354→      if (r.variantId && (r.variantStock ?? 0) < r.quantity) {
+   355→        return { ...base, message: `${r.productName} — স্টক সীমিত (বাকি ${r.variantStock ?? 0})` }
+   356→      }
+   357→      if (!r.variantId && (r.variantStock ?? 0) > 0 && (r.variantStock ?? 0) < r.quantity) {
+   358→        return { ...base, message: `${r.productName} — স্টক সীমিত (বাকি ${r.variantStock ?? 0})` }
+   359→      }
+   360→    }
+   361→
+   362→    // ─── পেমেন্ট যাচাই — শুধু COD (ওয়ালেট-পেমেন্ট সিস্টেম বাদ) ───────────────────
+   363→    // (পুরনো WALLET-অর্ডারের রিফান্ড লজিক status-route-এ রয়ে গেছে — লেগাসি সাপোর্ট)
+   364→
+   365→    // ─── এক ট্রানজেকশনে সব লেখা ────────────────────────────────────────────
+   366→    const deviceTime = clampTimestamp(new Date(mutation.updatedAt), { now: ctx.now, futureSkewMs: ctx.futureSkewMs })
+   367→    const now = ctx.now
+   368→    const orderId = mutation.rowId
+   369→    // orderNo-সংঘর্ষ বিরল (~১/৮৮ কোটি/দিন) কিন্তু সংঘর্ষ হলে আগে পুরো অর্ডার
+   370→    // 'ডুপ্লিকেট' রিজেক্ট খেয়ে ক্লায়েন্টে মুছে যেত — এখন নতুন নম্বর নিয়ে সার্ভারেই রিট্রাই
+   371→    let orderNo = newOrderNo()
+   372→    const deliveryOtp = newOtp()
+   373→    const wasOffline = now.getTime() - deviceTime.getTime() > 5000
+   374→
+   375→    for (let ordTry = 0; ordTry < 3; ordTry++) {
+   376→      try {
+   377→    await prisma.$transaction(async (tx) => {
+   378→      const order = await tx.order.create({
+   379→        data: {
+   380→          id: orderId,
+   381→          orderNo,
+   382→          customerId: ctx.userId,
+   383→          locationId,
+   384→          zoneId: zone?.id ?? null,
+   385→          status: 'PENDING',
+   386→          deliveryGroup: deliveryGroup as never,
+   387→          subtotal,
+   388→          deliveryCharge,
+   389→          total,
+   390→          savingsAmount: savingsTotal.add(discountAmount),
+   391→          ...(couponCode ? { couponCode } : {}),
+   392→          discountAmount,
+   393→          pointsEarned: 0, // নিচে হিসাব হয়ে আপডেট হয় — ট্রানজেকশনেই
+   394→          pointsRedeemed: tokensCost + pointsRedeemed,
+   395→          paymentMethod: paymentMethod as never,
+   396→          idempotencyKey,
+   397→          createdOfflineAt: wasOffline ? deviceTime : null,
+   398→          notes: typeof raw.notes === 'string' ? raw.notes.slice(0, 500) : null,
+   399→          deliveryOtp,
+   400→          // ঠিকানা-স্ন্যাপশট — সেভ-করা ঠিকানা মুছলেও পুরনো অর্ডারের ডেলিভারি তথ্য থাকবে
+   401→          shippingAddress: locationSnapshot?.address ?? null,
+   402→          shippingLat: locationSnapshot?.lat ?? null,
+   403→          shippingLng: locationSnapshot?.lng ?? null,
+   404→          createdAt: now,
+   405→          updatedAt: now,
+   406→        },
+   407→      })
+   408→
+   409→      for (const r of resolved) {
+   410→        await tx.orderItem.create({
+   411→          data: {
+   412→            id: newId(),
+   413→            orderId: order.id,
+   414→            productId: r.productId,
+   415→            variantId: r.variantId,
+   416→            productNameSnapshot: r.productName,
+   417→            quantity: r.quantity,
+   418→            unitName: r.unitName,
+   419→            unitPrice: r.unitPrice,
+   420→            lineTotal: r.unitPrice.mul(r.quantity),
+   421→            retailPriceSnapshot: r.retail,
+   422→            savingsAmount: r.savings,
+   423→            paidWithTokens: r.tokenOnly,
+   424→            tokensPaid: r.tokensPaid,
+   425→          },
+   426→        })
+   427→        // ভ্যারিয়েন্ট-বিহীন পণ্যের বিক্রিও ওয়্যারহাউস লেজারে দৃশ্যমান হোক (variantId null)
+   428→        if (!r.variantId) {
+   429→          await tx.ledgerMovement.create({
+   430→            data: {
+   431→              id: newId(),
+   432→              type: 'SALE',
+   433→              productId: r.productId,
+   434→              variantId: null,
+   435→              quantity: r.quantity,
+   436→              unitName: r.unitName,
+   437→              referenceType: 'ORDER',
+   438→              referenceId: order.id,
+   439→              note: `অর্ডার ${orderNo}`,
+   440→              actorId: ctx.userId,
+   441→              createdAt: now,
+   442→            },
+   443→          })
+   444→        }
+   445→        if (r.variantId) {
+   446→          await tx.ledgerMovement.create({
+   447→            data: {
+   448→              id: newId(),
+   449→              type: 'SALE',
+   450→              productId: r.productId,
+   451→              variantId: r.variantId,
+   452→              quantity: r.quantity,
+   453→              unitName: r.unitName,
+   454→              referenceType: 'ORDER',
+   455→              referenceId: order.id,
+   456→              note: `অর্ডার ${orderNo}`,
+   457→              actorId: ctx.userId,
+   458→              createdAt: now,
+   459→            },
+   460→          })
+   461→          if (r.stockMode === 'TRACKED') {
+   462→            // অ্যাটমিক ডিক্রিমেন্ট — দুটো কনকারেন্ট অর্ডারে স্টক ঋণাত্মক হতে পারে না
+   463→            const dec = await tx.productVariant.updateMany({
+   464→              where: { id: r.variantId, stockQty: { gte: r.quantity } },
+   465→              data: { stockQty: { decrement: r.quantity }, updatedAt: now },
+   466→            })
+   467→            if (dec.count === 0) {
+   468→              throw new AppError(400, 'VALIDATION', `${r.productName} — স্টক মাঝপথে শেষ হয়ে গেছে`)
+   469→            }
+   470→          }
+   471→        } else if (r.stockMode === 'TRACKED' && (r.variantStock ?? 0) > 0) {
+   472→          // ভ্যারিয়েন্ট-বিহীন TRACKED পণ্য — অ্যাডমিন স্টক সেট করলেই (stockQty>0)
+   473→          // বিক্রিতে প্রোডাক্ট-লেভেল স্টক অটো-কমবে (আগে শুধু লেজার-এন্ট্রি হতো)
+   474→          const dec = await tx.product.updateMany({
+   475→            where: { id: r.productId, stockQty: { gte: r.quantity } },
+   476→            data: { stockQty: { decrement: r.quantity }, updatedAt: now },
+   477→          })
+   478→          if (dec.count === 0) {
+   479→            throw new AppError(400, 'VALIDATION', `${r.productName} — স্টক মাঝপথে শেষ হয়ে গেছে`)
+   480→          }
+   481→        }
+   482→        // সোশ্যাল প্রুফ — বিক্রি সংখ্যা বাড়ে (Daraz-স্টাইল "X sold")
+   483→        await tx.product.update({
+   484→          where: { id: r.productId },
+   485→          data: { soldCount: { increment: r.quantity }, updatedAt: now },
+   486→        })
+   487→      }
+   488→
+   489→      await tx.orderTimeline.create({
+   490→        data: {
+   491→          id: newId(),
+   492→          orderId: order.id,
+   493→          fromStatus: null,
+   494→          toStatus: 'PENDING',
+   495→          actorId: ctx.userId,
+   496→          actorRole: 'customer',
+   497→          note: wasOffline ? 'অফলাইনে তৈরি অর্ডার সিঙ্ক হলো' : 'অর্ডার প্লেস হয়েছে',
+   498→          createdAt: now,
+   499→        },
+   500→      })
+   501→
+   502→      // সাশ্রয় = বাজার-দামের সাশ্রয় + কুপন ছাড় — order.savingsAmount-এর সাথে হুবহু মিলতে
+   503→      // হবে, নইলে বাতিলে বিয়োগ ভুল হয় (আগে totalSaved-এ কুপন-ছাড় বাদ পড়ত)
+   504→      const totalSavedAmount = savingsTotal.add(discountAmount)
+   505→      if (totalSavedAmount.gt(0)) {
+   506→        await tx.savingsLog.create({
+   507→          data: { id: newId(), userId: ctx.userId, orderId: order.id, amount: totalSavedAmount, createdAt: now },
+   508→        })
+   509→        await tx.user.update({ where: { id: ctx.userId }, data: { totalSaved: { increment: Number(totalSavedAmount) } } })
+   510→      }
+   511→
+   512→      // ─── রিজকো পয়েন্ট (Hormozi loyalty): রিডেম্পশন + অর্জন — এক ট্রানজেকশনে ───
+   513→      // টোকেন-অনলি পণ্যের টোকেন কটা — আলদা idempotency-key (আজ্ঞচার REDEEM-থেকে পৃথক)
+   514→      if (tokensCost > 0) {
+   515→        await tx.pointTxn.create({
+   516→          data: {
+   517→            id: newId(), userId: ctx.userId, orderId: order.id, type: 'REDEEM',
+   518→            points: -tokensCost, idempotencyKey: `ptn-tokencost:${order.id}`,
+   519→            note: `অর্ডার ${orderNo} — টোকেন-অনলি পণ্য কেনা`, createdAt: now,
+   520→          },
+   521→        })
+   522→        const decTok = await tx.user.updateMany({
+   523→          where: { id: ctx.userId, pointsBalance: { gte: tokensCost } },
+   524→          data: { pointsBalance: { decrement: tokensCost }, updatedAt: now },
+   525→        })
+   526→        if (decTok.count === 0) throw new AppError(400, 'VALIDATION', 'টোকেন ব্যালেন্স ইতিমধে বদলে গেছে')
+   527→      }
+   528→      if (pointsRedeemed > 0) {
+   529→        await tx.pointTxn.create({
+   530→          data: {
+   531→            id: newId(), userId: ctx.userId, orderId: order.id, type: 'REDEEM',
+   532→            points: -pointsRedeemed, idempotencyKey: `ptn-redeem:${order.id}`,
+   533→            note: `অর্ডার ${orderNo} — টোকেন টাকায় বদলানো`, createdAt: now,
+   534→          },
+   535→        })
+   536→        // কনডিশনাল ডিক্রিমেন্ট — ব্যালেন্স নেমে গেলে ট্রানজেকশন রোলব্যাক
+   537→        const dec = await tx.user.updateMany({
+   538→          where: { id: ctx.userId, pointsBalance: { gte: pointsRedeemed } },
+   539→          data: { pointsBalance: { decrement: pointsRedeemed }, updatedAt: now },
+   540→        })
+   541→        if (dec.count === 0) throw new AppError(400, 'VALIDATION', 'টোকেন ব্যালেন্স ইতিমধ্যে বদলে গেছে — আবার চেষ্টা করুন')
+   542→      }
+   543→      let pointsEarned = 0
+   544→      if (growthCfg.points.enabled) {
+   545→        pointsEarned = Math.max(0, growthCfg.points.perOrderPoints + Math.floor(Number(subtotal) / 100) * growthCfg.points.per100TkPoints)
+   546→      }
+   547→      if (pointsEarned > 0) {
+   548→        await tx.pointTxn.create({
+   549→          data: {
+   550→            id: newId(), userId: ctx.userId, orderId: order.id, type: 'EARN',
+   551→            points: pointsEarned, idempotencyKey: `ptn-earn:${order.id}`,
+   552→            note: `অর্ডার ${orderNo} — টোকেন অর্জিত`, createdAt: now,
+   553→          },
+   554→        })
+   555→        await tx.user.update({ where: { id: ctx.userId }, data: { pointsBalance: { increment: pointsEarned }, updatedAt: now } })
+   556→        await tx.order.update({ where: { id: order.id }, data: { pointsEarned } })
+   557→      }
+   558→
+   559→      // (ওয়ালেট-পেমেন্ট ডেবিট বাদ — নতুন অর্ডার সব COD; পুরনো WALLET-অর্ডারের রিফান্ড status-route-এ)
+   560→      // (বাকি খাতা সিস্টেম বাদ — DueLedger আর তৈরি হয় না)
+   561→
+   562→      // কুপন ব্যবহার-গণনা — FREE_DELIVERY-তে ছাড় ০ হলেও usedCount বাড়বে
+   563→      // (নইলে usageLimit চিরকাল বাইপাস হয়); কনকারেন্ট অর্ডারে usageLimit ওভাররান
+   564→      // আটকাতে guarded updateMany — সীমা ভরা হলে ট্রানজেকশন রোলব্যাক
+   565→      if (couponCode) {
+   566→        const cinc = await tx.coupon.updateMany({
+   567→          where: { code: couponCode, ...(couponUsageLimit != null ? { usedCount: { lt: couponUsageLimit } } : {}) },
+   568→          data: { usedCount: { increment: 1 }, updatedAt: now },
+   569→        })
+   570→        if (cinc.count === 0) throw new AppError(409, 'COUPON_LIMIT', `কুপন '${couponCode}' এর ব্যবহার সীমা শেষ হয়ে গেছে`)
+   571→      }
+   572→
+   573→      void order
+   574→    }, { timeout: 30_000, maxWait: 10_000 })
+   575→      break
+   576→      } catch (e) {
+   577→        const code = (e as { code?: string }).code
+   578→        const target = String((e as { meta?: { target?: unknown } }).meta?.target ?? '')
+   579→        // orderNo-সংঘর্ষ → নতুন নম্বর নিয়ে আবার; idempotencyKey-দ্বন্দ্ব → নিচের
+   580→        // duplicate-লজিক সামলাবে (rethrow); কুপন-সীমা → রিজেক্ট মেসেজ
+   581→        if (code === 'P2002' && target.includes('orderNo') && ordTry < 2) {
+   582→          orderNo = newOrderNo()
+   583→          continue
+   584→        }
+   585→        throw e
+   586→      }
+   587→    }
+   588→
+   589→    const full = await prisma.order.findUnique({
+   590→      where: { id: orderId },
+   591→      include: { items: { select: ITEMS_SELECT } },
+   592→    })
+   593→    return { id: mutation.id, status: 'applied', serverRow: full }
+   594→  } catch (e) {
+   595→    const code = (e as { code?: string }).code
+   596→    if (code === 'P2002') {
+   597→      // idempotencyKey দ্বন্দ্ব — আগের অর্ডারই ফেরত (অফলাইন রিট্রাই-সেফ)।
+   598→      // ৩ ভাবে খোঁজা হয়: ক্লায়েন্ট-কী → ডিটারমিনিস্টিক-কী (ord-rowId) → অর্ডার-id,
+   599→      // নইলে পুরনো বিল্ডের সারি দ্বিতীয়বার পুশে 'ডুপ্লিকেট অর্ডার' রিজেক্ট খেয়ে লুপে আটকাত।
+   600→      const rawKey = (mutation.row as RawOrderRow | undefined)?.idempotencyKey
+   601→      const candidates: string[] = []
+   602→      if (typeof rawKey === 'string' && rawKey) candidates.push(rawKey)
+   603→      candidates.push(`ord-${mutation.rowId}`)
+   604→      for (const key of candidates) {
+   605→        const dup = await prisma.order.findUnique({
+   606→          where: { idempotencyKey: key },
+   607→          include: { items: { select: ITEMS_SELECT } },
+   608→        })
+   609→        if (dup) return { id: mutation.id, status: 'duplicate', serverRow: dup, message: 'অর্ডার আগেই গ্রহণ হয়েছে' }
+   610→      }
+   611→      const dupById = await prisma.order.findUnique({
+   612→        where: { id: mutation.rowId },
+   613→        include: { items: { select: ITEMS_SELECT } },
+   614→      })
+   615→      if (dupById) return { id: mutation.id, status: 'duplicate', serverRow: dupById, message: 'অর্ডার আগেই গ্রহণ হয়েছে' }
+   616→      return { id: mutation.id, status: 'rejected', message: 'ডুপ্লিকেট অর্ডার' }
+   617→    }
+   618→    if (e instanceof AppError) return { ...base, message: e.message }
+   619→    console.error('[rizqo] order hook error:', e)
+   620→    return { ...base, message: 'অর্ডার প্রক্রিয়াকরণে সমস্যা — আবার চেষ্টা হবে' }
+   621→  }
+   622→}
+   623→

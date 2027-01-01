@@ -1,0 +1,242 @@
+/home/z/my-project/Rizqo/src/stores/cart.ts:38:      set({ items: rows as unknown as CartItem[], loaded: true })
+/home/z/my-project/Rizqo/src/stores/cart.ts:55:    await db.cart.put(row as never)
+/home/z/my-project/Rizqo/src/stores/cart.ts:64:    await db.cart.put(items.find((i) => i.id === id) as never)
+/home/z/my-project/Rizqo/src/components/shop/ReviewSection.tsx:199:                  {/* eslint-disable-next-line @next/next/no-img-element */}
+/home/z/my-project/Rizqo/src/components/shop/ReviewSection.tsx:257:                  // eslint-disable-next-line @next/next/no-img-element
+/home/z/my-project/Rizqo/src/components/shop/ReviewSection.tsx:303:          {/* eslint-disable-next-line @next/next/no-img-element */}
+/home/z/my-project/Rizqo/src/components/shop/QuestionSection.tsx:47:    // eslint-disable-next-line react-hooks/exhaustive-deps
+/home/z/my-project/Rizqo/src/components/shop/Gallery.tsx:16:          // eslint-disable-next-line @next/next/no-img-element
+/home/z/my-project/Rizqo/src/components/shop/Gallery.tsx:33:              {/* eslint-disable-next-line @next/next/no-img-element */}
+/home/z/my-project/Rizqo/src/components/shop/Countdown.tsx:13:    const t = setInterval(() => setNow(Date.now()), 1000)
+/home/z/my-project/Rizqo/src/components/shop/BnTime.tsx:4: * রিজকো — ক্লায়েন্ট-সাইড আপেক্ষিক সময় (সার্ভার প্রিরেন্ডারে Date.now() অস্থির —
+/home/z/my-project/Rizqo/src/components/shop/Header.tsx:60:    // eslint-disable-next-line react-hooks/exhaustive-deps
+/home/z/my-project/Rizqo/src/components/shop/Header.tsx:105:    const now = Date.now()
+/home/z/my-project/Rizqo/src/components/shop/Header.tsx:169:                        // eslint-disable-next-line @next/next/no-img-element
+/home/z/my-project/Rizqo/src/components/shop/ProductCard.tsx:61:          // eslint-disable-next-line @next/next/no-img-element
+/home/z/my-project/Rizqo/src/components/shop/MapPicker.tsx:186:      const L = ((mod as unknown as { default?: Leaflet }).default ?? (mod as unknown as Leaflet)) as Leaflet
+/home/z/my-project/Rizqo/src/components/shop/MapPicker.tsx:222:    // eslint-disable-next-line react-hooks/exhaustive-deps
+/home/z/my-project/Rizqo/src/components/shop/PinMap.tsx:40:      const L = ((mod as unknown as { default?: Leaflet }).default ?? (mod as unknown as Leaflet)) as Leaflet
+/home/z/my-project/Rizqo/src/components/shop/PinMap.tsx:57:    // eslint-disable-next-line react-hooks/exhaustive-deps
+/home/z/my-project/Rizqo/src/components/shop/BannerCarousel.tsx:39:            // eslint-disable-next-line @next/next/no-img-element
+/home/z/my-project/Rizqo/src/lib/prisma.ts:13:const globalForPrisma = globalThis as unknown as { rizqoPrisma?: PrismaClient }
+/home/z/my-project/Rizqo/src/lib/id.ts:13:  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+/home/z/my-project/Rizqo/src/lib/id.ts:23:  else for (let i = 0; i < 6; i++) bytes[i] = Math.floor(Math.random() * 256)
+/home/z/my-project/Rizqo/src/lib/id.ts:40:  else for (let i = 0; i < 6; i++) bytes[i] = Math.floor(Math.random() * 256)
+/home/z/my-project/Rizqo/src/lib/id.ts:55:  return String(Math.floor(100000 + Math.random() * 900000))
+/home/z/my-project/Rizqo/src/lib/push/notify.ts:53:        targetFilter: { userIds: [input.customerId] } as never,
+/home/z/my-project/Rizqo/src/lib/push/notify.ts:86:            targetFilter: { userIds: [riderId] } as never,
+/home/z/my-project/Rizqo/src/lib/push/fcm.ts:56:  if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) return cachedToken.token
+/home/z/my-project/Rizqo/src/lib/push/fcm.ts:59:  const now = Math.floor(Date.now() / 1000)
+/home/z/my-project/Rizqo/src/lib/push/fcm.ts:87:  cachedToken = { token: json.access_token, expiresAt: Date.now() + json.expires_in * 1000 }
+/home/z/my-project/Rizqo/src/lib/format.ts:21:  const diff = Date.now() - t
+/home/z/my-project/Rizqo/src/app/(shop)/checkout/page.tsx:86:    // eslint-disable-next-line react-hooks/exhaustive-deps
+/home/z/my-project/Rizqo/src/app/(shop)/checkout/page.tsx:108:    // eslint-disable-next-line react-hooks/exhaustive-deps
+/home/z/my-project/Rizqo/src/app/(shop)/checkout/page.tsx:386:                        // eslint-disable-next-line @next/next/no-img-element
+/home/z/my-project/Rizqo/src/lib/growth.ts:292:    const value = sanitizeSection(key, sections[key]) as never
+/home/z/my-project/Rizqo/src/lib/realtime.ts:27:      last = Date.now()
+/home/z/my-project/Rizqo/src/lib/realtime.ts:35:      const now = Date.now()
+/home/z/my-project/Rizqo/src/lib/realtime.ts:54:    // eslint-disable-next-line react-hooks/exhaustive-deps
+/home/z/my-project/Rizqo/src/app/(shop)/cart/page.tsx:95:                        // eslint-disable-next-line @next/next/no-img-element
+/home/z/my-project/Rizqo/src/lib/auth/rate-limit.ts:21:  const now = Date.now()
+/home/z/my-project/Rizqo/src/lib/auth/rate-limit.ts:34:  const now = Date.now()
+/home/z/my-project/Rizqo/src/lib/auth/session.ts:32:  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000)
+/home/z/my-project/Rizqo/src/lib/auth/session.ts:70:  if (!session || session.isRevoked || session.expiresAt.getTime() < Date.now()) return null
+/home/z/my-project/Rizqo/src/lib/auth/session.ts:74:  if (Date.now() - session.lastActiveAt.getTime() > ACTIVE_WRITE_THROTTLE_MS) {
+/home/z/my-project/Rizqo/src/lib/auth/session.ts:75:    const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000)
+/home/z/my-project/Rizqo/src/app/api/catalog/reviews/route.ts:72:    const imagesJson = images.length ? (JSON.stringify(images) as never) : null
+/home/z/my-project/Rizqo/src/app/api/catalog/questions/route.ts:45:      where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 60_000) } },
+/home/z/my-project/Rizqo/src/lib/sync/outbox.ts:44:    createdAt: Date.now(),
+/home/z/my-project/Rizqo/src/app/api/orders/[id]/status/route.ts:281:        const o = await tx.order.update({ where: { id }, data: data as never })
+/home/z/my-project/Rizqo/src/app/api/coupons/validate/route.ts:25:    const t = Date.now()
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:331:          deliveryGroup: deliveryGroup as never,
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:340:          paymentMethod: paymentMethod as never,
+/home/z/my-project/Rizqo/src/app/api/wishlist/route.ts:35:      .map((r) => ({ wishId: r.id, ...toCardVM(r.product as never) }))
+/home/z/my-project/Rizqo/src/lib/sync/pull.ts:27:  const d = (prisma as unknown as Record<string, Delegate>)[rule.model]
+/home/z/my-project/Rizqo/src/lib/sync/pull.ts:111:      if (rule.hiddenForRoles && rule.hiddenForRoles.roles.includes(user.role as never)) {
+/home/z/my-project/Rizqo/src/app/api/push/register/route.ts:25:      update: { userId: user.id, platform: platform as never, appVersion: body.appVersion ?? null, isActive: true, lastSeenAt: new Date(), deviceId: bindDeviceId },
+/home/z/my-project/Rizqo/src/app/api/push/register/route.ts:30:        platform: platform as never,
+/home/z/my-project/Rizqo/src/app/api/demand/route.ts:41:        id: `dmd-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+/home/z/my-project/Rizqo/src/lib/sync/client.ts:132:      foreign.map((e) => ({ ...e, deadAt: Date.now(), lastError: 'অন্য অ্যাকাউন্টের সারি — ওই অ্যাকাউন্টে ঢুকে আবার চেষ্টা করুন' })),
+/home/z/my-project/Rizqo/src/lib/sync/client.ts:210:            ? { attempts, lastError: r.message, errKind: 'rejected' as const, deadAt: Date.now() }
+/home/z/my-project/Rizqo/src/app/api/cron/auto-price/route.ts:40:  const startedAt = Date.now()
+/home/z/my-project/Rizqo/src/app/api/cron/auto-price/route.ts:46:    const dhaka = new Date(Date.now() + 6 * 3600_000)
+/home/z/my-project/Rizqo/src/app/api/cron/auto-price/route.ts:88:          data: { currentPrice: target as unknown as Prisma.Decimal, updatedAt: now },
+/home/z/my-project/Rizqo/src/app/api/cron/auto-price/route.ts:95:            price: target as unknown as Prisma.Decimal,
+/home/z/my-project/Rizqo/src/app/api/cron/auto-price/route.ts:121:    const durationMs = Date.now() - startedAt
+/home/z/my-project/Rizqo/src/app/api/cron/auto-price/route.ts:127:      durationMs: Date.now() - startedAt,
+/home/z/my-project/Rizqo/src/app/api/cron/send-scheduled/route.ts:21:  const startedAt = Date.now()
+/home/z/my-project/Rizqo/src/app/api/cron/send-scheduled/route.ts:43:    const durationMs = Date.now() - startedAt
+/home/z/my-project/Rizqo/src/app/api/cron/send-scheduled/route.ts:49:      durationMs: Date.now() - startedAt,
+/home/z/my-project/Rizqo/src/lib/sync/apply.ts:38:  const d = (prisma as unknown as Record<string, Delegate>)[rule.model]
+/home/z/my-project/Rizqo/src/lib/sync/apply.ts:104:              const dup = await (delegate as unknown as {
+/home/z/my-project/Rizqo/src/lib/sync/apply.ts:111:              const dup = await (delegate as unknown as {
+/home/z/my-project/Rizqo/src/app/api/admin/categories/route.ts:26:      .slice(0, 60) || `cat-${Date.now().toString(36)}`
+/home/z/my-project/Rizqo/src/app/api/admin/categories/route.ts:71:        deliveryGroup: deliveryGroup as never,
+/home/z/my-project/Rizqo/src/app/api/admin/categories/route.ts:103:    const cat = await prisma.category.update({ where: { id }, data: data as never })
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:79:        where: where as never,
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:91:      prisma.user.count({ where: where as never }),
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:156:          role: role as never,
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:229:            id: newId(), userId: id, type: 'ADJUST', points, idempotencyKey: `ptn-adj:${id}:${Date.now()}`,
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:293:      const user = await prisma.user.update({ where: { id }, data: data as never })
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:374:      const user = await prisma.user.update({ where: { id }, data: { role: role as never, updatedAt: new Date() } })
+/home/z/my-project/Rizqo/src/app/api/admin/coupons/route.ts:72:        type: type as never,
+/home/z/my-project/Rizqo/src/app/api/admin/coupons/route.ts:116:    const coupon = await prisma.coupon.update({ where: { id }, data: data as never })
+/home/z/my-project/Rizqo/src/app/api/admin/products/route.ts:79:      slug = `${slugBase}-${Math.random().toString(36).slice(2, 6)}`
+/home/z/my-project/Rizqo/src/app/api/admin/products/route.ts:90:        stockMode: stockMode as never,
+/home/z/my-project/Rizqo/src/app/api/admin/products/route.ts:100:          : []) as never,
+/home/z/my-project/Rizqo/src/app/api/admin/products/route.ts:101:        trustBadges: (Array.isArray(body.trustBadges) ? body.trustBadges : []) as never,
+/home/z/my-project/Rizqo/src/app/api/admin/products/route.ts:122:          attributesJson: (v.attributesJson ?? null) as never,
+/home/z/my-project/Rizqo/src/app/api/admin/products/update/route.ts:63:                .slice(0, 10) as never,
+/home/z/my-project/Rizqo/src/app/api/admin/banners/route.ts:85:    const banner = await prisma.banner.update({ where: { id }, data: data as never })
+/home/z/my-project/Rizqo/src/app/api/admin/notifications/route.ts:77:        targetFilter: (body.targetFilterJson ?? {}) as never,
+/home/z/my-project/Rizqo/src/app/api/admin/notifications/route.ts:79:        priority: priority as never,
+/home/z/my-project/Rizqo/src/app/api/admin/notifications/route.ts:121:        ...(targetType === 'SEGMENT' && filter?.roles?.length ? { role: { in: filter.roles as never } } : {}),
+/home/z/my-project/Rizqo/src/app/api/admin/reports/route.ts:25:    const now = Date.now()
+/home/z/my-project/Rizqo/src/app/api/admin/zones/route.ts:103:    const zone = await prisma.zone.update({ where: { id }, data: data as never })
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:1036:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:1042:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductVariant.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductVariant.ts:1379:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductVariant.ts:1385:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/NotificationLog.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/NotificationLog.ts:1062:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/NotificationLog.ts:1068:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/app/api/auth/login/route.ts:58:    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+/home/z/my-project/Rizqo/src/app/api/auth/login/route.ts:59:      const mins = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000)
+/home/z/my-project/Rizqo/src/app/api/auth/login/route.ts:79:          lockedUntil: shouldLock ? new Date(Date.now() + lockMins * 60_000) : user.lockedUntil,
+/home/z/my-project/Rizqo/src/generated/prisma/models/PriceHistory.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/PriceHistory.ts:914:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/PriceHistory.ts:920:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/app/api/sync/pull/route.ts:32:      if (Date.now() - t > 30 * 86_400_000) since = null
+/home/z/my-project/Rizqo/src/app/rider/page.tsx:92:          const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+/home/z/my-project/Rizqo/src/app/rider/page.tsx:144:        const now = Date.now()
+/home/z/my-project/Rizqo/src/generated/prisma/models/Notification.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Notification.ts:1038:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Notification.ts:1044:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:98:          {/* eslint-disable-next-line @next/next/no-img-element */}
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:503:          ? { ...r, answers: [...r.answers, { id: `tmp-${Date.now()}`, answer: text, createdAt: new Date().toISOString(), user: { name: 'রিজকো স্টাফ', role: 'staff' } }] }
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:913:                        // eslint-disable-next-line @next/next/no-img-element
+/home/z/my-project/Rizqo/src/generated/prisma/models/OrderItem.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/OrderItem.ts:1528:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/OrderItem.ts:1534:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/PriceWatch.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/PriceWatch.ts:1150:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/PriceWatch.ts:1156:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Product.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Product.ts:3380:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Product.ts:3386:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DeviceSession.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/DeviceSession.ts:1034:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DeviceSession.ts:1040:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:1017:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletAccount.ts:1023:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/CustomerLocation.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/CustomerLocation.ts:1335:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/CustomerLocation.ts:1341:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WishlistItem.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/WishlistItem.ts:916:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WishlistItem.ts:922:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/LedgerMovement.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/LedgerMovement.ts:1426:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/LedgerMovement.ts:1432:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/PointTxn.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/PointTxn.ts:1106:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/PointTxn.ts:1112:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8097:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8103:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Referral.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Referral.ts:1533:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Referral.ts:1539:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Offer.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Offer.ts:905:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Offer.ts:911:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Coupon.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Coupon.ts:1024:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Coupon.ts:1030:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductQuestion.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductQuestion.ts:1149:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductQuestion.ts:1155:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/AuthIdentity.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/AuthIdentity.ts:1002:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/AuthIdentity.ts:1008:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Zone.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Zone.ts:1205:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Zone.ts:1211:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Review.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Review.ts:1226:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Review.ts:1232:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Category.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Category.ts:1500:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Category.ts:1506:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/GrowthSetting.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/GrowthSetting.ts:636:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/GrowthSetting.ts:642:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/AuditLog.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/AuditLog.ts:954:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/AuditLog.ts:960:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Banner.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Banner.ts:886:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Banner.ts:892:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:132:  select: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:133:  include: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:137:  select: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:138:  omit: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2901:    payload: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2904:        args: [query: TemplateStringsArray | Sql, ...values: any[]],
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2905:        result: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2908:        args: [query: string, ...values: any[]],
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2909:        result: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2912:        args: [query: TemplateStringsArray | Sql, ...values: any[]],
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2913:        result: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2916:        args: [query: string, ...values: any[]],
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:2917:        result: any
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespace.ts:4204:export const defineExtension = runtime.Extensions.defineExtension as unknown as runtime.Types.Extensions.ExtendsHook<"define", TypeMapCb, runtime.Types.Extensions.DefaultArgs>
+/home/z/my-project/Rizqo/src/generated/prisma/models/IntentEvent.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/IntentEvent.ts:1002:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/IntentEvent.ts:1008:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/RateBookEntry.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/RateBookEntry.ts:1004:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/RateBookEntry.ts:1010:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/TrackingLog.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/TrackingLog.ts:1166:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/TrackingLog.ts:1172:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:1230:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:1236:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductAnswer.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductAnswer.ts:948:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/ProductAnswer.ts:954:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4388:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4394:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/internal/class.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/internal/class.ts:132:  $executeRaw<T = unknown>(query: TemplateStringsArray | Prisma.Sql, ...values: any[]): Prisma.PrismaPromise<number>;
+/home/z/my-project/Rizqo/src/generated/prisma/internal/class.ts:144:  $executeRawUnsafe<T = unknown>(query: string, ...values: any[]): Prisma.PrismaPromise<number>;
+/home/z/my-project/Rizqo/src/generated/prisma/internal/class.ts:155:  $queryRaw<T = unknown>(query: TemplateStringsArray | Prisma.Sql, ...values: any[]): Prisma.PrismaPromise<T>;
+/home/z/my-project/Rizqo/src/generated/prisma/internal/class.ts:167:  $queryRawUnsafe<T = unknown>(query: string, ...values: any[]): Prisma.PrismaPromise<T>;
+/home/z/my-project/Rizqo/src/generated/prisma/internal/class.ts:563:  return runtime.getPrismaClient(config) as unknown as PrismaClientConstructor
+/home/z/my-project/Rizqo/src/generated/prisma/internal/prismaNamespaceBrowser.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/enums.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/browser.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/commonInputTypes.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/client.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/DemandSignal.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/DemandSignal.ts:1154:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DemandSignal.ts:1160:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/SecurityQuestion.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/SecurityQuestion.ts:832:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/SecurityQuestion.ts:838:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/OrderTimeline.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/OrderTimeline.ts:1070:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/OrderTimeline.ts:1076:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DeviceToken.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/DeviceToken.ts:960:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DeviceToken.ts:966:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:3:/* eslint-disable */
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1468:  then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): runtime.Types.Utils.JsPromise<TResult1 | TResult2>
+/home/z/my-project/Rizqo/src/generated/prisma/models/WalletTxn.ts:1474:  catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): runtime.Types.Utils.JsPromise<T | TResult>

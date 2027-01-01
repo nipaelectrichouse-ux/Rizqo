@@ -1,0 +1,319 @@
+  1138→                      setZoneForm((prev) => ({
+  1139→                        ...prev,
+  1140→                        district: prev.district || a.state_district || a.state || prev.district || '',
+  1141→                        upazila: prev.upazila || a.county || a.district || a.suburb || prev.upazila || '',
+  1142→                      }))
+  1143→                    } catch { /* ম্যাপের কাজ চলতে থাকবে */ }
+  1144→                  })()
+  1145→                }}
+  1146→              />
+  1147→            </div>
+  1148→            <div className="mt-2 flex items-center gap-2">
+  1149→              <input className={`${input} w-48`} placeholder="ফ্রি ডেলিভারি সীমা ৳" inputMode="numeric" value={zoneForm.freeDeliveryThreshold} onChange={(e) => setZoneForm({ ...zoneForm, freeDeliveryThreshold: e.target.value })} />
+  1150→              <button className={btn} disabled={busy || !zoneForm.name} onClick={async () => {
+  1151→                setBusy(true)
+  1152→                try {
+  1153→                  await apiFetch('/api/admin/zones', { body: { name: zoneForm.name, district: zoneForm.district, upazila: zoneForm.upazila, deliveryCharge: Number(zoneForm.deliveryCharge) || 0, minOrder: Number(zoneForm.minOrder) || 0, freeDeliveryThreshold: Number(zoneForm.freeDeliveryThreshold) || 0, ...(zoneForm.lat != null && zoneForm.lng != null ? { lat: zoneForm.lat, lng: zoneForm.lng } : {}) } })
+  1154→                  setMsg('জোন তৈরি হয়েছে ✔'); setZoneForm({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', lat: null, lng: null }); await loadZones()
+  1155→                } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+  1156→                setBusy(false); setTimeout(() => setMsg(null), 3000)
+  1157→              }}>তৈরি করুন</button>
+  1158→            </div>
+  1159→          </div>
+  1160→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+  1161→            <table className="w-full text-sm">
+  1162→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">জোন</th><th className="p-3">চার্জ</th><th className="p-3">মিনিমাম</th><th className="p-3">ফ্রি ডেলিভারি</th><th className="p-3">কাস্টমার</th><th className="p-3"></th></tr></thead>
+  1163→              <tbody>
+  1164→                {zones.map((z) => (
+  1165→                  <tr key={z.id} className="border-t border-neutral-100">
+  1166→                    <td className="p-3 font-medium">{z.name}<br /><span className="text-xs text-neutral-400">{z.upazila ? `${z.upazila}, ` : ''}{z.district ?? ''} {z.isActive ? '' : '· বন্ধ'}{z.lat != null && z.lng != null ? ` · 📍 ${Number(z.lat).toFixed(3)}, ${Number(z.lng).toFixed(3)}` : ''}</span></td>
+  1167→                    <td className="p-3 text-xs">{taka(z.deliveryCharge)}</td>
+  1168→                    <td className="p-3 text-xs">{taka(z.minOrder)}</td>
+  1169→                    <td className="p-3 text-xs">{Number(z.freeDeliveryThreshold) > 0 ? `${taka(z.freeDeliveryThreshold)}+ এ ফ্রি` : '—'}</td>
+  1170→                    <td className="p-3 text-xs">{z.customerCount ?? 0}</td>
+  1171→                    <td className="p-3"><button className={btn2} onClick={async () => {
+  1172→                      try { await apiFetch('/api/admin/zones', { method: 'PATCH', body: { id: z.id, isActive: !z.isActive } }); await loadZones() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+  1173→                    }}>{z.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+  1174→                  </tr>
+  1175→                ))}
+  1176→                {zones.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-neutral-400">কোনো জোন নেই</td></tr>}
+  1177→              </tbody>
+  1178→            </table>
+  1179→          </div>
+  1180→        </div>
+  1181→      )}
+  1182→
+  1183→      {tab === 'coupons' && (
+  1184→        <div className="space-y-3">
+  1185→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+  1186→            <p className="mb-2 text-sm font-semibold">নতুন কুপন/প্রোমো</p>
+  1187→            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+  1188→              <input className={input} placeholder="কোড * (যেমন EID50)" value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })} />
+  1189→              <select className={input} value={couponForm.type} onChange={(e) => setCouponForm({ ...couponForm, type: e.target.value })}>
+  1190→                <option value="PERCENT">PERCENT (% ছাড়)</option><option value="FLAT">FLAT (৳ ছাড়)</option><option value="FREE_DELIVERY">FREE_DELIVERY (ডেলিভারি ফ্রি)</option>
+  1191→              </select>
+  1192→              <input className={input} placeholder={couponForm.type === 'PERCENT' ? 'value: % (১-৯০)' : 'value: ৳'} inputMode="numeric" value={couponForm.value} onChange={(e) => setCouponForm({ ...couponForm, value: e.target.value })} />
+  1193→              <input className={input} placeholder="সর্বনিম্ন অর্ডার ৳" inputMode="numeric" value={couponForm.minOrder} onChange={(e) => setCouponForm({ ...couponForm, minOrder: e.target.value })} />
+  1194→              <input className={input} placeholder="সর্বোচ্চ ছাড় ৳ (% এর জন্য)" inputMode="numeric" value={couponForm.maxDiscount} onChange={(e) => setCouponForm({ ...couponForm, maxDiscount: e.target.value })} />
+  1195→              <input className={input} placeholder="মোট ব্যবহার সীমা (খালি = আনলিমিটেড)" inputMode="numeric" value={couponForm.usageLimit} onChange={(e) => setCouponForm({ ...couponForm, usageLimit: e.target.value })} />
+  1196→              <input className={input} placeholder="প্রতি কাস্টমার কতবার" inputMode="numeric" value={couponForm.perUserLimit} onChange={(e) => setCouponForm({ ...couponForm, perUserLimit: e.target.value })} />
+  1197→              <input className={input} type="date" value={couponForm.endsAt} onChange={(e) => setCouponForm({ ...couponForm, endsAt: e.target.value })} />
+  1198→            </div>
+  1199→            <input className={`${input} mt-2 w-full`} placeholder="বিবরণ (যেমন: ঈদ অফার — ১০% ছাড়)" value={couponForm.description} onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })} />
+  1200→            <button className={`${btn} mt-2`} disabled={busy || !couponForm.code} onClick={async () => {
+  1201→              setBusy(true)
+  1202→              try {
+  1203→                await apiFetch('/api/admin/coupons', {
+  1204→                  body: {
+  1205→                    code: couponForm.code, type: couponForm.type, value: Number(couponForm.value) || 0, minOrder: Number(couponForm.minOrder) || 0,
+  1206→                    ...(couponForm.maxDiscount ? { maxDiscount: Number(couponForm.maxDiscount) } : {}),
+  1207→                    ...(couponForm.usageLimit ? { usageLimit: Number(couponForm.usageLimit) } : {}),
+  1208→                    perUserLimit: Number(couponForm.perUserLimit) || 1,
+  1209→                    ...(couponForm.endsAt ? { endsAt: new Date(couponForm.endsAt + 'T23:59:59+06:00').toISOString() } : {}),
+  1210→                    ...(couponForm.description ? { description: couponForm.description } : {}),
+  1211→                  },
+  1212→                })
+  1213→                setMsg('কুপন তৈরি হয়েছে ✔ — এখন চেকআউটে কোড কাজ করবে')
+  1214→                setCouponForm({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
+  1215→                await loadCoupons()
+  1216→              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+  1217→              setBusy(false); setTimeout(() => setMsg(null), 3000)
+  1218→            }}>কুপন তৈরি করুন</button>
+  1219→          </div>
+  1220→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+  1221→            <table className="w-full text-sm">
+  1222→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">কোড</th><th className="p-3">ছাড়</th><th className="p-3">শর্ত</th><th className="p-3">ব্যবহার</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
+  1223→              <tbody>
+  1224→                {coupons.map((c) => (
+  1225→                  <tr key={c.id} className="border-t border-neutral-100">
+  1226→                    <td className="p-3"><span className="rounded bg-teal-50 px-2 py-0.5 font-mono text-xs font-bold text-teal-800">{c.code}</span><br /><span className="text-xs text-neutral-400">{c.description ?? ''}</span></td>
+  1227→                    <td className="p-3 text-xs">{c.type === 'PERCENT' ? `${Number(c.value)}%` : c.type === 'FLAT' ? taka(c.value) : 'ডেলিভারি ফ্রি'}{c.type === 'PERCENT' && c.maxDiscount ? ` (সর্বোচ্চ ${taka(c.maxDiscount)})` : ''}</td>
+  1228→                    <td className="p-3 text-xs">মিনিমাম {taka(c.minOrder)}{c.endsAt ? ` · মেয়াদ ${new Date(c.endsAt).toLocaleDateString('bn-BD')}` : ''}</td>
+  1229→                    <td className="p-3 text-xs">{c.usedCount}{c.usageLimit ? `/${c.usageLimit}` : ''} · জনপ্রতি {c.perUserLimit}</td>
+  1230→                    <td className="p-3 text-xs">{c.isActive ? <span className="text-green-700">সচল</span> : <span className="text-neutral-400">বন্ধ</span>}</td>
+  1231→                    <td className="p-3"><button className={btn2} onClick={async () => {
+  1232→                      try { await apiFetch('/api/admin/coupons', { method: 'PATCH', body: { id: c.id, isActive: !c.isActive } }); await loadCoupons() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+  1233→                    }}>{c.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+  1234→                  </tr>
+  1235→                ))}
+  1236→                {coupons.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-sm text-neutral-400">কোনো কুপন নেই</td></tr>}
+  1237→              </tbody>
+  1238→            </table>
+  1239→          </div>
+  1240→        </div>
+  1241→      )}
+  1242→
+  1243→      {tab === 'banners' && (
+  1244→        <div className="space-y-3">
+  1245→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+  1246→            <p className="mb-2 text-sm font-semibold">নতুন ব্যানার (হোম স্ক্রিনে দেখাবে)</p>
+  1247→            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+  1248→              <input className={input} placeholder="টাইটেল *" value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} />
+  1249→              <input className={input} placeholder="ইমেজ URL * (imgbb আপলোড করে নিন)" value={bannerForm.image} onChange={(e) => setBannerForm({ ...bannerForm, image: e.target.value })} />
+  1250→              <input className={input} placeholder="ডিপ-লিংক (ঐচ্ছিক)" value={bannerForm.deepLink} onChange={(e) => setBannerForm({ ...bannerForm, deepLink: e.target.value })} />
+  1251→              <select className={input} value={bannerForm.position} onChange={(e) => setBannerForm({ ...bannerForm, position: e.target.value })}>
+  1252→                <option value="HOME_TOP">HOME_TOP (উপরে)</option><option value="HOME_MID">HOME_MID (মাঝে)</option><option value="CATEGORY">CATEGORY</option>
+  1253→              </select>
+  1254→              <input className={input} placeholder="ক্রম" inputMode="numeric" value={bannerForm.sortOrder} onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: e.target.value })} />
+  1255→            </div>
+  1256→            <button className={`${btn} mt-2`} disabled={busy || !bannerForm.title || !bannerForm.image} onClick={async () => {
+  1257→              setBusy(true)
+  1258→              try {
+  1259→                await apiFetch('/api/admin/banners', { body: { title: bannerForm.title, image: bannerForm.image, ...(bannerForm.deepLink ? { deepLink: bannerForm.deepLink } : {}), position: bannerForm.position, sortOrder: Number(bannerForm.sortOrder) || 0 } })
+  1260→                setMsg('ব্যানার তৈরি হয়েছে ✔'); setBannerForm({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' }); await loadBanners()
+  1261→              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+  1262→              setBusy(false); setTimeout(() => setMsg(null), 3000)
+  1263→            }}>ব্যানার তৈরি করুন</button>
+  1264→          </div>
+  1265→          <div className="grid gap-3 md:grid-cols-2">
+  1266→            {banners.map((b) => (
+  1267→              <article key={b.id} className={`rounded-xl border bg-white p-3 shadow-sm ${b.isActive ? 'border-neutral-200' : 'border-neutral-100 opacity-60'}`}>
+  1268→                {b.image && <img src={b.image} alt={b.title} className="mb-2 h-24 w-full rounded-lg object-cover" />}
+  1269→                <p className="text-sm font-semibold">{b.title} <span className="ml-1 rounded bg-neutral-100 px-1.5 py-0.5 text-[10px]">{bannerPositionBn(b.position)}</span></p>
+  1270→                {b.deepLink && <p className="text-xs text-neutral-400">{b.deepLink}</p>}
+  1271→                <div className="mt-2 flex gap-1.5">
+  1272→                  <button className={btn2} onClick={async () => { try { await apiFetch('/api/admin/banners', { method: 'PATCH', body: { id: b.id, isActive: !b.isActive } }); await loadBanners() } catch { /* নগণ্য */ } }}>{b.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button>
+  1273→                </div>
+  1274→              </article>
+  1275→            ))}
+  1276→            {banners.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500 md:col-span-2">কোনো ব্যানার নেই</p>}
+  1277→          </div>
+  1278→        </div>
+  1279→      )}
+  1280→
+  1281→      {histModal && (
+  1282→        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" onClick={() => setHistModal(null)}>
+  1283→          <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+  1284→            <div className="mb-3 flex items-center justify-between">
+  1285→              <h2 className="font-bold">দামের ইতিহাস — {histModal.title}</h2>
+  1286→              <button onClick={() => setHistModal(null)} className="text-neutral-400">✕</button>
+  1287→            </div>
+  1288→            {histModal.entries.length === 0 && <p className="py-6 text-center text-sm text-neutral-400">এখনো দাম বদল হয়নি</p>}
+  1289→            <ul className="divide-y divide-neutral-100">
+  1290→              {histModal.entries.map((h) => {
+  1291→                const prev = Number(h.previousPrice ?? 0)
+  1292→                const now = Number(h.price)
+  1293→                const drop = prev > 0 && now < prev
+  1294→                return (
+  1295→                  <li key={h.id} className="flex items-center justify-between py-2 text-sm">
+  1296→                    <div>
+  1297→                      <b className={drop ? 'text-green-700' : prev > 0 && now > prev ? 'text-red-600' : 'text-neutral-800'}>
+  1298→                        {prev > 0 ? `${taka(prev)} → ${taka(now)}` : taka(now)}
+  1299→                      </b>
+  1300→                      <span className="ml-2 text-xs text-neutral-400">{h.reason ?? ''}</span>
+  1301→                    </div>
+  1302→                    <span className="text-xs text-neutral-500">{bnTime(h.changedAt)}</span>
+  1303→                  </li>
+  1304→                )
+  1305→              })}
+  1306→            </ul>
+  1307→            <p className="mt-3 text-[11px] text-neutral-400">AUTO = সকাল ৪টার রুল-ভিত্তিক অটো দাম (floor/ceiling clamp সহ), MANUAL = অ্যাডমিনের হাতে বদল। প্রতিটি বদল PriceHistory-তে স্থায়ী।</p>
+  1308→          </div>
+  1309→        </div>
+  1310→      )}
+  1311→
+  1312→      {/* ─── হরমোজি গ্রোথ — সব গ্রোথ/মার্কেটিং মডিউলের আলাদা নিয়ন্ত্রণ-কেন্দ্র ─── */}
+  1313→      {tab === 'growth' && (
+  1314→        <div className="space-y-4">
+  1315→          <div className="rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 p-4 shadow-sm">
+  1316→            <h2 className="text-sm font-extrabold text-orange-700">🚀 Alex Hormozi গ্রোথ সিস্টেম — কন্ট্রোল সেন্টার</h2>
+  1317→            <p className="mt-1 text-xs text-neutral-600">
+  1318→              কাস্টমার গেইন ও বিক্রি বাড়ানোর সব মডিউল এখান থেকে চালু/বন্ধ + কাস্টমাইজ করুন।
+  1319→              সেভ করলে সাইটে <b>সাথে সাথে</b> কার্যকর হয় — কোনো ডিপ্লয় লাগে না।
+  1320→            </p>
+  1321→          </div>
+  1322→
+  1323→          {!growth ? (
+  1324→            <p className="animate-pulse rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কনফিগ লোড হচ্ছে…</p>
+  1325→          ) : (
+  1326→            <>
+  1327→              {/* ১. অফার স্ট্যাক (ভ্যালু-ইকুয়েশন) — প্রোডাক্ট পেজ */}
+  1328→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1329→                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+  1330→                  <input type="checkbox" checked={growth.offerStack.enabled} onChange={(e) => setGrow('offerStack', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+  1331→                  ১. অফার স্ট্যাক (প্রোডাক্ট পেজ) — গ্রাহক কী কী পাচ্ছে তার হিসাব
+  1332→                </label>
+  1333→                <div className="grid gap-2 md:grid-cols-2">
+  1334→                  <label className="text-xs font-semibold text-neutral-600">হেডলাইন<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.headline} onChange={(e) => setGrow('offerStack', 'headline', e.target.value)} /></label>
+  1335→                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন (রিটার্ন/টাকা ফেরত)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.returnLine} onChange={(e) => setGrow('offerStack', 'returnLine', e.target.value)} /></label>
+  1336→                  <label className="text-xs font-semibold text-neutral-600">ক্যাশ-অন-ডেলিভারি লাইন (ঝুঁকি শূন্য)<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.codLine} onChange={(e) => setGrow('offerStack', 'codLine', e.target.value)} /></label>
+  1337→                  <label className="text-xs font-semibold text-neutral-600">ওয়ালেট/রিওয়ার্ড লাইন<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.walletLine} onChange={(e) => setGrow('offerStack', 'walletLine', e.target.value)} /></label>
+  1338→                </div>
+  1339→                <div className="grid gap-2 md:grid-cols-[120px_1fr]">
+  1340→                  <label className="text-xs font-semibold text-neutral-600">স্কারসিটি সীমা (পিস)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.offerStack.stockThreshold} onChange={(e) => setGrow('offerStack', 'stockThreshold', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1341→                  <label className="text-xs font-semibold text-neutral-600">স্কারসিটি মেসেজ — {'{count}'} = বাকি স্টক<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.stockMessage} onChange={(e) => setGrow('offerStack', 'stockMessage', e.target.value)} /></label>
+  1342→                </div>
+  1343→                <label className="flex items-center gap-2 text-xs font-semibold text-neutral-700">
+  1344→                  <input type="checkbox" checked={growth.offerStack.socialProofEnabled} onChange={(e) => setGrow('offerStack', 'socialProofEnabled', e.target.checked)} className="h-3.5 w-3.5 accent-teal-600" />
+  1345→                  সোশ্যাল প্রুফ লাইন দেখাও (কতজন কিনেছে)
+  1346→                </label>
+  1347→                <label className="block text-xs font-semibold text-neutral-600">সোশ্যাল প্রুফ টেক্সট — {'{sold}'} {'{reviewsPart}'} {'{rating}'} প্লেসহোল্ডার<input className={`${input} mt-0.5 w-full`} value={growth.offerStack.socialProofText} onChange={(e) => setGrow('offerStack', 'socialProofText', e.target.value)} /></label>
+  1348→              </section>
+  1349→
+  1350→              {/* ২. রেফারেল / ওয়ার্ড-অব-মাউথ */}
+  1351→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1352→                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+  1353→                  <input type="checkbox" checked={growth.referral.enabled} onChange={(e) => setGrow('referral', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+  1354→                  ২. রেফারেল/ওয়ার্ড-অব-মাউথ লুপ (হোম কার্ড + অর্ডার সাকসেস)
+  1355→                </label>
+  1356→                <div className="grid gap-2 md:grid-cols-2">
+  1357→                  <label className="text-xs font-semibold text-neutral-600">হোম কার্ড টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.referral.homeTitle} onChange={(e) => setGrow('referral', 'homeTitle', e.target.value)} /></label>
+  1358→                  <label className="text-xs font-semibold text-neutral-600">হোম কার্ড বর্ণনা<input className={`${input} mt-0.5 w-full`} value={growth.referral.homeDesc} onChange={(e) => setGrow('referral', 'homeDesc', e.target.value)} /></label>
+  1359→                </div>
+  1360→                <label className="block text-xs font-semibold text-neutral-600">অর্ডার-সাকসেস স্ক্রিনের রেফারেল লাইন<input className={`${input} mt-0.5 w-full`} value={growth.referral.successNote} onChange={(e) => setGrow('referral', 'successNote', e.target.value)} /></label>
+  1361→                {/* সাইনআপ উপহার — রেফারেল ছাড়া জয়েন = ০ টাকা, কোড দিয়ে জয়েন = টাকা উপহার */}
+  1362→                <div className="mt-1 rounded-lg border border-amber-200 bg-amber-50/50 p-2.5">
+  1363→                  <p className="text-xs font-bold text-amber-800">🎁 সাইনআপ উপহার (রেফারেল-নির্ভর)</p>
+  1364→                  <p className="mt-0.5 text-[11px] text-neutral-600">রেফারেল কোড <b>ছাড়া</b> অ্যাকাউন্ট খুললে <b>০ টাকা</b> — কোনো উপহার নয়। কোড দিয়ে জয়েন করলে সাথে সাথেই টাকা উপহার পাবে।</p>
+  1365→                  <div className="mt-2 grid gap-2 md:grid-cols-2">
+  1366→                    <label className="text-xs font-semibold text-neutral-600">কোড দিয়ে জয়েন করলে নতুন গ্রাহকের উপহার (টাকা)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.signup.welcomeGiftTk} onChange={(e) => setGrow('signup', 'welcomeGiftTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1367→                    <label className="text-xs font-semibold text-neutral-600">রেফার করা ব্যক্তির প্রথম-ডেলিভারি বোনাস (টাকা)<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.signup.referrerBonusTk} onChange={(e) => setGrow('signup', 'referrerBonusTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1368→                  </div>
+  1369→                  <label className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-neutral-700">
+  1370→                    <input type="checkbox" checked={growth.signup.enabled} onChange={(e) => setGrow('signup', 'enabled', e.target.checked)} className="h-3.5 w-3.5 accent-amber-600" />
+  1371→                    রেফারেল-উপহার সিস্টেম চালু (বন্ধ করলে কোড দিলেও উপহার হবে না)
+  1372→                  </label>
+  1373→                </div>
+  1374→              </section>
+  1375→
+  1376→              {/* ৩. সোশ্যাল প্রুফ স্ট্রিপ — হোম */}
+  1377→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1378→                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+  1379→                  <input type="checkbox" checked={growth.socialProofStrip.enabled} onChange={(e) => setGrow('socialProofStrip', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+  1380→                  ৩. সোশ্যাল প্রুফ স্ট্রিপ (হোম) — লাইভ কাউন্ট (পণ্য/গ্রাহক/অর্ডার)
+  1381→                </label>
+  1382→                <div className="grid gap-2 md:grid-cols-2">
+  1383→                  <label className="text-xs font-semibold text-neutral-600">পণ্য লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.productsLabel} onChange={(e) => setGrow('socialProofStrip', 'productsLabel', e.target.value)} /></label>
+  1384→                  <label className="text-xs font-semibold text-neutral-600">গ্রাহক লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.customersLabel} onChange={(e) => setGrow('socialProofStrip', 'customersLabel', e.target.value)} /></label>
+  1385→                  <label className="text-xs font-semibold text-neutral-600">অর্ডার লেবেল — {'{count}'}<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.ordersLabel} onChange={(e) => setGrow('socialProofStrip', 'ordersLabel', e.target.value)} /></label>
+  1386→                  <label className="text-xs font-semibold text-neutral-600">গ্যারান্টি লাইন<input className={`${input} mt-0.5 w-full`} value={growth.socialProofStrip.guaranteeLine} onChange={(e) => setGrow('socialProofStrip', 'guaranteeLine', e.target.value)} /></label>
+  1387→                </div>
+  1388→              </section>
+  1389→
+  1390→              {/* ৪. ট্রাস্ট ব্যাজ — হোম */}
+  1391→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1392→                <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">
+  1393→                  <input type="checkbox" checked={growth.trustBadges.enabled} onChange={(e) => setGrow('trustBadges', 'enabled', e.target.checked)} className="h-4 w-4 accent-teal-600" />
+  1394→                  ৪. ট্রাস্ট ব্যাজ (হোমের ৪-গ্রিড)
+  1395→                </label>
+  1396→                <div className="grid gap-2 md:grid-cols-2">
+  1397→                  {growth.trustBadges.items.map((it, i) => (
+  1398→                    <div key={i} className="flex gap-1.5 rounded-lg border border-neutral-100 bg-neutral-50 p-2">
+  1399→                      <input className={`${input} w-12 text-center`} value={it.icon} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], icon: e.target.value.slice(0, 8) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="আইকন" />
+  1400→                      <input className={`${input} flex-1`} value={it.title} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], title: e.target.value.slice(0, 60) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="টাইটেল" />
+  1401→                      <input className={`${input} flex-1`} value={it.desc} onChange={(e) => setGrowth((g) => { if (!g) return g; const items = [...g.trustBadges.items]; items[i] = { ...items[i], desc: e.target.value.slice(0, 80) }; return { ...g, trustBadges: { ...g.trustBadges, items } } })} aria-label="বর্ণনা" />
+  1402→                    </div>
+  1403→                  ))}
+  1404→                </div>
+  1405→              </section>
+  1406→
+  1407→              {/* ৫. হোম সেকশন শিরোনাম */}
+  1408→              <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1409→                <p className="text-sm font-bold text-neutral-800">৫. হোম সেকশন শিরোনাম</p>
+  1410→                <div className="grid gap-2 md:grid-cols-2">
+  1411→                  <label className="text-xs font-semibold text-neutral-600">ফ্ল্যাশ ডিল টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.flashTitle} onChange={(e) => setGrow('headings', 'flashTitle', e.target.value)} /></label>
+  1412→                  <label className="text-xs font-semibold text-neutral-600">বেস্ট সেলার টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.bestTitle} onChange={(e) => setGrow('headings', 'bestTitle', e.target.value)} /></label>
+  1413→                  <label className="text-xs font-semibold text-neutral-600">বেস্ট সেলার সাব-টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.bestSubtitle} onChange={(e) => setGrow('headings', 'bestSubtitle', e.target.value)} /></label>
+  1414→                  <label className="text-xs font-semibold text-neutral-600">নতুন এসেছে টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.newTitle} onChange={(e) => setGrow('headings', 'newTitle', e.target.value)} /></label>
+  1415→                  <label className="text-xs font-semibold text-neutral-600">নতুন এসেছে সাব-টাইটেল<input className={`${input} mt-0.5 w-full`} value={growth.headings.newSubtitle} onChange={(e) => setGrow('headings', 'newSubtitle', e.target.value)} /></label>
+  1416→                </div>
+  1417→              </section>
+  1418→
+  1419→              {/* ৬. রিজকো পয়েন্ট (Hormozi loyalty) — অর্ডারে জমে, চেকআউটে টাকায় বদলায় */}
+  1420→              <section className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/40 p-4 shadow-sm">
+  1421→                <div className="flex items-center justify-between">
+  1422→                  <p className="text-sm font-bold text-neutral-800">৬. রিজকো পয়েন্ট (লয়ালটি রিওয়ার্ড)</p>
+  1423→                  <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600">
+  1424→                    <input type="checkbox" checked={growth.points.enabled} onChange={(e) => setGrow('points', 'enabled', e.target.checked)} className="h-4 w-4 accent-amber-600" />
+  1425→                    চালু
+  1426→                  </label>
+  1427→                </div>
+  1428→                <p className="text-[11px] text-neutral-500">প্রতিটি অর্ডারে কাস্টমার পয়েন্ট পায় — পরের চেকআউটে পয়েন্ট বদলে টাকায় ছাড় নেয় (Hormozi retention লুপ)। রেট বদলালে সাথে সাথে সাইটে কার্যকর হয়।</p>
+  1429→                <div className="grid gap-2 md:grid-cols-3">
+  1430→                  <label className="text-xs font-semibold text-neutral-600">প্রতি অর্ডারে ফ্ল্যাট পয়েন্ট<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.points.perOrderPoints} onChange={(e) => setGrow('points', 'perOrderPoints', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1431→                  <label className="text-xs font-semibold text-neutral-600">প্রতি ১০০ টাকায় বোনাস পয়েন্ট<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.points.per100TkPoints} onChange={(e) => setGrow('points', 'per100TkPoints', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+  1432→                  <label className="text-xs font-semibold text-neutral-600">কত পয়েন্ট = ১ টাকা (কনভার্সন)<input type="number" min={1} className={`${input} mt-0.5 w-full`} value={growth.points.pointsPerTaka} onChange={(e) => setGrow('points', 'pointsPerTaka', Math.max(1, Math.trunc(Number(e.target.value) || 1)))} /></label>
+  1433→                  <label className="text-xs font-semibold text-neutral-600">টাকায় বদলানোর ন্যূনতম পয়েন্ট<input type="number" min={1} className={`${input} mt-0.5 w-full`} value={growth.points.minRedeemPoints} onChange={(e) => setGrow('points', 'minRedeemPoints', Math.max(1, Math.trunc(Number(e.target.value) || 1)))} /></label>
+  1434→                  <label className="text-xs font-semibold text-neutral-600">এক অর্ডারে সর্বোচ্চ ছাড় (সাবটোটালের %)<input type="number" min={1} max={100} className={`${input} mt-0.5 w-full`} value={growth.points.maxRedeemPct} onChange={(e) => setGrow('points', 'maxRedeemPct', Math.max(1, Math.min(100, Math.trunc(Number(e.target.value) || 1))))} /></label>
+  1435→                  <label className="text-xs font-semibold text-neutral-600">অর্ডার-সাকসেস নোট — {'{points}'} = অর্জিত পয়েন্ট<input className={`${input} mt-0.5 w-full`} value={growth.points.earnedNote} onChange={(e) => setGrow('points', 'earnedNote', e.target.value)} /></label>
+  1436→                </div>
+  1437→                <p className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-neutral-500">উদাহরণ: প্রতি অর্ডারে <b>২০</b> + প্রতি ১০০ টাকায় <b>১০</b> পয়েন্ট — ৫০০ টাকার অর্ডারে ৭০ পয়েন্ট। <b>১০</b> পয়েন্ট = ১ টাকা হলে ৭০ পয়েন্ট = ৭ টাকা ছাড়।</p>
+  1438→              </section>
+  1439→
+  1440→              <div className="sticky bottom-16 z-10 md:bottom-4">
+  1441→                <button className={`${btn} w-full py-3 text-sm shadow-lg`} disabled={growthSaving} onClick={() => void saveGrowth()}>
+  1442→                  {growthSaving ? 'সেভ হচ্ছে…' : '💾 সেভ করুন — সাইটে সাথে সাথে কার্যকর'}
+  1443→                </button>
+  1444→              </div>
+  1445→            </>
+  1446→          )}
+  1447→        </div>
+  1448→      )}
+  1449→
+  1450→      <p className="mt-6 text-center text-xs text-neutral-400">
+  1451→        <Link href="/admin/cron" className="underline">ক্রন প্যানেল</Link> · <Link href="/" className="underline">কাস্টমার অ্যাপ</Link> · <Link href="/rider" className="underline">রাইডার</Link> · <Link href="/warehouse" className="underline">ওয়্যারহাউজ</Link>
+  1452→      </p>
+  1453→    </main>
+  1454→  )
+  1455→}
+  1456→

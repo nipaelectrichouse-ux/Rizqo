@@ -1,0 +1,252 @@
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:5: * ওয়ালেট/সাশ্রয়/বাকি-খাতা কার্ড, সিকিউরিটি প্রশ্ন, সাশ্রয়ের ইতিহাস,
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:6: * বাকি খাতা, ওয়ালেট লেনদেন, প্রাইস-ওয়াচ, রেফারেল, স্টাফ প্যানেল লিংক, লগআউট।
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:29:interface DueRow extends SyncRow { amount?: string; paidAmount?: string; status?: string; createdAt?: string }
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:39:  const [dueEntries, setDueEntries] = useState<DueRow[]>([])
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:50:        db.savings_logs.toArray(), db.due_ledgers.toArray(), db.wallet_txns.toArray(),
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:54:      setDueEntries(de as DueRow[])
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:123:          <div className="rounded-lg bg-amber-50 px-4 py-2"><p className="text-[10px] text-neutral-500">বাকি খাতা</p><p className="font-bold text-amber-700">{taka(user.dueBalance)}</p></div>
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:177:      {/* বাকি খাতা */}
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:179:        <p className="text-sm font-bold">বাকির খাতা</p>
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:180:        {dueEntries.length === 0 ? (
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:181:          <p className="mt-2 text-xs text-neutral-400">বাকিতে কিছু নেই — DUE পেমেন্ট করলে এখানে দেখা যাবে</p>
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:184:            {dueEntries.map((d) => {
+/home/z/my-project/Rizqo/src/app/(shop)/account/page.tsx:193:                      {String(d.status) === 'PAID' ? 'পরিশোধিত' : String(d.status) === 'PARTIAL' ? 'আংশিক' : 'বাকি'}
+/home/z/my-project/Rizqo/src/app/(shop)/checkout/page.tsx:35:  const [payMethod, setPayMethod] = useState<'COD' | 'WALLET' | 'DUE'>('COD')
+/home/z/my-project/Rizqo/src/app/(shop)/checkout/page.tsx:238:              {([['COD', 'ক্যাশ ডেলিভারি', 'পণ্য হাতে পেয়ে টাকা'], ['WALLET', `ওয়ালেট (${taka(wallet?.balance)})`, 'রিজকো ওয়ালেট ব্যালেন্স'], ['DUE', 'বাকি খাতা', 'ক্রেডিট লিমিটের মধ্যে']] as const).map((, lbl, sub]) => (
+/home/z/my-project/Rizqo/src/app/rider/page.tsx:54:        // মার্জ — বদলানো অর্ডার ঢোকাও, বাকি রাখো (অর্ডার হার্ড-ডিলিট হয় না)
+/home/z/my-project/Rizqo/src/components/shop/Footer.tsx:59:            <span className="rounded-lg border border-neutral-700 bg-neutral-800 px-3 py-1.5 text-xs font-semibold">বাকি খাতা</span>
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:5: * পুশ কম্পোজার, বাকি খাতা (DueLedger), অডিট লগ। ফোন মাস্কড (017***678) —
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:51:interface DueEntry {
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:53:  customer?: { name?: string; phone?: string; dueBalance?: string; creditLimit?: string }
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:64:interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; createdAt: string; walletAccount?: { balance: string }; password?: string | null }
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:89:  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'due' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners'>('orders')
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:94:  const [dueEntries, setDueEntries] = useState<DueEntry[]>([])
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:147:        // ডেল্টা মার্জ — বদলানো অর্ডার ঢোকাও, বাকি আগের তালিকা রাখো
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:235:  /** বাকি খাতা সেটেল (নগদ গ্রহণ) */
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:236:  const settleDue = async (entryId: string) => {
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:239:      const res = await apiFetch<{ settled: string; status: string }>('/api/admin/due-ledger', { body: { entryId } })
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:240:      setMsg(`বাকি পরিশোধ রেকর্ড হয়েছে — ${taka(res.settled)} (${res.status})`)
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:241:      await loadDue()
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:249:  const loadDue = useCallback(async () => {
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:251:      const res = await apiFetch<{ entries: DueEntry[] }>('/api/admin/due-ledger')
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:252:      setDueEntries(res.entries ?? [])
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:321:    if (t === 'due') void loadDue()
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:375:        {([['orders', 'অর্ডার'], ['products', 'প্রোডাক্ট'], ['reviews', 'রিভিউ'], ['categories', 'ক্যাটাগরি'], ['users', 'ইউজার'], ['zones', 'জোন'], ['coupons', 'কুপন'], ['banners', 'ব্যানার'], ['reports', 'রিপোর্ট'], ['demand', 'চাহিদা'], ['push', 'পুশ'], ['due', 'বাকি খাতা'], ['audit', 'অডিট']] as const).map(([k, l]) => (
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:376:          <button key={k} onClick={() => { setTab(k); if (k === 'due') void loadDue(); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-teal-700 shadow' : 'text-neutral-500'}`}>{l}</button>
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:615:      {tab === 'due' && (
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:618:            <p className="text-sm font-semibold text-amber-800">বাকি খাতা — মোট বাকি: {taka(dueEntries.reduce((s, e) => s + Number(e.amount) - Number(e.paidAmount), 0))}</p>
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:619:            <p className="mt-0.5 text-xs text-amber-700">নগদ/বিকাশে টাকা পেয়ে &quot;পরিশোধ&quot; চাপলে DueLedger + ইউজারের dueBalance একসাথে আপডেট হবে (অডিট লগসহ)।</p>
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:621:          {dueEntries.map((e) => (
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:627:                    {e.order?.orderNo ? `অর্ডার ${e.order.orderNo} · ` : ''}মোট {taka(e.amount)} · পরিশোধিত {taka(e.paidAmount)} · বাকি <b className="text-amber-700">{taka(Number(e.amount) - Number(e.paidAmount))}</b> · মোট বাকি লিমিট {taka(e.customer?.creditLimit)}
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:631:                <button className={btn} onClick={() => void settleDue(e.id)} disabled={busy}>পরিশোধ (পুরোটা)</button>
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:635:          {dueEntries.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কোনো বাকি খাতা নেই</p>}
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:774:                    <input className={input} placeholder="বাকি সীমা ৳ (optional)" inputMode="numeric" value={newUser.creditLimit} onChange={(e) => setNewUser({ ...newUser, creditLimit: e.target.value })} />
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:803:              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">বাকি/সীমা</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
+/home/z/my-project/Rizqo/src/app/admin/page.tsx:868:                        <>{taka(u.dueBalance)} / <button className="underline" onClick={() => setCreditEdit({ id: u.id, value: String(u.creditLimit) })}>{taka(u.creditLimit)}</button></>
+/home/z/my-project/Rizqo/src/app/api/cron/send-scheduled/route.ts:26:    const due = await prisma.notification.findMany({
+/home/z/my-project/Rizqo/src/app/api/cron/send-scheduled/route.ts:32:    for (const n of due) {
+/home/z/my-project/Rizqo/src/app/api/cron/send-scheduled/route.ts:42:    const processed = due.length
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:11: *   + DUE → dueBalance↑ + DueLedger(UNPAID)  (credit limit যাচাইসহ)
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:71:    const paymentMethod = raw.paymentMethod === 'COD' || raw.paymentMethod === 'DUE' || raw.paymentMethod === 'WALLET' ? raw.paymentMethod : null
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:72:    if (!paymentMethod) return { ...base, message: 'পেমেন্ট মেথড COD/DUE/WALLET হতে হবে' }
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:76:      select: { id: true, zoneId: true, creditLimit: true, dueBalance: true, isActive: true, isBlocked: true, isVerified: true, name: true },
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:233:        return { ...base, message: `${r.productName} — স্টক সীমিত (বাকি ${r.variantStock ?? 0})` }
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:245:    if (paymentMethod === 'DUE') {
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:246:      if (user.creditLimit.lte(0)) return { ...base, message: 'বাকি খাতার লিমিট নেই — COD বা ওয়ালেট ব্যবহার করুন' }
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:247:      if (user.dueBalance.add(total).gt(user.creditLimit)) {
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:248:        return { ...base, message: `বাকির লিমিট ছাড়িয়ে যাচ্ছে (লিমিট ৳${user.creditLimit}, বাকি ৳${user.dueBalance})` }
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:373:      if (paymentMethod === 'DUE') {
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:374:        await tx.dueLedger.create({
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:385:        await tx.user.update({ where: { id: ctx.userId }, data: { dueBalance: { increment: Number(total) } } })
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:286:const dueLedgers: TableRule = {
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:287:  model: 'dueLedger',
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:290:  pullFields: ['customerId', 'orderId', 'amount', 'paidAmount', 'status', 'dueDate', 'settledAt', 'note'],
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:359:  due_ledgers: dueLedgers,
+/home/z/my-project/Rizqo/src/lib/db.ts:15:/** সার্ভার-সিঙ্কড রো — id বাধ্যতামূলক, বাকি ফিল্ড প্রোটোকল অনুযায়ী */
+/home/z/my-project/Rizqo/src/lib/db.ts:77:  due_ledgers!: Table<SyncRow, string>
+/home/z/my-project/Rizqo/src/lib/db.ts:102:      due_ledgers: 'id, customerId, updatedAt',
+/home/z/my-project/Rizqo/src/lib/db.ts:157:  'due_ledgers',
+/home/z/my-project/Rizqo/src/lib/auth/guard.ts:77:    dueBalance: u.dueBalance,
+/home/z/my-project/Rizqo/src/app/api/sync/push/route.ts:5: * হয় — একটা খারাপ হলে ব্যাচের বাকিরা মরে না। প্রতি রিকুয়েস্টে সর্বোচ্চ
+/home/z/my-project/Rizqo/src/stores/auth.ts:21:  dueBalance: string
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:5: *         (নাম/ফোন সার্চ, wallet balance, dueBalance, zone, referral সহ)
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:13: *         action=setCredit    { creditLimit }  (rank ≥ 60 — বাকি সীমা)
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:47:  dueBalance: true,
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:271:      // ব্যবসার হিসাব সংরক্ষণ — অর্ডার/বাকি/ওয়ালেট ট্রানজেকশন আছে হলে ডিলিট নয়
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:272:      const [orderCount, riderOrderCount, dueCount, txnCount, referralCount] = await Promise.all([
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:275:        prisma.dueLedger.count({ where: { customerId: id } }),
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:279:      if (orderCount || riderOrderCount || dueCount || txnCount || referralCount) {
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:283:          `এই ইউজারের হিসাব আছে (অর্ডার ${orderCount + riderOrderCount}, বাকি ${dueCount}, ওয়ালেট ${txnCount}, রেফারেল ${referralCount}) — ডিলিট নয়, ব্লক করুন`,
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:284:          { counts: { orderCount, riderOrderCount, dueCount, txnCount, referralCount } },
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:7: * This file exports the `DueLedger` model and its related types.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:16: * Model DueLedger
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:19:export type DueLedgerModel = runtime.Types.Result.DefaultSelection<Prisma.$DueLedgerPayload>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:21:export type AggregateDueLedger = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:22:  _count: DueLedgerCountAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:23:  _avg: DueLedgerAvgAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:24:  _sum: DueLedgerSumAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:25:  _min: DueLedgerMinAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:26:  _max: DueLedgerMaxAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:29:export type DueLedgerAvgAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:34:export type DueLedgerSumAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:39:export type DueLedgerMinAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:45:  status: $Enums.DueStatus | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:46:  dueDate: Date | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:53:export type DueLedgerMaxAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:59:  status: $Enums.DueStatus | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:60:  dueDate: Date | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:67:export type DueLedgerCountAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:74:  dueDate: number
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:83:export type DueLedgerAvgAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:88:export type DueLedgerSumAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:93:export type DueLedgerMinAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:100:  dueDate?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:107:export type DueLedgerMaxAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:114:  dueDate?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:121:export type DueLedgerCountAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:128:  dueDate?: true
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:136:export type DueLedgerAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:138:   * Filter which DueLedger to aggregate.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:140:  where?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:144:   * Determine the order of DueLedgers to fetch.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:146:  orderBy?: Prisma.DueLedgerOrderByWithRelationInput | Prisma.DueLedgerOrderByWithRelationInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:152:  cursor?: Prisma.DueLedgerWhereUniqueInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:156:   * Take `±n` DueLedgers from the position of the cursor.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:162:   * Skip the first `n` DueLedgers.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:168:   * Count returned DueLedgers
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:170:  _count?: true | DueLedgerCountAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:176:  _avg?: DueLedgerAvgAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:182:  _sum?: DueLedgerSumAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:188:  _min?: DueLedgerMinAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:194:  _max?: DueLedgerMaxAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:197:export type GetDueLedgerAggregateType<T extends DueLedgerAggregateArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:198:      [P in keyof T & keyof AggregateDueLedger]: P extends '_count' | 'count'
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:201:      : Prisma.GetScalarType<T[P], AggregateDueLedger[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:202:    : Prisma.GetScalarType<T[P], AggregateDueLedger[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:208:export type DueLedgerGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:209:  where?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:210:  orderBy?: Prisma.DueLedgerOrderByWithAggregationInput | Prisma.DueLedgerOrderByWithAggregationInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:211:  by: Prisma.DueLedgerScalarFieldEnum[] | Prisma.DueLedgerScalarFieldEnum
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:212:  having?: Prisma.DueLedgerScalarWhereWithAggregatesInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:215:  _count?: DueLedgerCountAggregateInputType | true
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:216:  _avg?: DueLedgerAvgAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:217:  _sum?: DueLedgerSumAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:218:  _min?: DueLedgerMinAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:219:  _max?: DueLedgerMaxAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:222:export type DueLedgerGroupByOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:228:  status: $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:229:  dueDate: Date | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:234:  _count: DueLedgerCountAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:235:  _avg: DueLedgerAvgAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:236:  _sum: DueLedgerSumAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:237:  _min: DueLedgerMinAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:238:  _max: DueLedgerMaxAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:241:export type GetDueLedgerGroupByPayload<T extends DueLedgerGroupByArgs> = Prisma.PrismaPromise<
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:243:    Prisma.PickEnumerable<DueLedgerGroupByOutputType, T['by']> &
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:245:        [P in ((keyof T) & (keyof DueLedgerGroupByOutputType))]: P extends '_count'
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:248:            : Prisma.GetScalarType<T[P], DueLedgerGroupByOutputType[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:249:          : Prisma.GetScalarType<T[P], DueLedgerGroupByOutputType[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:256:export type DueLedgerWhereInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:257:  AND?: Prisma.DueLedgerWhereInput | Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:258:  OR?: Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:259:  NOT?: Prisma.DueLedgerWhereInput | Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:260:  id?: Prisma.StringFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:261:  customerId?: Prisma.StringFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:262:  orderId?: Prisma.StringNullableFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:263:  amount?: Prisma.DecimalFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:264:  paidAmount?: Prisma.DecimalFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:265:  status?: Prisma.EnumDueStatusFilter<"DueLedger"> | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:266:  dueDate?: Prisma.DateTimeNullableFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:267:  settledAt?: Prisma.DateTimeNullableFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:268:  note?: Prisma.StringNullableFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:269:  createdAt?: Prisma.DateTimeFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:270:  updatedAt?: Prisma.DateTimeFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:275:export type DueLedgerOrderByWithRelationInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:282:  dueDate?: Prisma.SortOrderInput | Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:289:  _relevance?: Prisma.DueLedgerOrderByRelevanceInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:292:export type DueLedgerWhereUniqueInput = Prisma.AtLeast<{
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:294:  AND?: Prisma.DueLedgerWhereInput | Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:295:  OR?: Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:296:  NOT?: Prisma.DueLedgerWhereInput | Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:297:  customerId?: Prisma.StringFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:298:  orderId?: Prisma.StringNullableFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:299:  amount?: Prisma.DecimalFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:300:  paidAmount?: Prisma.DecimalFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:301:  status?: Prisma.EnumDueStatusFilter<"DueLedger"> | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:302:  dueDate?: Prisma.DateTimeNullableFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:303:  settledAt?: Prisma.DateTimeNullableFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:304:  note?: Prisma.StringNullableFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:305:  createdAt?: Prisma.DateTimeFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:306:  updatedAt?: Prisma.DateTimeFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:311:export type DueLedgerOrderByWithAggregationInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:318:  dueDate?: Prisma.SortOrderInput | Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:323:  _count?: Prisma.DueLedgerCountOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:324:  _avg?: Prisma.DueLedgerAvgOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:325:  _max?: Prisma.DueLedgerMaxOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:326:  _min?: Prisma.DueLedgerMinOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:327:  _sum?: Prisma.DueLedgerSumOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:330:export type DueLedgerScalarWhereWithAggregatesInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:331:  AND?: Prisma.DueLedgerScalarWhereWithAggregatesInput | Prisma.DueLedgerScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:332:  OR?: Prisma.DueLedgerScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:333:  NOT?: Prisma.DueLedgerScalarWhereWithAggregatesInput | Prisma.DueLedgerScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:334:  id?: Prisma.StringWithAggregatesFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:335:  customerId?: Prisma.StringWithAggregatesFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:336:  orderId?: Prisma.StringNullableWithAggregatesFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:337:  amount?: Prisma.DecimalWithAggregatesFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:338:  paidAmount?: Prisma.DecimalWithAggregatesFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:339:  status?: Prisma.EnumDueStatusWithAggregatesFilter<"DueLedger"> | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:340:  dueDate?: Prisma.DateTimeNullableWithAggregatesFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:341:  settledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:342:  note?: Prisma.StringNullableWithAggregatesFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:343:  createdAt?: Prisma.DateTimeWithAggregatesFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:344:  updatedAt?: Prisma.DateTimeWithAggregatesFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:347:export type DueLedgerCreateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:351:  status?: $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:352:  dueDate?: Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:357:  customer: Prisma.UserCreateNestedOneWithoutDueLedgersInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:358:  order?: Prisma.OrderCreateNestedOneWithoutDueEntriesInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:361:export type DueLedgerUncheckedCreateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:367:  status?: $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:368:  dueDate?: Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:375:export type DueLedgerUpdateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:379:  status?: Prisma.EnumDueStatusFieldUpdateOperationsInput | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:380:  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:385:  customer?: Prisma.UserUpdateOneRequiredWithoutDueLedgersNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:386:  order?: Prisma.OrderUpdateOneWithoutDueEntriesNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:389:export type DueLedgerUncheckedUpdateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:395:  status?: Prisma.EnumDueStatusFieldUpdateOperationsInput | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:396:  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:403:export type DueLedgerCreateManyInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:409:  status?: $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:410:  dueDate?: Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:417:export type DueLedgerUpdateManyMutationInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:421:  status?: Prisma.EnumDueStatusFieldUpdateOperationsInput | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:422:  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:429:export type DueLedgerUncheckedUpdateManyInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:435:  status?: Prisma.EnumDueStatusFieldUpdateOperationsInput | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:436:  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:443:export type DueLedgerListRelationFilter = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:444:  every?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:445:  some?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:446:  none?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:449:export type DueLedgerOrderByRelationAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:453:export type DueLedgerOrderByRelevanceInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:454:  fields: Prisma.DueLedgerOrderByRelevanceFieldEnum | Prisma.DueLedgerOrderByRelevanceFieldEnum[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:459:export type DueLedgerCountOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:466:  dueDate?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:473:export type DueLedgerAvgOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:478:export type DueLedgerMaxOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:485:  dueDate?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:492:export type DueLedgerMinOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:499:  dueDate?: Prisma.SortOrder
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:506:export type DueLedgerSumOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:511:export type DueLedgerCreateNestedManyWithoutCustomerInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:512:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutCustomerInput, Prisma.DueLedgerUncheckedCreateWithoutCustomerInput> | Prisma.DueLedgerCreateWithoutCustomerInput[] | Prisma.DueLedgerUncheckedCreateWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:513:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutCustomerInput | Prisma.DueLedgerCreateOrConnectWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:514:  createMany?: Prisma.DueLedgerCreateManyCustomerInputEnvelope
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:515:  connect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:518:export type DueLedgerUncheckedCreateNestedManyWithoutCustomerInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:519:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutCustomerInput, Prisma.DueLedgerUncheckedCreateWithoutCustomerInput> | Prisma.DueLedgerCreateWithoutCustomerInput[] | Prisma.DueLedgerUncheckedCreateWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:520:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutCustomerInput | Prisma.DueLedgerCreateOrConnectWithoutCustomerInput[]
+
+[Showing results with pagination = limit: 250]

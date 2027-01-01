@@ -1,0 +1,252 @@
+/home/z/my-project/Rizqo/src/generated/prisma/browser.ts:176: * Model SavingsLog
+/home/z/my-project/Rizqo/src/generated/prisma/browser.ts:179:export type SavingsLog = Prisma.SavingsLogModel
+/home/z/my-project/Rizqo/src/generated/prisma/client.ts:200: * Model SavingsLog
+/home/z/my-project/Rizqo/src/generated/prisma/client.ts:203:export type SavingsLog = Prisma.SavingsLogModel
+/home/z/my-project/Rizqo/src/generated/prisma/models.ts:42:export type * from './models/SavingsLog'
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:384:  savingsLogs?: Prisma.SavingsLogListRelationFilter
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:434:  savingsLogs?: Prisma.SavingsLogOrderByRelationAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:488:  savingsLogs?: Prisma.SavingsLogListRelationFilter
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:592:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:640:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:688:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:736:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1389:export type UserCreateNestedOneWithoutSavingsLogsInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1390:  create?: Prisma.XOR<Prisma.UserCreateWithoutSavingsLogsInput, Prisma.UserUncheckedCreateWithoutSavingsLogsInput>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1391:  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSavingsLogsInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1395:export type UserUpdateOneRequiredWithoutSavingsLogsNestedInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1396:  create?: Prisma.XOR<Prisma.UserCreateWithoutSavingsLogsInput, Prisma.UserUncheckedCreateWithoutSavingsLogsInput>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1397:  connectOrCreate?: Prisma.UserCreateOrConnectWithoutSavingsLogsInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1398:  upsert?: Prisma.UserUpsertWithoutSavingsLogsInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1400:  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSavingsLogsInput, Prisma.UserUpdateWithoutSavingsLogsInput>, Prisma.UserUncheckedUpdateWithoutSavingsLogsInput>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1443:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1490:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1542:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1589:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1657:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1704:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1794:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1841:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1904:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1951:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:1998:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2045:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2108:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2155:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2202:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2249:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2312:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2359:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2406:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2453:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2516:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2563:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2610:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2657:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2731:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2778:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2841:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2888:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2935:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:2982:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3045:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3092:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3139:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3186:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3249:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3296:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3343:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3390:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3453:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3500:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3546:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3593:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3656:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3703:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3750:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3797:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3849:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3896:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:3959:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4006:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4064:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4111:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4158:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4205:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4268:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4315:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4362:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4409:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4472:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4519:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4566:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4613:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4676:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4723:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4770:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4817:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4880:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4927:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:4974:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5021:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5084:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5131:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5178:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5225:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5277:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5324:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5387:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5434:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5492:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5539:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5586:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5633:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5696:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5743:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5790:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5837:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5900:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5947:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:5994:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6041:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6104:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6151:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6198:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6245:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutUserInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6308:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6355:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6362:export type UserCreateWithoutSavingsLogsInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6409:export type UserUncheckedCreateWithoutSavingsLogsInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6456:export type UserCreateOrConnectWithoutSavingsLogsInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6458:  create: Prisma.XOR<Prisma.UserCreateWithoutSavingsLogsInput, Prisma.UserUncheckedCreateWithoutSavingsLogsInput>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6461:export type UserUpsertWithoutSavingsLogsInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6462:  update: Prisma.XOR<Prisma.UserUpdateWithoutSavingsLogsInput, Prisma.UserUncheckedUpdateWithoutSavingsLogsInput>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6463:  create: Prisma.XOR<Prisma.UserCreateWithoutSavingsLogsInput, Prisma.UserUncheckedCreateWithoutSavingsLogsInput>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6467:export type UserUpdateToOneWithWhereWithoutSavingsLogsInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6469:  data: Prisma.XOR<Prisma.UserUpdateWithoutSavingsLogsInput, Prisma.UserUncheckedUpdateWithoutSavingsLogsInput>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6472:export type UserUpdateWithoutSavingsLogsInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6519:export type UserUncheckedUpdateWithoutSavingsLogsInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6629:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6676:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6769:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6816:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutUserNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6870:  savingsLogs: number
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:6896:  savingsLogs?: boolean | UserCountOutputTypeCountSavingsLogsArgs
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7042:export type UserCountOutputTypeCountSavingsLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7043:  where?: Prisma.SavingsLogWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7118:  savingsLogs?: boolean | Prisma.User$savingsLogsArgs<ExtArgs>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7175:  savingsLogs?: boolean | Prisma.User$savingsLogsArgs<ExtArgs>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7207:    savingsLogs: Prisma.$SavingsLogPayload<ExtArgs>[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:7596:  savingsLogs<T extends Prisma.User$savingsLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$savingsLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavingsLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8488: * User.savingsLogs
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8490:export type User$savingsLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8492:   * Select specific fields to fetch from the SavingsLog
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8494:  select?: Prisma.SavingsLogSelect<ExtArgs> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8496:   * Omit specific fields from the SavingsLog
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8498:  omit?: Prisma.SavingsLogOmit<ExtArgs> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8502:  include?: Prisma.SavingsLogInclude<ExtArgs> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8503:  where?: Prisma.SavingsLogWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8504:  orderBy?: Prisma.SavingsLogOrderByWithRelationInput | Prisma.SavingsLogOrderByWithRelationInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8505:  cursor?: Prisma.SavingsLogWhereUniqueInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/User.ts:8508:  distinct?: Prisma.SavingsLogScalarFieldEnum | Prisma.SavingsLogScalarFieldEnum[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:7: * This file exports the `SavingsLog` model and its related types.
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:16: * Model SavingsLog
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:19:export type SavingsLogModel = runtime.Types.Result.DefaultSelection<Prisma.$SavingsLogPayload>
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:21:export type AggregateSavingsLog = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:22:  _count: SavingsLogCountAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:23:  _avg: SavingsLogAvgAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:24:  _sum: SavingsLogSumAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:25:  _min: SavingsLogMinAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:26:  _max: SavingsLogMaxAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:29:export type SavingsLogAvgAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:34:export type SavingsLogSumAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:39:export type SavingsLogMinAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:48:export type SavingsLogMaxAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:57:export type SavingsLogCountAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:68:export type SavingsLogAvgAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:73:export type SavingsLogSumAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:78:export type SavingsLogMinAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:87:export type SavingsLogMaxAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:96:export type SavingsLogCountAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:106:export type SavingsLogAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:108:   * Filter which SavingsLog to aggregate.
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:110:  where?: Prisma.SavingsLogWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:114:   * Determine the order of SavingsLogs to fetch.
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:116:  orderBy?: Prisma.SavingsLogOrderByWithRelationInput | Prisma.SavingsLogOrderByWithRelationInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:122:  cursor?: Prisma.SavingsLogWhereUniqueInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:126:   * Take `±n` SavingsLogs from the position of the cursor.
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:132:   * Skip the first `n` SavingsLogs.
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:138:   * Count returned SavingsLogs
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:140:  _count?: true | SavingsLogCountAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:146:  _avg?: SavingsLogAvgAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:152:  _sum?: SavingsLogSumAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:158:  _min?: SavingsLogMinAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:164:  _max?: SavingsLogMaxAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:167:export type GetSavingsLogAggregateType<T extends SavingsLogAggregateArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:168:      [P in keyof T & keyof AggregateSavingsLog]: P extends '_count' | 'count'
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:171:      : Prisma.GetScalarType<T[P], AggregateSavingsLog[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:172:    : Prisma.GetScalarType<T[P], AggregateSavingsLog[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:178:export type SavingsLogGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:179:  where?: Prisma.SavingsLogWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:180:  orderBy?: Prisma.SavingsLogOrderByWithAggregationInput | Prisma.SavingsLogOrderByWithAggregationInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:181:  by: Prisma.SavingsLogScalarFieldEnum[] | Prisma.SavingsLogScalarFieldEnum
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:182:  having?: Prisma.SavingsLogScalarWhereWithAggregatesInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:185:  _count?: SavingsLogCountAggregateInputType | true
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:186:  _avg?: SavingsLogAvgAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:187:  _sum?: SavingsLogSumAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:188:  _min?: SavingsLogMinAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:189:  _max?: SavingsLogMaxAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:192:export type SavingsLogGroupByOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:199:  _count: SavingsLogCountAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:200:  _avg: SavingsLogAvgAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:201:  _sum: SavingsLogSumAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:202:  _min: SavingsLogMinAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:203:  _max: SavingsLogMaxAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:206:export type GetSavingsLogGroupByPayload<T extends SavingsLogGroupByArgs> = Prisma.PrismaPromise<
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:208:    Prisma.PickEnumerable<SavingsLogGroupByOutputType, T['by']> &
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:210:        [P in ((keyof T) & (keyof SavingsLogGroupByOutputType))]: P extends '_count'
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:213:            : Prisma.GetScalarType<T[P], SavingsLogGroupByOutputType[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:214:          : Prisma.GetScalarType<T[P], SavingsLogGroupByOutputType[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:221:export type SavingsLogWhereInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:222:  AND?: Prisma.SavingsLogWhereInput | Prisma.SavingsLogWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:223:  OR?: Prisma.SavingsLogWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:224:  NOT?: Prisma.SavingsLogWhereInput | Prisma.SavingsLogWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:225:  id?: Prisma.StringFilter<"SavingsLog"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:226:  userId?: Prisma.StringFilter<"SavingsLog"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:227:  orderId?: Prisma.StringNullableFilter<"SavingsLog"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:228:  amount?: Prisma.DecimalFilter<"SavingsLog"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:229:  percentage?: Prisma.FloatNullableFilter<"SavingsLog"> | number | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:230:  createdAt?: Prisma.DateTimeFilter<"SavingsLog"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:235:export type SavingsLogOrderByWithRelationInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:244:  _relevance?: Prisma.SavingsLogOrderByRelevanceInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:247:export type SavingsLogWhereUniqueInput = Prisma.AtLeast<{
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:249:  AND?: Prisma.SavingsLogWhereInput | Prisma.SavingsLogWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:250:  OR?: Prisma.SavingsLogWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:251:  NOT?: Prisma.SavingsLogWhereInput | Prisma.SavingsLogWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:252:  userId?: Prisma.StringFilter<"SavingsLog"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:253:  orderId?: Prisma.StringNullableFilter<"SavingsLog"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:254:  amount?: Prisma.DecimalFilter<"SavingsLog"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:255:  percentage?: Prisma.FloatNullableFilter<"SavingsLog"> | number | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:256:  createdAt?: Prisma.DateTimeFilter<"SavingsLog"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:261:export type SavingsLogOrderByWithAggregationInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:268:  _count?: Prisma.SavingsLogCountOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:269:  _avg?: Prisma.SavingsLogAvgOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:270:  _max?: Prisma.SavingsLogMaxOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:271:  _min?: Prisma.SavingsLogMinOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:272:  _sum?: Prisma.SavingsLogSumOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:275:export type SavingsLogScalarWhereWithAggregatesInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:276:  AND?: Prisma.SavingsLogScalarWhereWithAggregatesInput | Prisma.SavingsLogScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:277:  OR?: Prisma.SavingsLogScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:278:  NOT?: Prisma.SavingsLogScalarWhereWithAggregatesInput | Prisma.SavingsLogScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:279:  id?: Prisma.StringWithAggregatesFilter<"SavingsLog"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:280:  userId?: Prisma.StringWithAggregatesFilter<"SavingsLog"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:281:  orderId?: Prisma.StringNullableWithAggregatesFilter<"SavingsLog"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:282:  amount?: Prisma.DecimalWithAggregatesFilter<"SavingsLog"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:283:  percentage?: Prisma.FloatNullableWithAggregatesFilter<"SavingsLog"> | number | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:284:  createdAt?: Prisma.DateTimeWithAggregatesFilter<"SavingsLog"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:287:export type SavingsLogCreateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:292:  user: Prisma.UserCreateNestedOneWithoutSavingsLogsInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:293:  order?: Prisma.OrderCreateNestedOneWithoutSavingsLogsInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:296:export type SavingsLogUncheckedCreateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/SavingsLog.ts:305:export type SavingsLogUpdateInput = {
+
+[Showing results with pagination = limit: 250]

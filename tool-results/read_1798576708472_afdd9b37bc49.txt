@@ -1,0 +1,382 @@
+   825→              </div>
+   826→            </article>
+   827→          ))}
+   828→          {adminReviews.map((r) => (
+   829→            <article key={r.id} className={`rounded-xl border bg-white p-4 shadow-sm ${r.isActive ? 'border-neutral-200' : 'border-red-200 bg-red-50/40'}`}>
+   830→              <div className="flex flex-wrap items-start justify-between gap-2">
+   831→                <div className="min-w-0 flex-1">
+   832→                  <p className="text-sm font-semibold">
+   833→                    {r.product?.title ?? 'প্রোডাক্ট'}
+   834→                    <span className="ml-2 text-amber-500">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
+   835→                    {!r.isActive && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-600">লুকানো</span>}
+   836→                    {r.isVerifiedPurchase && <span className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">ভেরিফায়েড ক্রয়</span>}
+   837→                  </p>
+   838→                  <p className="mt-0.5 text-xs text-neutral-400">{r.user?.name ?? '—'} ({r.user?.phone}) · {new Date(r.createdAt).toLocaleDateString('bn-BD')}</p>
+   839→                  {r.comment && <p className="mt-1 text-sm text-neutral-600">{r.comment}</p>}
+   840→                </div>
+   841→                <div className="flex gap-1.5">
+   842→                  {r.isActive ? (
+   843→                    <button className={`${btn2} text-red-600`} onClick={() => void toggleReview(r.id, false)}>লুকান</button>
+   844→                  ) : (
+   845→                    <button className={btn2} onClick={() => void toggleReview(r.id, true)}>চালু করুন</button>
+   846→                  )}
+   847→                </div>
+   848→              </div>
+   849→            </article>
+   850→          ))}
+   851→        </div>
+   852→      )}
+   853→
+   854→      {tab === 'demand' && (
+   855→        <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   856→          <p className="mb-2 text-sm font-semibold">কাস্টমাররা যা চেয়েছে — সোর্সিং প্রায়োরিটি (§৫.৭)</p>
+   857→          <ul className="divide-y divide-neutral-100">
+   858→            {demands.map((d, i) => (
+   859→              <li key={String(d.id ?? i)} className="flex items-center justify-between py-2 text-sm">
+   860→                <span>{String(d.keyword)} <span className="text-xs text-neutral-400">· {String(d.status)}</span></span>
+   861→                <span className="text-xs font-medium text-teal-700">{String(d.requestCount)} চাহিদা · স্কোর {Number(d.score).toFixed(0)}</span>
+   862→              </li>
+   863→            ))}
+   864→            {demands.length === 0 && <li className="py-6 text-center text-sm text-neutral-400">এখনো কোনো চাহিদা নেই</li>}
+   865→          </ul>
+   866→        </div>
+   867→      )}
+   868→
+   869→      {tab === 'push' && (
+   870→        <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   871→          <p className="mb-2 text-sm font-semibold">পুশ কম্পোজার (§৫.১০)</p>
+   872→          <div className="space-y-2">
+   873→            <input className={`${input} w-full`} placeholder="শিরোনাম (যেমন: আজকের পাইকারি দাম)" value={pushForm.title} onChange={(e) => setPushForm({ ...pushForm, title: e.target.value })} />
+   874→            <textarea className={`${input} w-full`} rows={2} placeholder="বার্তা" value={pushForm.body} onChange={(e) => setPushForm({ ...pushForm, body: e.target.value })} />
+   875→            <div className="flex gap-2">
+   876→              <select className={input} value={pushForm.priority} onChange={(e) => setPushForm({ ...pushForm, priority: e.target.value })}>
+   877→                <option value="NORMAL">NORMAL</option><option value="HIGH">HIGH (নীরব-সময় ভাঙে)</option><option value="LOW">LOW</option>
+   878→              </select>
+   879→              <input className={`${input} flex-1`} placeholder="নির্দিষ্ট userId (কমা-আলাদা; খালি = সবাই)" value={pushForm.userIds} onChange={(e) => setPushForm({ ...pushForm, userIds: e.target.value })} />
+   880→            </div>
+   881→            <button className={btn} onClick={() => void sendPush()} disabled={busy || !pushForm.title || !pushForm.body}>পাঠান</button>
+   882→            <p className="text-xs text-neutral-400">দিনে ইউজারপ্রতি সর্বোচ্চ ২-৩টি মার্কেটিং পুশ; ২২:০০–৮:০০ (ঢাকা) এ HIGH ছাড়া পাঠানো হয় না — সকাল ৮টায় শিডিউল হবে।</p>
+   883→          </div>
+   884→        </div>
+   885→      )}
+   886→
+   887→      {/* বাকি খাতা ট্যাব বাদ — পেমেন্ট এখন শুধু COD/ওয়ালেট */}
+   888→
+   889→      {tab === 'audit' && (
+   890→        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+   891→          <p className="border-b border-neutral-100 p-3 text-sm font-semibold">অডিট লগ (append-only — কে কী করেছে, কবে)</p>
+   892→          <div className="max-h-[65vh] overflow-y-auto">
+   893→            <table className="w-full text-sm">
+   894→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+   895→                <tr><th className="p-3">সময়</th><th className="p-3">কে</th><th className="p-3">কাজ</th><th className="p-3">টার্গেট</th></tr>
+   896→              </thead>
+   897→              <tbody>
+   898→                {auditLogs.map((l) => (
+   899→                  <tr key={l.id} className="border-t border-neutral-100">
+   900→                    <td className="p-3 text-xs text-neutral-500">{bnTime(l.createdAt)}</td>
+   901→                    <td className="p-3 text-xs">{l.actor?.name ?? '—'} <span className="text-neutral-400">({roleBn(l.actor?.role)})</span></td>
+   902→                    <td className="p-3"><span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs">{l.action}</span></td>
+   903→                    <td className="p-3 text-xs text-neutral-500">{l.entityType ? `${l.entityType} ${(l.entityId ?? '').slice(0, 10)}` : '—'}</td>
+   904→                  </tr>
+   905→                ))}
+   906→              </tbody>
+   907→            </table>
+   908→            {auditLogs.length === 0 && <p className="p-8 text-center text-sm text-neutral-400">কোনো অডিট লগ নেই</p>}
+   909→          </div>
+   910→        </div>
+   911→      )}
+   912→
+   913→      {tab === 'reports' && (
+   914→        <div className="space-y-3">
+   915→          {!report ? (
+   916→            <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>
+   917→          ) : (
+   918→            <>
+   919→              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+   920→                {([['আজকের অর্ডার', report.ordersToday, ''], ['৭ দিনের অর্ডার', report.orders7d, ''], ['৩০ দিনের অর্ডার', report.orders30d, ''], ['৩০ দিনে রেভিনিউ (ডেলিভারি)', Number(report.revenue30d), '']] as const).map(([l, v]) => (
+   921→                  <div key={String(l)} className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">{l}</p><p className="text-lg font-bold text-teal-700">{typeof v === 'number' && String(l).includes('রেভিনিউ') ? taka(v) : String(v)}</p></div>
+   922→                ))}
+   923→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">অপেক্ষমাণ অর্ডার</p><p className="text-lg font-bold text-amber-600">{report.pendingOrders}</p></div>
+   924→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">কাস্টমার</p><p className="text-lg font-bold">{report.customers}</p></div>
+   925→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">সচল প্রোডাক্ট</p><p className="text-lg font-bold">{report.activeProducts}</p></div>
+   926→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">কুপন ছাড় (৩০ দিন)</p><p className="text-lg font-bold text-neutral-700">{taka(Number(report.couponDiscount30d))}</p></div>
+   927→              </div>
+   928→              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   929→                <p className="mb-2 text-sm font-semibold">টপ বিক্রি প্রোডাক্ট (৩০ দিন)</p>
+   930→                <ul className="divide-y divide-neutral-100">
+   931→                  {report.topProducts.map((t) => (
+   932→                    <li key={t.name} className="flex items-center justify-between py-2 text-sm"><span>{t.name}</span><span className="text-xs font-medium text-teal-700">{t.qty} ইউনিট · {taka(t.amount)}</span></li>
+   933→                  ))}
+   934→                  {report.topProducts.length === 0 && <li className="py-4 text-center text-sm text-neutral-400">এখনো বিক্রি নেই</li>}
+   935→                </ul>
+   936→              </div>
+   937→              {report.lowStock.length > 0 && (
+   938→                <div className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm">
+   939→                  <p className="mb-2 text-sm font-semibold text-red-700">স্টক কম (রিঅর্ডার করুন)</p>
+   940→                  <ul className="text-sm text-red-800">
+   941→                    {report.lowStock.map((v) => <li key={v.sku} className="py-0.5">{v.product.title} — {v.unitName}: {v.stockQty} (সীমা {v.lowStockThreshold})</li>)}
+   942→                  </ul>
+   943→                </div>
+   944→              )}
+   945→              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   946→                <p className="mb-2 text-sm font-semibold">শেষ ১৪ দিনের ডেলিভারি রেভিনিউ</p>
+   947→                <div className="flex items-end gap-1" style={{ height: 96 }}>
+   948→                  {(() => {
+   949→                    const max = Math.max(...report.dailySales.map((d) => d.revenue), 1)
+   950→                    return report.dailySales.map((d) => (
+   951→                      <div key={d.date} className="flex flex-1 flex-col items-center justify-end" title={`${d.date}: ${taka(d.revenue)}`}>
+   952→                        <div className="w-full rounded-t bg-teal-500" style={{ height: `${Math.max((d.revenue / max) * 80, 2)}px` }} />
+   953→                        <span className="mt-0.5 text-[9px] text-neutral-400">{d.date.slice(8)}</span>
+   954→                      </div>
+   955→                    ))
+   956→                  })()}
+   957→                </div>
+   958→              </div>
+   959→            </>
+   960→          )}
+   961→        </div>
+   962→      )}
+   963→
+   964→      {tab === 'categories' && (
+   965→        <div className="space-y-3">
+   966→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+   967→            <p className="mb-2 text-sm font-semibold">নতুন ক্যাটাগরি</p>
+   968→            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+   969→              <input className={input} placeholder="নাম * (যেমন ইলেকট্রিক্যাল)" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} />
+   970→              <input className={input} placeholder="slug (খালি = অটো)" value={catForm.slug} onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })} />
+   971→              <select className={input} value={catForm.deliveryGroup} onChange={(e) => setCatForm({ ...catForm, deliveryGroup: e.target.value })}>
+   972→                <option value="REGULAR">REGULAR (সাধারণ)</option><option value="HEAVY">HEAVY (ভারী)</option><option value="FRAGILE">FRAGILE (ভঙ্গুর)</option><option value="FOOD">FOOD (খাদ্য)</option>
+   973→              </select>
+   974→              <input className={input} placeholder="ক্রম" inputMode="numeric" value={catForm.sortOrder} onChange={(e) => setCatForm({ ...catForm, sortOrder: e.target.value })} />
+   975→            </div>
+   976→            <button className={`${btn} mt-2`} disabled={busy || !catForm.name} onClick={async () => {
+   977→              setBusy(true)
+   978→              try {
+   979→                await apiFetch('/api/admin/categories', { body: { name: catForm.name, ...(catForm.slug ? { slug: catForm.slug } : {}), deliveryGroup: catForm.deliveryGroup, sortOrder: Number(catForm.sortOrder) || 0 } })
+   980→                setMsg('ক্যাটাগরি তৈরি হয়েছে ✔'); setCatForm({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' }); await loadCats()
+   981→              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+   982→              setBusy(false); setTimeout(() => setMsg(null), 3000)
+   983→            }}>তৈরি করুন</button>
+   984→          </div>
+   985→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+   986→            <table className="w-full text-sm">
+   987→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ক্যাটাগরি</th><th className="p-3">গ্রুপ</th><th className="p-3">প্রোডাক্ট</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
+   988→              <tbody>
+   989→                {cats.map((c) => (
+   990→                  <tr key={c.id} className="border-t border-neutral-100">
+   991→                    <td className="p-3 font-medium">{c.name}<br /><span className="text-xs text-neutral-400">{c.slug} · ক্রম {c.sortOrder}</span></td>
+   992→                    <td className="p-3 text-xs">{deliveryGroupBn(c.deliveryGroup)}</td>
+   993→                    <td className="p-3 text-xs">{c.productCount ?? 0}</td>
+   994→                    <td className="p-3 text-xs">{c.isActive ? <span className="text-green-700">সচল</span> : <span className="text-neutral-400">বন্ধ</span>}</td>
+   995→                    <td className="p-3"><button className={btn2} onClick={async () => {
+   996→                      try { await apiFetch('/api/admin/categories', { method: 'PATCH', body: { id: c.id, isActive: !c.isActive } }); await loadCats() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+   997→                    }}>{c.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+   998→                  </tr>
+   999→                ))}
+  1000→                {cats.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-sm text-neutral-400">কোনো ক্যাটাগরি নেই</td></tr>}
+  1001→              </tbody>
+  1002→            </table>
+  1003→          </div>
+  1004→        </div>
+  1005→      )}
+  1006→
+  1007→      {tab === 'users' && (
+  1008→        <div className="space-y-3">
+  1009→          {/* নতুন ইউজার তৈরি — যেকোনো রোল (admin/super_admin) */}
+  1010→          {canSeePass && (
+  1011→            <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+  1012→              <button className="mb-1 text-sm font-semibold text-teal-800" onClick={() => setShowNewUser(!showNewUser)}>
+  1013→                {showNewUser ? '▾ নতুন ইউজার ফর্ম বন্ধ করুন' : '▸ + নতুন ইউজার (customer/rider/staff/manager/admin)'}
+  1014→              </button>
+  1015→              {showNewUser && (
+  1016→                <div className="mt-2 space-y-2">
+  1017→                  <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+  1018→                    <input className={input} placeholder="নাম *" value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} />
+  1019→                    <input className={input} placeholder="ফোন * (01712345678)" inputMode="numeric" value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} />
+  1020→                    <input className={input} placeholder="পাসওয়ার্ড * (≥ ৮ অক্ষর)" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
+  1021→                    <select className={input} value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
+  1022→                      {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{roleBn(r)}</option>)}
+  1023→                    </select>
+  1024→                  </div>
+  1025→                  <button className={btn} disabled={busy || !newUser.name || !newUser.phone || newUser.password.length < 8} onClick={async () => {
+  1026→                    setBusy(true)
+  1027→                    try {
+  1028→                      await apiFetch('/api/admin/users', { body: { name: newUser.name, phone: newUser.phone, password: newUser.password, role: newUser.role } })
+  1029→                      setMsg(`ইউজার তৈরি হয়েছে ✔ (${roleBn(newUser.role)}) — ফোন: ${newUser.phone}`)
+  1030→                      setNewUser({ name: '', phone: '', password: '', role: 'rider' })
+  1031→                      setShowNewUser(false)
+  1032→                      await loadUsers(userSearch, userRole)
+  1033→                    } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+  1034→                    setBusy(false); setTimeout(() => setMsg(null), 4000)
+  1035→                  }}>ইউজার তৈরি করুন</button>
+  1036→                </div>
+  1037→              )}
+  1038→            </div>
+  1039→          )}
+  1040→
+  1041→          <div className="flex flex-wrap gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+  1042→            <input className={input} placeholder="নাম/ফোন/রেফারেল কোড সার্চ" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void loadUsers(userSearch, userRole) }} />
+  1043→            <select className={input} value={userRole} onChange={(e) => { setUserRole(e.target.value); void loadUsers(userSearch, e.target.value) }}>
+  1044→              <option value="">সব রোল</option>
+  1045→              {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{roleBn(r)}</option>)}
+  1046→            </select>
+  1047→            <button className={btn2} onClick={() => void loadUsers(userSearch, userRole)}>সার্চ</button>
+  1048→            <label className="flex items-center gap-1 text-xs text-neutral-500"><input type="checkbox" onChange={(e) => { const url = e.target.checked ? '?includeBlocked=1&take=100' : '?take=100'; apiFetch<{ users: UserRow[] }>('/api/admin/users' + url).then((r) => setUsers(r.users ?? [])).catch(() => {}) }} /> ব্লকড-ও দেখাও</label>
+  1049→          </div>
+  1050→          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+  1051→            <table className="w-full text-sm">
+  1052→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ইউজার</th>{canSeePass && <th className="p-3">পাসওয়ার্ড</th>}<th className="p-3">রোল</th><th className="p-3">ওয়ালেট</th><th className="p-3">পয়েন্ট</th><th className="p-3">অবস্থা</th><th className="p-3">অ্যাকশন</th></tr></thead>
+  1053→              <tbody>
+  1054→                {users.map((u) => (
+  1055→                  <tr key={u.id} className="border-t border-neutral-100">
+  1056→                    <td className="p-3">
+  1057→                      {editUser?.id === u.id ? (
+  1058→                        <div className="space-y-1">
+  1059→                          <input className={`${input} w-36 text-xs`} value={editUser.name} onChange={(e) => setEditUser({ ...editUser, name: e.target.value })} />
+  1060→                          <input className={`${input} w-36 text-xs`} value={editUser.phone} onChange={(e) => setEditUser({ ...editUser, phone: e.target.value })} />
+  1061→                          <div className="flex gap-1">
+  1062→                            <button className={btn} onClick={async () => {
+  1063→                              try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'edit', name: editUser.name, phone: editUser.phone } }); setMsg('ইউজার এডিট হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1064→                              setEditUser(null); setTimeout(() => setMsg(null), 2500)
+  1065→                            }}>সেভ</button>
+  1066→                            <button className={btn2} onClick={() => setEditUser(null)}>বাতিল</button>
+  1067→                          </div>
+  1068→                        </div>
+  1069→                      ) : (
+  1070→                        <>
+  1071→                          <span className="font-medium">{u.name}</span><br />
+  1072→                          <span className="text-xs text-neutral-500">{u.phone} · {u.referralCode ?? ''}</span>
+  1073→                        </>
+  1074→                      )}
+  1075→                    </td>
+  1076→                    {canSeePass && (
+  1077→                      <td className="p-3">
+  1078→                        {passEdit?.id === u.id ? (
+  1079→                          <div className="flex gap-1">
+  1080→                            <input className={`${input} w-28 text-xs`} placeholder="নতুন পাসওয়ার্ড" value={passEdit.value} onChange={(e) => setPassEdit({ id: u.id, value: e.target.value })} />
+  1081→                            <button className={btn} disabled={passEdit.value.length < 8} onClick={async () => {
+  1082→                              try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'setPassword', password: passEdit.value } }); setMsg('পাসওয়ার্ড বদল হয়েছে ✔ — ইউজারের সব সেশন লগআউট'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1083→                              setPassEdit(null); setTimeout(() => setMsg(null), 4000)
+  1084→                            }}>সেভ</button>
+  1085→                            <button className={btn2} onClick={() => setPassEdit(null)}>×</button>
+  1086→                          </div>
+  1087→                        ) : (
+  1088→                          <div className="flex items-center gap-1">
+  1089→                            <span className="font-mono text-xs">{showPass[u.id] ? (u.password ?? '— (লগইনে ব্যাকফিল হবে)') : '••••••••'}</span>
+  1090→                            {u.password && (
+  1091→                              <>
+  1092→                                <button className="text-xs text-neutral-400 hover:text-neutral-700" title="দেখাও/গোপন" onClick={() => setShowPass((s) => ({ ...s, [u.id]: !s[u.id] }))}>{showPass[u.id] ? '🙈' : '👁'}</button>
+  1093→                                <button className="text-xs text-teal-600 hover:underline" title="কপি" onClick={() => { void navigator.clipboard?.writeText(u.password ?? ''); setMsg('পাসওয়ার্ড কপি হয়েছে'); setTimeout(() => setMsg(null), 2000) }}>📋</button>
+  1094→                              </>
+  1095→                            )}
+  1096→                            <button className="text-xs text-teal-700 hover:underline" onClick={() => setPassEdit({ id: u.id, value: '' })}>বদল</button>
+  1097→                          </div>
+  1098→                        )}
+  1099→                      </td>
+  1100→                    )}
+  1101→                    <td className="p-3">
+  1102→                      <select className={`${input} text-xs`} value={u.role} onChange={async (e) => {
+  1103→                        try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'changeRole', role: e.target.value } }); setMsg('রোল বদল হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1104→                        setTimeout(() => setMsg(null), 2500)
+  1105→                      }}>
+  1106→                        {['customer', 'rider', 'staff_sales', 'staff_warehouse', 'manager', 'admin', 'super_admin'].map((r) => <option key={r} value={r}>{roleBn(r)}</option>)}
+  1107→                      </select>
+  1108→                    </td>
+  1109→                    <td className="p-3 text-xs">{taka(u.walletAccount?.balance)}</td>
+  1110→                    <td className="p-3">
+  1111→                      {pointsEdit?.id === u.id ? (
+  1112→                        <div className="flex gap-1">
+  1113→                          <input className={`${input} w-20 text-xs`} placeholder="± পয়েন্ট" value={pointsEdit.value} onChange={(e) => setPointsEdit({ id: u.id, value: e.target.value.replace(/[^\d-]/g, '') })} />
+  1114→                          <button className={btn} onClick={async () => {
+  1115→                            try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'adjustPoints', points: Number(pointsEdit.value), note: 'অ্যাডমিন সমন্বয়' } }); setMsg('পয়েন্ট সমন্বয় হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1116→                            setPointsEdit(null); setTimeout(() => setMsg(null), 2500)
+  1117→                          }}>সেভ</button>
+  1118→                          <button className={btn2} onClick={() => setPointsEdit(null)}>×</button>
+  1119→                        </div>
+  1120→                      ) : (
+  1121→                        <div className="flex items-center gap-1">
+  1122→                          <span className="font-semibold text-amber-700">{(u.pointsBalance ?? 0).toLocaleString('bn-BD')}</span>
+  1123→                          <button className="text-xs text-teal-700 hover:underline" title="পয়েন্ট বাড়ান/কমান (+50 / −50)" onClick={() => setPointsEdit({ id: u.id, value: '' })}>±</button>
+  1124→                        </div>
+  1125→                      )}
+  1126→                    </td>
+  1127→                    <td className="p-3 text-xs">
+  1128→                      {u.isBlocked ? <span className="text-red-600">ব্লকড{u.blockedReason ? ` — ${u.blockedReason}` : ''}</span> : u.isVerified ? <span className="text-green-700">ভেরিফায়েড</span> : <span className="text-amber-600">অযাচাইকৃত</span>}
+  1129→                    </td>
+  1130→                    <td className="p-3">
+  1131→                      <div className="flex flex-wrap gap-1">
+  1132→                        <button className={`${btn2} ${u.isBlocked ? 'text-green-700' : 'text-red-600'}`} onClick={async () => {
+  1133→                          try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: u.isBlocked ? 'unblock' : 'block' } }); setMsg(u.isBlocked ? 'আনব্লক হয়েছে ✔' : 'ব্লক হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1134→                          setTimeout(() => setMsg(null), 2500)
+  1135→                        }}>{u.isBlocked ? 'আনব্লক' : 'ব্লক'}</button>
+  1136→                        {!u.isBlocked && <button className={btn2} onClick={() => setEditUser({ id: u.id, name: u.name, phone: u.phone })}>এডিট</button>}
+  1137→                        {!u.isBlocked && <button className={btn2} onClick={() => setLocUser({ id: u.id, name: u.name, phone: u.phone })}>📍 লোকেশন</button>}
+  1138→                        {canSeePass && u.role !== 'super_admin' && u.id !== user?.id && (
+  1139→                          <button className={`${btn2} text-red-600`} onClick={async () => {
+  1140→                            if (!window.confirm(`${u.name} (${u.phone}) ডিলিট করতে চান? অর্ডার/হিসাব থাকলে ডিলিট হবে না — ব্লক করুন।`)) return
+  1141→                            try { await apiFetch('/api/admin/users', { method: 'PATCH', body: { id: u.id, action: 'delete' } }); setMsg('ইউজার ডিলিট হয়েছে ✔'); await loadUsers(userSearch, userRole) } catch (er) { setMsg(er instanceof ApiError ? er.message : 'ব্যর্থ') }
+  1142→                            setTimeout(() => setMsg(null), 5000)
+  1143→                          }}>ডিলিট</button>
+  1144→                        )}
+  1145→                      </div>
+  1146→                    </td>
+  1147→                  </tr>
+  1148→                ))}
+  1149→                {users.length === 0 && <tr><td colSpan={canSeePass ? 7 : 6} className="p-6 text-center text-sm text-neutral-400">কোনো ইউজার পাওয়া যায়নি</td></tr>}
+  1150→              </tbody>
+  1151→            </table>
+  1152→          </div>
+  1153→          {locUser && (
+  1154→            <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+  1155→              <div className="mb-2 flex items-center justify-between">
+  1156→                <p className="text-sm font-semibold text-teal-800">📍 ঠিকানা বসান — {locUser.name} ({locUser.phone})</p>
+  1157→                <button className={btn2} onClick={() => setLocUser(null)}>বন্ধ</button>
+  1158→              </div>
+  1159→              <div className="grid gap-2 md:grid-cols-2">
+  1160→                <input className={input} placeholder="লেবেল (বাড়ি/দোকান)" value={locForm.label} onChange={(e) => setLocForm({ ...locForm, label: e.target.value })} />
+  1161→                <input className={input} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে)" value={locForm.address} onChange={(e) => setLocForm({ ...locForm, address: e.target.value })} />
+  1162→              </div>
+  1163→              <div className="mt-2">
+  1164→                <MapPicker lat={locForm.lat} lng={locForm.lng} onChange={(la, ln, opts) => setLocForm((prev) => ({ ...prev, lat: la, lng: ln, address: opts?.autoAddress ? opts.autoAddress : prev.address }))} height={240} />
+  1165→              </div>
+  1166→              <button className={`${btn} mt-2 w-full`} disabled={busy} onClick={() => void saveUserLocation()}>ঠিকানা সেভ করুন (কাস্টমার প্যানেলে দেখাবে)</button>
+  1167→            </div>
+  1168→          )}
+  1169→          <p className="text-xs text-neutral-400">মোট {users.length} জন দেখানো হচ্ছে{canSeePass ? '। পাসওয়ার্ড দেখা/কপি/বদল + এডিট/ডিলিট শুধু admin/super_admin-এর জন্য' : ''}। ব্লক = লগইন/অর্ডার বন্ধ; ডিলিট = হিসাব না থাকলেই সম্ভব।</p>
+  1170→        </div>
+  1171→      )}
+  1172→
+  1173→      {tab === 'zones' && (
+  1174→        <div className="space-y-3">
+  1175→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+  1176→            <p className="mb-2 text-sm font-semibold">নতুন ডেলিভারি জোন</p>
+  1177→            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+  1178→              <input className={input} placeholder="জোনের নাম * (যেমন উত্তরা)" value={zoneForm.name} onChange={(e) => setZoneForm({ ...zoneForm, name: e.target.value })} />
+  1179→              <input className={input} placeholder="জেলা (ম্যাপে পিন বসালে অটো)" value={zoneForm.district} onChange={(e) => setZoneForm({ ...zoneForm, district: e.target.value })} />
+  1180→              <input className={input} placeholder="উপজেলা/থানা (অটো)" value={zoneForm.upazila} onChange={(e) => setZoneForm({ ...zoneForm, upazila: e.target.value })} />
+  1181→              <input className={input} placeholder="ডেলিভারি চার্জ ৳" inputMode="numeric" value={zoneForm.deliveryCharge} onChange={(e) => setZoneForm({ ...zoneForm, deliveryCharge: e.target.value })} />
+  1182→              <input className={input} placeholder="মিনিমাম অর্ডার ৳" inputMode="numeric" value={zoneForm.minOrder} onChange={(e) => setZoneForm({ ...zoneForm, minOrder: e.target.value })} />
+  1183→            </div>
+  1184→            {/* ম্যাপ-পিকার — জোনের কেন্দ্র পিন বসান; জেলা/উপজেলা অটো-ফিল হয় */}
+  1185→            <div className="mt-2">
+  1186→              <MapPicker
+  1187→                lat={zoneForm.lat ?? 23.7808}
+  1188→                lng={zoneForm.lng ?? 90.2794}
+  1189→                height={220}
+  1190→                onChange={(la, ln, opts) => {
+  1191→                  setZoneForm((prev) => ({
+  1192→                    ...prev,
+  1193→                    lat: la,
+  1194→                    lng: ln,
+  1195→                    ...(opts?.autoAddress && !prev.district ? { district: opts.autoAddress.split(',').map((s) => s.trim()).find((_, i, arr) => arr.length - 1 - i >= 3) ?? prev.district } : {}),
+  1196→                  }))
+  1197→                  void (async () => {
+  1198→                    try {
+  1199→                      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${ln}&zoom=12&addressdetails=1&accept-language=bn`, { signal: AbortSignal.timeout(8000) })
+  1200→                      const j = (await res.json()) as { address?: Record<string, string> }
+  1201→                      const a = j.address ?? {}
+  1202→                      setZoneForm((prev) => ({
+  1203→                        ...prev,
+  1204→                        district: prev.district || a.state_district || a.state || prev.district || '',
+
+[showing lines 825-1204 of 1520; use offset=1205 with limit to continue reading]

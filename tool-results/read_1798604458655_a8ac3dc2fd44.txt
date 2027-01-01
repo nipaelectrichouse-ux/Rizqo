@@ -1,0 +1,402 @@
+   700→      )}
+   701→
+   702→      {tab === 'products' && (
+   703→        <div className="space-y-3">
+   704→          <div className="flex justify-end">
+   705→            <button className={btn} onClick={() => setShowProdForm(!showProdForm)}>{showProdForm ? 'ফর্ম বন্ধ' : '+ নতুন প্রোডাক্ট'}</button>
+   706→          </div>
+   707→          {showProdForm && (
+   708→            <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+   709→              <p className="mb-2 text-sm font-semibold">নতুন প্রোডাক্ট + ভ্যারিয়েন্ট</p>
+   710→              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+   711→                <input className={input} placeholder="প্রোডাক্টের নাম *" value={prodForm.title} onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })} />
+   712→                <input className={input} placeholder="ব্র্যান্ড (যেমন BRB, Walton)" value={prodForm.brand} onChange={(e) => setProdForm({ ...prodForm, brand: e.target.value })} />
+   713→                <select className={input} value={prodForm.categoryId} onChange={(e) => setProdForm({ ...prodForm, categoryId: e.target.value })}>
+   714→                  <option value="">ক্যাটাগরি *</option>
+   715→                  {cats.filter((c) => c.isActive).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+   716→                </select>
+   717→                <select className={input} value={prodForm.stockMode} onChange={(e) => setProdForm({ ...prodForm, stockMode: e.target.value })}>
+   718→                  <option value="TRACKED">স্টক ট্র্যাকড</option><option value="UNLIMITED">আনলিমিটেড</option><option value="DEMAND_ONLY">ডিমান্ড কিউ</option>
+   719→                </select>
+   720→                <input className={input} placeholder="বাজার দাম (রিটেইল)" inputMode="numeric" value={prodForm.retailPrice} onChange={(e) => setProdForm({ ...prodForm, retailPrice: e.target.value })} />
+   721→                <input className={input} placeholder="আজকের পাইকারি দাম *" inputMode="numeric" value={prodForm.currentPrice} onChange={(e) => setProdForm({ ...prodForm, currentPrice: e.target.value })} />
+   722→                <input className={input} placeholder="ফ্লোর (সর্বনিম্ন)" inputMode="numeric" value={prodForm.floorPrice} onChange={(e) => setProdForm({ ...prodForm, floorPrice: e.target.value })} />
+   723→                <input className={input} placeholder="সিলিং (সর্বোচ্চ)" inputMode="numeric" value={prodForm.ceilingPrice} onChange={(e) => setProdForm({ ...prodForm, ceilingPrice: e.target.value })} />
+   724→                <input className={input} placeholder="SKU * (যেমন LED12W)" value={prodForm.sku} onChange={(e) => setProdForm({ ...prodForm, sku: e.target.value })} />
+   725→                <input className={input} placeholder="ইউনিট (পিস/বস্তা)" value={prodForm.unitName} onChange={(e) => setProdForm({ ...prodForm, unitName: e.target.value })} />
+   726→                <input className={input} placeholder="ইউনিট ক্যাপাসিটি" inputMode="numeric" value={prodForm.unitCapacity} onChange={(e) => setProdForm({ ...prodForm, unitCapacity: e.target.value })} />
+   727→                <input className={input} placeholder="ভ্যারিয়েন্ট দাম (খালি = আজকের দাম)" inputMode="numeric" value={prodForm.price} onChange={(e) => setProdForm({ ...prodForm, price: e.target.value })} />
+   728→                <input className={input} placeholder="স্টক (পিস)" inputMode="numeric" value={prodForm.stockQty} onChange={(e) => setProdForm({ ...prodForm, stockQty: e.target.value })} />
+   729→              </div>
+   730→              <textarea className={`${input} mt-2 w-full`} rows={2} placeholder="বর্ণনা" value={prodForm.description} onChange={(e) => setProdForm({ ...prodForm, description: e.target.value })} />
+   731→              {/* ছবি আপলোড — ImgBB (প্রথমটাই কার্ড-কভার) */}
+   732→              <div className="mt-2">
+   733→                <input
+   734→                  type="file"
+   735→                  accept="image/*"
+   736→                  multiple
+   737→                  className="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs"
+   738→                  onChange={(e) => { if (e.target.files?.length) void uploadImages(e.target.files) }}
+   739→                />
+   740→                <ImageManager images={prodForm.images} onChange={(imgs) => setProdForm((f) => ({ ...f, images: imgs }))} />
+   741→                <p className="mt-1 text-xs text-neutral-400">একসাথে একাধিক ছবি নির্বাচন করা যায় (সর্বোচ্চ ৮) — ImgBB-তে হোস্ট হয়। যেকোনো ছবিতে ★ চেপে সেটাকে ফিচার্ড (কভার) বানান; ◀ ▶ দিয়ে ক্রম ঠিক করুন।</p>
+   742→              </div>
+   743→              <button
+   744→                className={`${btn} mt-2`}
+   745→                disabled={busy || !prodForm.title || !prodForm.categoryId || !prodForm.currentPrice || !prodForm.sku || !prodForm.unitName}
+   746→                onClick={async () => {
+   747→                  setBusy(true)
+   748→                  try {
+   749→                    await apiFetch('/api/admin/products', {
+   750→                      body: {
+   751→                        title: prodForm.title, categoryId: prodForm.categoryId, stockMode: prodForm.stockMode,
+   752→                        ...(prodForm.brand ? { brand: prodForm.brand } : {}),
+   753→                        ...(prodForm.retailPrice ? { retailPrice: Number(prodForm.retailPrice) } : {}),
+   754→                        currentPrice: Number(prodForm.currentPrice),
+   755→                        ...(prodForm.floorPrice ? { floorPrice: Number(prodForm.floorPrice) } : {}),
+   756→                        ...(prodForm.ceilingPrice ? { ceilingPrice: Number(prodForm.ceilingPrice) } : {}),
+   757→                        ...(prodForm.description ? { description: prodForm.description } : {}),
+   758→                        ...(prodForm.images.length ? { imagesJson: prodForm.images } : {}),
+   759→                        variants: [{ sku: prodForm.sku, unitName: prodForm.unitName, unitCapacity: Number(prodForm.unitCapacity) || 1, ...(prodForm.price ? { price: Number(prodForm.price) } : {}), stockQty: Number(prodForm.stockQty) || 0 }],
+   760→                      },
+   761→                    })
+   762→                    setMsg('প্রোডাক্ট তৈরি হয়েছে ✔')
+   763→                    setProdForm({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] })
+   764→                    setShowProdForm(false)
+   765→                    await load()
+   766→                  } catch (e2) { setMsg(e2 instanceof ApiError ? e2.message : 'ব্যর্থ') }
+   767→                  setBusy(false)
+   768→                  setTimeout(() => setMsg(null), 3000)
+   769→                }}
+   770→              >প্রোডাক্ট তৈরি করুন</button>
+   771→              <p className="mt-1.5 text-xs text-neutral-400">SKU ইউনিক হতে হবে। স্টক পরে ওয়্যারহাউজ পেজ থেকেও ঢোকানো যাবে।</p>
+   772→            </div>
+   773→          )}
+   774→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+   775→          <table className="w-full text-sm">
+   776→            <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+   777→              <tr><th className="p-3">প্রোডাক্ট</th><th className="p-3">বাজার</th><th className="p-3">আজকের দাম</th><th className="p-3">সীমা</th><th className="p-3">স্টক</th><th className="p-3"></th></tr>
+   778→            </thead>
+   779→            <tbody>
+   780→              {products.map((p) => (
+   781→                <tr key={p.id} className="border-t border-neutral-100">
+   782→                  <td className="p-3 font-medium">{p.title}<br /><span className="text-xs text-neutral-400">{p.category?.name}</span></td>
+   783→                  <td className="p-3 text-neutral-500 line-through">৳{Number(p.retailPrice).toLocaleString('bn-BD')}</td>
+   784→                  <td className="p-3 font-bold text-teal-700">
+   785→                    {priceEdit?.id === p.id ? (
+   786→                      <div className="flex gap-1"><input className={`${input} w-24`} value={priceEdit.value} onChange={(e) => setPriceEdit({ id: p.id, value: e.target.value })} /><button className={btn} onClick={() => void savePrice()} disabled={busy}>সেভ</button></div>
+   787→                    ) : (
+   788→                      <>৳{Number(p.currentPrice).toLocaleString('bn-BD')}</>
+   789→                    )}
+   790→                  </td>
+   791→                  <td className="p-3 text-xs text-neutral-500">{p.floorPrice ? `৳${p.floorPrice}` : '—'} – {p.ceilingPrice ? `৳${p.ceilingPrice}` : '—'}</td>
+   792→                  <td className="p-3 text-xs">
+   793→                    {p.variants.length > 0
+   794→                      ? p.variants.map((v) => `${v.unitName}: ${v.stockQty}`).join(', ')
+   795→                      : stockEdit?.id === p.id ? (
+   796→                          <div className="flex gap-1"><input className={`${input} w-20`} inputMode="numeric" value={stockEdit.value} onChange={(e) => setStockEdit({ id: p.id, value: e.target.value })} /><button className={btn} onClick={() => void saveStock()} disabled={busy}>সেভ</button></div>
+   797→                        ) : (
+   798→                          <button className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-50" onClick={() => setStockEdit({ id: p.id, value: String(p.stockQty ?? 0) })} title="ভ্যারিয়েন্ট নেই — প্রোডাক্ট-লেভেল স্টক">স্টক: {p.stockQty ?? 0} ▾</button>
+   799→                        )}
+   800→                  </td>
+   801→                  <td className="p-3">
+   802→                    <div className="flex gap-1.5">
+   803→                      <button className={btn2} onClick={() => setPriceEdit({ id: p.id, value: String(p.currentPrice) })}>দাম বদল</button>
+   804→                      <button className={btn2} onClick={() => void openHistory(p)}>ইতিহাস</button>
+   805→                      <button className={btn2} onClick={() => {
+   806→                        const imgs = Array.isArray(p.imagesJson) ? (p.imagesJson as unknown[]).map(String).filter((x) => /^https?:\/\//.test(x)) : []
+   807→                        setEditImg({ id: p.id, title: p.title, images: imgs })
+   808→                      }}>ছবি</button>
+   809→                    </div>
+   810→                  </td>
+   811→                </tr>
+   812→              ))}
+   813→            </tbody>
+   814→          </table>
+   815→          {editImg && (
+   816→            <div className="m-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+   817→              <div className="mb-2 flex items-center justify-between">
+   818→                <p className="text-sm font-semibold text-teal-800">🖼️ ছবি ম্যানেজ — {editImg.title}</p>
+   819→                <button className={btn2} onClick={() => setEditImg(null)}>বন্ধ</button>
+   820→              </div>
+   821→              <ImageManager images={editImg.images} onChange={(imgs) => setEditImg((cur) => (cur ? { ...cur, images: imgs } : cur))} />
+   822→              <input
+   823→                ref={imgFileRef}
+   824→                type="file"
+   825→                accept="image/*"
+   826→                multiple
+   827→                className="hidden"
+   828→                onChange={(e) => { if (e.target.files?.length) void uploadImagesForEdit(e.target.files); e.target.value = '' }}
+   829→              />
+   830→              <div className="mt-2 flex flex-wrap gap-2">
+   831→                <button className={btn2} onClick={() => imgFileRef.current?.click()}>+ নতুন ছবি যোগ (একাধিক)</button>
+   832→                <button className={btn} disabled={busy} onClick={() => void saveProductImages()}>সেভ করুন ({editImg.images.length} ছবি)</button>
+   833→              </div>
+   834→              <p className="mt-1 text-xs text-neutral-500">যেকোনো ছবিতে ★ চাপলে সেটা ফিচার্ড/কভার হবে — স্টোরফ্রন্ট কার্ডে প্রথমেই দেখা যাবে।</p>
+   835→            </div>
+   836→          )}
+   837→          <p className="border-t border-neutral-100 p-3 text-xs text-neutral-400">দাম কমালে &quot;দাম কমলে জানান&quot; ওয়াচকারীরা স্বয়ংক্রিয় পুশ পাবেন। floor/ceiling সীমা সম্মানিত হয়।</p>
+   838→          </div>
+   839→        </div>
+   840→      )}
+   841→
+   842→      {/* রিভিউ মডারেশন */}
+   843→      {tab === 'reviews' && (
+   844→        <div className="space-y-3">
+   845→          <p className="text-sm text-neutral-500">কাস্টমারদের রিভিউ — অনুপযুক্ত হলে লুকান (স্টোরে সাথে সাথে অদৃশ্য হবে)।</p>
+   846→          {adminReviews.length === 0 && (
+   847→            <div className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">এখনো কোনো রিভিউ নেই</div>
+   848→          )}
+   849→          {/* প্রশ্ন-উত্তর মডারেশন */}
+   850→          <div className="mt-2 flex items-center justify-between">
+   851→            <h3 className="text-sm font-bold">প্রশ্ন-উত্তর মডারেশন <span className="text-xs font-normal text-neutral-400">({adminQuestions.length.toLocaleString('bn-BD')})</span></h3>
+   852→            <button className={btn2} onClick={() => void loadQuestions()}>প্রশ্ন লোড</button>
+   853→          </div>
+   854→          <p className="text-xs text-neutral-500">কাস্টমারের প্রশ্নে সরাসরি পণ্য পেজেই উত্তর দেওয়া যায় (নিচের বক্সে লিখে Enter)। অনুপযুক্ত হলে &quot;লুকান&quot; চাপুন — প্রশ্নটি তখন শুধু প্রশ্নকর্তা নিজে দেখবে, অন্য কাস্টমার দেখবে না।</p>
+   855→          {adminQuestions.length === 0 && (
+   856→            <div className="rounded-xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-400">কোনো প্রশ্ন নেই — প্রশ্ন লোড চাপুন</div>
+   857→          )}
+   858→          {adminQuestions.map((qq) => (
+   859→            <article key={qq.id} className={`rounded-xl border bg-white p-4 shadow-sm ${qq.isActive ? 'border-neutral-200' : 'border-red-200 bg-red-50/40'}`}>
+   860→              <div className="flex flex-wrap items-start justify-between gap-2">
+   861→                <div className="min-w-0 flex-1">
+   862→                  <p className="text-sm font-semibold">
+   863→                    {qq.product?.title ?? 'প্রোডাক্ট'}
+   864→                    {!qq.isActive && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-600">লুকানো</span>}
+   865→                  </p>
+   866→                  <p className="mt-1 text-sm text-neutral-700"><b>প্রশ্ন:</b> {qq.question}</p>
+   867→                  <p className="mt-0.5 text-xs text-neutral-400">{qq.user?.name ?? '—'} ({qq.user?.phone}) · {new Date(qq.createdAt).toLocaleDateString('bn-BD')}</p>
+   868→                  {qq.answers.map((a) => (
+   869→                    <p key={a.id} className="mt-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs text-neutral-700">
+   870→                      <b className="text-teal-700">{a.user?.name}:</b> {a.answer}
+   871→                    </p>
+   872→                  ))}
+   873→                  {/* ইনলাইন উত্তর — প্যানেল থেকেই সরাসরি উত্তর (কাস্টমার দেখবে 'রিজকো স্টাফ') */}
+   874→                  <div className="mt-2 flex items-center gap-2">
+   875→                    <input
+   876→                      value={answerDrafts[qq.id] ?? ''}
+   877→                      onChange={(e) => setAnswerDrafts((d) => ({ ...d, [qq.id]: e.target.value }))}
+   878→                      onKeyDown={(e) => { if (e.key === 'Enter') void answerQuestion(qq.id) }}
+   879→                      placeholder="উত্তর লিখে Enter চাপুন…"
+   880→                      className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs outline-none focus:border-teal-500"
+   881→                    />
+   882→                    <button className={btn} disabled={!(answerDrafts[qq.id] ?? '').trim()} onClick={() => void answerQuestion(qq.id)}>উত্তর দিন</button>
+   883→                  </div>
+   884→                </div>
+   885→                <div className="flex gap-1.5">
+   886→                  {qq.isActive ? (
+   887→                    <button className={`${btn2} text-red-600`} onClick={() => void toggleQuestion(qq.id, false)}>লুকান</button>
+   888→                  ) : (
+   889→                    <button className={btn2} onClick={() => void toggleQuestion(qq.id, true)}>চালু করুন</button>
+   890→                  )}
+   891→                  <a className={btn2} href={`/product/${qq.product?.slug ?? ''}`} target="_blank" rel="noreferrer">পেজে যান</a>
+   892→                </div>
+   893→              </div>
+   894→            </article>
+   895→          ))}
+   896→          {adminReviews.map((r) => (
+   897→            <article key={r.id} className={`rounded-xl border bg-white p-4 shadow-sm ${r.isActive ? 'border-neutral-200' : 'border-red-200 bg-red-50/40'}`}>
+   898→              <div className="flex flex-wrap items-start justify-between gap-2">
+   899→                <div className="min-w-0 flex-1">
+   900→                  <p className="text-sm font-semibold">
+   901→                    {r.product?.title ?? 'প্রোডাক্ট'}
+   902→                    <span className="ml-2 text-amber-500">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
+   903→                    {!r.isActive && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-600">লুকানো</span>}
+   904→                    {r.isVerifiedPurchase && <span className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-700">ভেরিফায়েড ক্রয়</span>}
+   905→                  </p>
+   906→                  <p className="mt-0.5 text-xs text-neutral-400">{r.user?.name ?? '—'} ({r.user?.phone}) · {new Date(r.createdAt).toLocaleDateString('bn-BD')}</p>
+   907→                  {r.comment && <p className="mt-1 text-sm text-neutral-600">{r.comment}</p>}
+   908→                  {/* ছবি-সহ রিভিউ — কাস্টমার পাঠানো ছবিগুলো মডারেশনে দেখা */}
+   909→                  {(Array.isArray(r.imagesJson)
+   910→                    ? (r.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string')
+   911→                    : []
+   912→                  ).length > 0 && (
+   913→                    <div className="mt-2 flex flex-wrap gap-2">
+   914→                      {((Array.isArray(r.imagesJson) ? (r.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string') : [])).map((u) => (
+   915→                        // eslint-disable-next-line @next/next/no-img-element
+   916→                        <img key={u} src={u} alt="রিভিউ ছবি" className="h-16 w-16 rounded-lg border border-neutral-200 object-cover" />
+   917→                      ))}
+   918→                    </div>
+   919→                  )}
+   920→                </div>
+   921→                <div className="flex gap-1.5">
+   922→                  {r.isActive ? (
+   923→                    <button className={`${btn2} text-red-600`} onClick={() => void toggleReview(r.id, false)}>লুকান</button>
+   924→                  ) : (
+   925→                    <button className={btn2} onClick={() => void toggleReview(r.id, true)}>চালু করুন</button>
+   926→                  )}
+   927→                </div>
+   928→              </div>
+   929→            </article>
+   930→          ))}
+   931→        </div>
+   932→      )}
+   933→
+   934→      {tab === 'demand' && (
+   935→        <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   936→          <p className="mb-2 text-sm font-semibold">কাস্টমাররা যা চেয়েছে — সোর্সিং প্রায়োরিটি (§৫.৭)</p>
+   937→          <ul className="divide-y divide-neutral-100">
+   938→            {demands.map((d, i) => (
+   939→              <li key={String(d.id ?? i)} className="flex items-center justify-between py-2 text-sm">
+   940→                <span>{String(d.keyword)} <span className="text-xs text-neutral-400">· {String(d.status)}</span></span>
+   941→                <span className="text-xs font-medium text-teal-700">{String(d.requestCount)} চাহিদা · স্কোর {Number(d.score).toFixed(0)}</span>
+   942→              </li>
+   943→            ))}
+   944→            {demands.length === 0 && <li className="py-6 text-center text-sm text-neutral-400">এখনো কোনো চাহিদা নেই</li>}
+   945→          </ul>
+   946→        </div>
+   947→      )}
+   948→
+   949→      {tab === 'push' && (
+   950→        <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+   951→          <p className="mb-2 text-sm font-semibold">পুশ কম্পোজার (§৫.১০)</p>
+   952→          <div className="space-y-2">
+   953→            <input className={`${input} w-full`} placeholder="শিরোনাম (যেমন: আজকের পাইকারি দাম)" value={pushForm.title} onChange={(e) => setPushForm({ ...pushForm, title: e.target.value })} />
+   954→            <textarea className={`${input} w-full`} rows={2} placeholder="বার্তা" value={pushForm.body} onChange={(e) => setPushForm({ ...pushForm, body: e.target.value })} />
+   955→            <div className="flex gap-2">
+   956→              <select className={input} value={pushForm.priority} onChange={(e) => setPushForm({ ...pushForm, priority: e.target.value })}>
+   957→                <option value="NORMAL">NORMAL</option><option value="HIGH">HIGH (নীরব-সময় ভাঙে)</option><option value="LOW">LOW</option>
+   958→              </select>
+   959→              <input className={`${input} flex-1`} placeholder="নির্দিষ্ট userId (কমা-আলাদা; খালি = সবাই)" value={pushForm.userIds} onChange={(e) => setPushForm({ ...pushForm, userIds: e.target.value })} />
+   960→            </div>
+   961→            <button className={btn} onClick={() => void sendPush()} disabled={busy || !pushForm.title || !pushForm.body}>পাঠান</button>
+   962→            <p className="text-xs text-neutral-400">দিনে ইউজারপ্রতি সর্বোচ্চ ২-৩টি মার্কেটিং পুশ; ২২:০০–৮:০০ (ঢাকা) এ HIGH ছাড়া পাঠানো হয় না — সকাল ৮টায় শিডিউল হবে।</p>
+   963→          </div>
+   964→        </div>
+   965→      )}
+   966→
+   967→      {/* বাকি খাতা ট্যাব বাদ — পেমেন্ট এখন শুধু COD/ওয়ালেট */}
+   968→
+   969→      {tab === 'audit' && (
+   970→        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+   971→          <p className="border-b border-neutral-100 p-3 text-sm font-semibold">অডিট লগ (append-only — কে কী করেছে, কবে)</p>
+   972→          <div className="max-h-[65vh] overflow-y-auto">
+   973→            <table className="w-full text-sm">
+   974→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+   975→                <tr><th className="p-3">সময়</th><th className="p-3">কে</th><th className="p-3">কাজ</th><th className="p-3">টার্গেট</th></tr>
+   976→              </thead>
+   977→              <tbody>
+   978→                {auditLogs.map((l) => (
+   979→                  <tr key={l.id} className="border-t border-neutral-100">
+   980→                    <td className="p-3 text-xs text-neutral-500">{bnTime(l.createdAt)}</td>
+   981→                    <td className="p-3 text-xs">{l.actor?.name ?? '—'} <span className="text-neutral-400">({roleBn(l.actor?.role)})</span></td>
+   982→                    <td className="p-3"><span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs">{l.action}</span></td>
+   983→                    <td className="p-3 text-xs text-neutral-500">{l.entityType ? `${l.entityType} ${(l.entityId ?? '').slice(0, 10)}` : '—'}</td>
+   984→                  </tr>
+   985→                ))}
+   986→              </tbody>
+   987→            </table>
+   988→            {auditLogs.length === 0 && <p className="p-8 text-center text-sm text-neutral-400">কোনো অডিট লগ নেই</p>}
+   989→          </div>
+   990→        </div>
+   991→      )}
+   992→
+   993→      {tab === 'reports' && (
+   994→        <div className="space-y-3">
+   995→          {!report ? (
+   996→            <p className="rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>
+   997→          ) : (
+   998→            <>
+   999→              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+  1000→                {([['আজকের অর্ডার', report.ordersToday, ''], ['৭ দিনের অর্ডার', report.orders7d, ''], ['৩০ দিনের অর্ডার', report.orders30d, ''], ['৩০ দিনে রেভিনিউ (ডেলিভারি)', Number(report.revenue30d), '']] as const).map(([l, v]) => (
+  1001→                  <div key={String(l)} className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">{l}</p><p className="text-lg font-bold text-teal-700">{typeof v === 'number' && String(l).includes('রেভিনিউ') ? taka(v) : String(v)}</p></div>
+  1002→                ))}
+  1003→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">অপেক্ষমাণ অর্ডার</p><p className="text-lg font-bold text-amber-600">{report.pendingOrders}</p></div>
+  1004→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">কাস্টমার</p><p className="text-lg font-bold">{report.customers}</p></div>
+  1005→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">সচল প্রোডাক্ট</p><p className="text-lg font-bold">{report.activeProducts}</p></div>
+  1006→                <div className="rounded-xl border border-neutral-200 bg-white p-3 shadow-sm"><p className="text-xs text-neutral-500">কুপন ছাড় (৩০ দিন)</p><p className="text-lg font-bold text-neutral-700">{taka(Number(report.couponDiscount30d))}</p></div>
+  1007→              </div>
+  1008→              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1009→                <p className="mb-2 text-sm font-semibold">টপ বিক্রি প্রোডাক্ট (৩০ দিন)</p>
+  1010→                <ul className="divide-y divide-neutral-100">
+  1011→                  {report.topProducts.map((t) => (
+  1012→                    <li key={t.name} className="flex items-center justify-between py-2 text-sm"><span>{t.name}</span><span className="text-xs font-medium text-teal-700">{t.qty} ইউনিট · {taka(t.amount)}</span></li>
+  1013→                  ))}
+  1014→                  {report.topProducts.length === 0 && <li className="py-4 text-center text-sm text-neutral-400">এখনো বিক্রি নেই</li>}
+  1015→                </ul>
+  1016→              </div>
+  1017→              {report.lowStock.length > 0 && (
+  1018→                <div className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm">
+  1019→                  <p className="mb-2 text-sm font-semibold text-red-700">স্টক কম (রিঅর্ডার করুন)</p>
+  1020→                  <ul className="text-sm text-red-800">
+  1021→                    {report.lowStock.map((v) => <li key={v.sku} className="py-0.5">{v.product.title} — {v.unitName}: {v.stockQty} (সীমা {v.lowStockThreshold})</li>)}
+  1022→                  </ul>
+  1023→                </div>
+  1024→              )}
+  1025→              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+  1026→                {/* সেলস চার্ট — রেভিনিউ (বার) + অর্ডার-সংখ্যা (লাইন), ৭/১৪/৩০ দিন */}
+  1027→                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+  1028→                  <p className="text-sm font-semibold">দৈনিক বিক্রি-গ্রাফ — রেভিনিউ ও অর্ডার</p>
+  1029→                  <div className="flex gap-1">
+  1030→                    {[7, 14, 30].map((r) => (
+  1031→                      <button
+  1032→                        key={r}
+  1033→                        onClick={() => { setReportRange(r); void loadReport(r) }}
+  1034→                        className={`rounded-lg px-2.5 py-1 text-xs font-bold ${reportRange === r ? 'bg-teal-600 text-white' : 'border border-neutral-300 text-neutral-600 hover:bg-neutral-50'}`}
+  1035→                      >{bnNum(r)} দিন</button>
+  1036→                    ))}
+  1037→                  </div>
+  1038→                </div>
+  1039→                <p className="mb-2 text-xs text-neutral-500">
+  1040→                  মোট রেভিনিউ (ডেলিভারি): <b className="text-teal-700">{taka(Number(report.chartRevenue ?? 0))}</b> · মোট অর্ডার: <b className="text-orange-600">{bnNum(Number(report.chartOrders ?? 0))}</b>
+  1041→                </p>
+  1042→                <SalesChart data={report.dailySales} />
+  1043→                <div className="mt-2 flex items-center gap-4 text-[11px] text-neutral-500">
+  1044→                  <span className="flex items-center gap-1"><span className="h-2.5 w-3 rounded-sm bg-teal-500" /> রেভিনিউ (ডেলিভারি)</span>
+  1045→                  <span className="flex items-center gap-1"><span className="h-0.5 w-4 bg-orange-500" /> অর্ডার-সংখ্যা</span>
+  1046→                </div>
+  1047→              </div>
+  1048→            </>
+  1049→          )}
+  1050→        </div>
+  1051→      )}
+  1052→
+  1053→      {tab === 'categories' && (
+  1054→        <div className="space-y-3">
+  1055→          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+  1056→            <p className="mb-2 text-sm font-semibold">নতুন ক্যাটাগরি</p>
+  1057→            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+  1058→              <input className={input} placeholder="নাম * (যেমন ইলেকট্রিক্যাল)" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} />
+  1059→              <input className={input} placeholder="slug (খালি = অটো)" value={catForm.slug} onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })} />
+  1060→              <select className={input} value={catForm.deliveryGroup} onChange={(e) => setCatForm({ ...catForm, deliveryGroup: e.target.value })}>
+  1061→                <option value="REGULAR">REGULAR (সাধারণ)</option><option value="HEAVY">HEAVY (ভারী)</option><option value="FRAGILE">FRAGILE (ভঙ্গুর)</option><option value="FOOD">FOOD (খাদ্য)</option>
+  1062→              </select>
+  1063→              <input className={input} placeholder="ক্রম" inputMode="numeric" value={catForm.sortOrder} onChange={(e) => setCatForm({ ...catForm, sortOrder: e.target.value })} />
+  1064→            </div>
+  1065→            <button className={`${btn} mt-2`} disabled={busy || !catForm.name} onClick={async () => {
+  1066→              setBusy(true)
+  1067→              try {
+  1068→                await apiFetch('/api/admin/categories', { body: { name: catForm.name, ...(catForm.slug ? { slug: catForm.slug } : {}), deliveryGroup: catForm.deliveryGroup, sortOrder: Number(catForm.sortOrder) || 0 } })
+  1069→                setMsg('ক্যাটাগরি তৈরি হয়েছে ✔'); setCatForm({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' }); await loadCats()
+  1070→              } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ') }
+  1071→              setBusy(false); setTimeout(() => setMsg(null), 3000)
+  1072→            }}>তৈরি করুন</button>
+  1073→          </div>
+  1074→          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+  1075→            <table className="w-full text-sm">
+  1076→              <thead className="bg-neutral-50 text-left text-xs text-neutral-500"><tr><th className="p-3">ক্যাটাগরি</th><th className="p-3">গ্রুপ</th><th className="p-3">প্রোডাক্ট</th><th className="p-3">অবস্থা</th><th className="p-3"></th></tr></thead>
+  1077→              <tbody>
+  1078→                {cats.map((c) => (
+  1079→                  <tr key={c.id} className="border-t border-neutral-100">
+  1080→                    <td className="p-3 font-medium">{c.name}<br /><span className="text-xs text-neutral-400">{c.slug} · ক্রম {c.sortOrder}</span></td>
+  1081→                    <td className="p-3 text-xs">{deliveryGroupBn(c.deliveryGroup)}</td>
+  1082→                    <td className="p-3 text-xs">{c.productCount ?? 0}</td>
+  1083→                    <td className="p-3 text-xs">{c.isActive ? <span className="text-green-700">সচল</span> : <span className="text-neutral-400">বন্ধ</span>}</td>
+  1084→                    <td className="p-3"><button className={btn2} onClick={async () => {
+  1085→                      try { await apiFetch('/api/admin/categories', { method: 'PATCH', body: { id: c.id, isActive: !c.isActive } }); await loadCats() } catch (e) { setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ'); setTimeout(() => setMsg(null), 2500) }
+  1086→                    }}>{c.isActive ? 'বন্ধ করুন' : 'চালু করুন'}</button></td>
+  1087→                  </tr>
+  1088→                ))}
+  1089→                {cats.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-sm text-neutral-400">কোনো ক্যাটাগরি নেই</td></tr>}
+  1090→              </tbody>
+  1091→            </table>
+  1092→          </div>
+  1093→        </div>
+  1094→      )}
+  1095→
+  1096→      {tab === 'users' && (
+  1097→        <div className="space-y-3">
+  1098→          {/* নতুন ইউজার তৈরি — যেকোনো রোল (admin/super_admin) */}
+  1099→          {canSeePass && (
+
+[showing lines 700-1099 of 1698; use offset=1100 with limit to continue reading]

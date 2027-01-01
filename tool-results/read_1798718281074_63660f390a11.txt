@@ -1,0 +1,552 @@
+     1→'use client'
+     2→
+     3→/**
+     4→ * রিজকো — অ্যাডমিন ERP (§৭): অর্ডার ম্যানেজমেন্ট, প্রোডাক্ট/দাম (ইতিহাসসহ), চাহিদা কিউ,
+     5→ * পুশ কম্পোজার, প্রশ্ন-উত্তর/রিভিউ মডারেশন, অডিট লগ। ফোন মাস্কড (017***678) —
+     6→ * রিভিল POST /api/admin/reveal-phone, প্রতিবার AuditLog('PHONE_REVEAL') হয়।
+     7→ * (বাকি খাতা সিস্টেম বাদ — পেমেন্ট শুধু COD/ওয়ালেট।)
+     8→ */
+     9→import { useCallback, useEffect, useRef, useState } from 'react'
+    10→import Link from 'next/link'
+    11→import { useRouter } from 'next/navigation'
+    12→import { useAuthStore } from '@/stores/auth'
+    13→import { apiFetch, ApiError } from '@/lib/api-client'
+    14→import { SyncBadge } from '@/components/sync-badge'
+    15→import { startSyncLoop } from '@/lib/sync/client'
+    16→import { useLiveSync } from '@/lib/realtime'
+    17→import { MapPicker } from '@/components/shop/MapPicker'
+    18→import { PinMap } from '@/components/shop/PinMap'
+    19→import { payBn, roleBn, deliveryGroupBn, bannerPositionBn, bnNum, STATUS_BN, STATUS_CLS, statusGroup } from '@/lib/format'
+    20→import { SalesChart } from '@/app/admin/SalesChart'
+    21→import type { GrowthConfig } from '@/lib/growth'
+    22→
+    23→/** Uint8Array → base64 — চাংক-করে কনভার্ট (spread দিলে বড় ছবিতে কলস্ট্যাক ওভারফ্লো) */
+    24→function bytesToBase64(bytes: Uint8Array): string {
+    25→  let bin = ''
+    26→  const CHUNK = 0x8000
+    27→  for (let i = 0; i < bytes.length; i += CHUNK) {
+    28→    bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
+    29→  }
+    30→  return btoa(bin)
+    31→}
+    32→
+    33→/** ক্লায়েন্ট-সাইড কম্প্রেশন — বড় ছবি ক্যানভাসে 1600px-এ ছোট করে JPEG base64.
+    34→ *  Vercel serverless-এ ৪.৫MB বডি-লিমিট — কম্প্রেশন ছাড়া ≳৩.৩MB ফোন-ছবিতে
+    35→ *  আপলোড সাইলেন্টলি ফেল করত (ডেভে চলত, প্রোডাকশনে হত না)। সাথে ImgBB-ও দ্রুত হয়। */
+    36→const MAX_IMG_DIM = 1600
+    37→async function compressImage(file: File): Promise<string> {
+    38→  try {
+    39→    const bitmap = await createImageBitmap(file)
+    40→    const scale = Math.min(1, MAX_IMG_DIM / Math.max(bitmap.width, bitmap.height))
+    41→    const w = Math.max(1, Math.round(bitmap.width * scale))
+    42→    const h = Math.max(1, Math.round(bitmap.height * scale))
+    43→    const canvas = document.createElement('canvas')
+    44→    canvas.width = w
+    45→    canvas.height = h
+    46→    const ctx = canvas.getContext('2d')
+    47→    if (!ctx) throw new Error('canvas নেই')
+    48→    ctx.drawImage(bitmap, 0, 0, w, h)
+    49→    bitmap.close()
+    50→    const dataUrl = canvas.toDataURL('image/jpeg', 0.82)
+    51→    const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+    52→    if (b64.length > 100) return b64
+    53→    throw new Error('খালি ক্যানভাস')
+    54→  } catch {
+    55→    // কম্প্রেশন সম্ভব নয় (ওয়েবভিউ/অসমর্থিত ফরম্যাট) — আগের raw-ফাইল আচরণ
+    56→    const buf = await file.arrayBuffer()
+    57→    return bytesToBase64(new Uint8Array(buf))
+    58→  }
+    59→}
+    60→
+    61→const NEXT_STEPS: Record<string, { status: string; label: string }[]> = {
+    62→  PENDING: [{ status: 'CONFIRMED', label: 'নিশ্চিত করুন' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    63→  CONFIRMED: [{ status: 'PACKING', label: 'প্যাকিং শুরু' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    64→  PACKING: [{ status: 'READY', label: 'প্রস্তুত' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    65→  READY: [{ status: 'ASSIGNED', label: 'রাইডার দিন' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    66→  ASSIGNED: [{ status: 'CANCELLED', label: 'বাতিল' }],
+    67→  PICKED_UP: [],
+    68→  ON_THE_WAY: [{ status: 'CANCELLED', label: 'বাতিল' }],
+    69→  FAILED: [{ status: 'ASSIGNED', label: 'আবার রাইডার দিন' }, { status: 'RETURNED', label: 'স্টকে ফেরত' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    70→  DELIVERED: [{ status: 'RETURNED', label: 'রিটার্ন' }],
+    71→  CANCELLED: [], RETURNED: [],
+    72→}
+    73→
+    74→/** ছবি ম্যানেজার — মাল্টি-ফটো + যেকোনো ছবি ফিচার্ড (প্রথম ঘরে এনে) */
+    75→function ImageManager({ images, onChange }: { images: string[]; onChange: (imgs: string[]) => void }) {
+    76→  const setFeatured = (idx: number): void => {
+    77→    if (idx === 0) return
+    78→    const next = [...images]
+    79→    const [pick] = next.splice(idx, 1)
+    80→    onChange([pick, ...next])
+    81→  }
+    82→  const move = (idx: number, dir: -1 | 1): void => {
+    83→    const j = idx + dir
+    84→    if (j < 0 || j >= images.length) return
+    85→    const next = [...images]
+    86→    ;[next[idx], next[j]] = [next[j], next[idx]]
+    87→    onChange(next)
+    88→  }
+    89→  const remove = (idx: number): void => {
+    90→    onChange(images.filter((_, i) => i !== idx))
+    91→  }
+    92→  if (images.length === 0) return null
+    93→  return (
+    94→    <div className="mt-2 flex flex-wrap gap-2">
+    95→      {images.map((url, i) => (
+    96→        <div key={`${url}-${i}`} className={`relative rounded-lg border-2 p-0.5 ${i === 0 ? 'border-teal-500 bg-teal-50' : 'border-neutral-200'}`}>
+    97→          {/* eslint-disable-next-line @next/next/no-img-element */}
+    98→          <img src={url} alt={`ছবি ${i + 1}`} className="h-16 w-16 rounded-md object-cover" />
+    99→          {i === 0 ? (
+   100→            <span className="absolute -top-2 left-0 rounded-full bg-teal-600 px-1.5 py-0.5 text-[9px] font-bold text-white">★ ফিচার্ড</span>
+   101→          ) : (
+   102→            <button onClick={() => setFeatured(i)} title="এটাকে ফিচার্ড ছবি করুন"
+   103→              className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-[11px] text-white shadow"
+   104→              aria-label="ফিচার্ড করুন">★</button>
+   105→          )}
+   106→          <div className="mt-0.5 flex items-center justify-center gap-0.5 pb-0.5">
+   107→            <button onClick={() => move(i, -1)} disabled={i === 0} className="flex min-h-8 min-w-8 justify-center px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="আগে সরান">◀</button>
+   108→            <button onClick={() => remove(i)} className="flex min-h-8 min-w-8 justify-center px-1 text-[11px] text-red-500" aria-label="ছবি সরান">✕</button>
+   109→            <button onClick={() => move(i, 1)} disabled={i === images.length - 1} className="flex min-h-8 min-w-8 justify-center px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="পরে সরান">▶</button>
+   110→          </div>
+   111→        </div>
+   112→      ))}
+   113→    </div>
+   114→  )
+   115→}
+   116→
+   117→interface AdminOrder {
+   118→  id: string; orderNo: string; status: string; total: string; savingsAmount: string; paymentMethod: string
+   119→  customerId: string; riderId: string | null; updatedAt?: string
+   120→  otpAttempts?: number
+   121→  statusNote?: string | null // FAILED/RETURNED কারণ — লিস্টে সরাসরি দেখায়
+   122→  customer?: { name?: string; phone?: string }
+   123→  rider?: { name?: string; phone?: string } | null
+   124→  location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
+   125→  // অর্ডারের সময়ের ঠিকানা-স্ন্যাপশট — সেভ-করা লোকেশন মুছলেও এগুলো থাকে
+   126→  shippingAddress?: string | null
+   127→  shippingLat?: number | null
+   128→  shippingLng?: number | null
+   129→  items?: { productNameSnapshot?: string; quantity?: number; unitName?: string; lineTotal?: string }[]
+   130→}
+   131→
+   132→/** অর্ডারের ঠিকানা/পিন — লোকেশন মুছে গেলে স্ন্যাপশট ফলব্যাক */
+   133→function orderAddr(o: AdminOrder): { address: string | null; lat: number | null; lng: number | null } {
+   134→  return {
+   135→    address: o.location?.address ?? o.shippingAddress ?? null,
+   136→    lat: (o.location?.lat ?? o.shippingLat ?? null) as number | null,
+   137→    lng: (o.location?.lng ?? o.shippingLng ?? null) as number | null,
+   138→  }
+   139→}
+   140→
+   141→/** ISO → datetime-local ইনপুট-ভ্যালু (YYYY-MM-DDTHH:mm) — ফ্ল্যাশ-সেল কাউন্টডাউন সেটার */
+   142→function toLocalInput(iso: string): string {
+   143→  const d = new Date(iso)
+   144→  if (Number.isNaN(d.getTime())) return ''
+   145→  const pad = (n: number): string => String(n).padStart(2, '0')
+   146→  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+   147→}
+   148→interface AdminProduct {
+   149→  id: string; title: string; currentPrice: string; retailPrice: string; floorPrice: string | null; ceilingPrice: string | null; isActive: boolean
+   150→  stockQty?: number // ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক
+   151→  imagesJson?: unknown
+   152→  category?: { name?: string }
+   153→  // পূর্ণ-এডিট মোডাল + ডিল পিকার — GET /api/admin/products থেকে আসে
+   154→  categoryId?: string
+   155→  brand?: string | null
+   156→  description?: string | null
+   157→  tokenOnly?: boolean
+   158→  variants: { id: string; sku: string; unitName: string; price: string; stockQty: number }[]
+   159→}
+   160→
+   161→interface AdminReviewRow {
+   162→  id: string; rating: number; title: string | null; comment: string | null
+   163→  imagesJson?: unknown
+   164→  isVerifiedPurchase: boolean; isActive: boolean; createdAt: string
+   165→  product: { id: string; title: string; slug: string }
+   166→  user: { name: string | null; phone: string }
+   167→}
+   168→interface AdminQuestionRow {
+   169→  id: string; question: string; isActive: boolean; createdAt: string
+   170→  product: { id: string; title: string; slug: string }
+   171→  user: { name: string | null; phone: string }
+   172→  answers: { id: string; answer: string; createdAt: string; user: { name: string | null; role: string } }[]
+   173→}
+   174→interface AuditRow {
+   175→  id: string; action: string; entityType?: string | null; entityId?: string | null; ip?: string | null; createdAt: string
+   176→  metaJson?: Record<string, unknown> | null
+   177→  actor?: { name?: string; role?: string } | null
+   178→}
+   179→interface PriceHistEntry { id: string; previousPrice?: string | null; price: string; reason?: string | null; changedAt: string }
+   180→interface CategoryRow { id: string; name: string; slug: string; deliveryGroup: string; sortOrder: number; isActive: boolean; productCount?: number }
+   181→interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; lat?: number | null; lng?: number | null; radiusKm?: number | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
+   182→interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; pointsBalance?: number; createdAt: string }
+   183→interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
+   184→interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
+   185→/** ফ্ল্যাশ ডিল — /api/admin/deals (Decimal ঘরগুলো JSON-এ string হয়ে আসে — Number() করে দেখাতে হয়) */
+   186→interface DealRow {
+   187→  id: string; title: string; subtitle: string | null; note: string | null; gift: string | null; message: string | null
+   188→  discountType: 'PERCENT' | 'FLAT'; discountValue: string | number
+   189→  freeDelivery: boolean; tokenOnly: boolean
+   190→  startsAt: string | null; endsAt: string | null; isActive: boolean
+   191→  createdAt: string; updatedAt: string
+   192→  items: { id: string; productId: string; product?: { id: string; title: string; currentPrice: string; retailPrice: string; imagesJson: unknown; isActive: boolean } | null }[]
+   193→}
+   194→interface ReportData {
+   195→  [key: string]: unknown
+   196→  ordersToday: number; orders7d: number; orders30d: number; revenue30d: string; customers: number; riders: number
+   197→  pendingOrders: number; activeProducts: number; couponDiscount30d: string
+   198→  topProducts: { name: string; qty: number; amount: number }[]
+   199→  lowStock: { sku: string; unitName: string; stockQty: number; lowStockThreshold: number; product: { title: string } }[]
+   200→  dailySales: { date: string; revenue: number; orders: number }[]
+   201→  chartRange?: number; chartRevenue?: number; chartOrders?: number
+   202→}
+   203→
+   204→const taka = (n: unknown): string => `৳${Number(n ?? 0).toLocaleString('bn-BD')}`
+   205→const bnTime = (iso: unknown): string => {
+   206→  const t = Date.parse(String(iso ?? ''))
+   207→  return Number.isNaN(t) ? '' : new Date(t).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+   208→}
+   209→
+   210→/** imagesJson (JSON-string বা অ্যারে) থেকে প্রথম http-ছবি — ডিফেনসিভ পার্স (ডিল/পিকার থাম্বনেইল) */
+   211→function firstImg(imagesJson: unknown): string {
+   212→  try {
+   213→    const arr = typeof imagesJson === 'string' ? (JSON.parse(imagesJson) as unknown) : imagesJson
+   214→    if (Array.isArray(arr)) return arr.map(String).find((u) => /^https?:\/\//.test(u)) ?? ''
+   215→  } catch { /* ভাঙা JSON — ফলব্যাক */ }
+   216→  return ''
+   217→}
+   218→
+   219→const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
+   220→const btn2 = 'rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-100'
+   221→const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
+   222→
+   223→export default function AdminPanel() {
+   224→  const router = useRouter()
+   225→  const { status: authStatus, user, logout, init } = useAuthStore()
+   226→  const [tab, setTab] = useState<'orders' | 'products' | 'deals' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
+   227→  const [orders, setOrders] = useState<AdminOrder[]>([])
+   228→  // অর্ডার-লিস্ট ফিল্টার — স্ট্যাটাস-গ্রুপ চিপ থেকে (সব/নতুন/প্রক্রিয়াধীন/সম্পন্ন/ব্যর্থ)
+   229→  const [orderGroup, setOrderGroup] = useState<'all' | 'new' | 'processing' | 'done' | 'bad'>('all')
+   230→  const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
+   231→  const [products, setProducts] = useState<AdminProduct[]>([])
+   232→  const [demands, setDemands] = useState<Record<string, unknown>[]>([])
+   233→  const [auditLogs, setAuditLogs] = useState<AuditRow[]>([])
+   234→  const [assigning, setAssigning] = useState<string | null>(null)
+   235→  const [riderPick, setRiderPick] = useState('')
+   236→  const [msg, setMsg] = useState<string | null>(null)
+   237→  const [priceEdit, setPriceEdit] = useState<{ id: string; value: string } | null>(null)
+   238→  const [stockEdit, setStockEdit] = useState<{ id: string; value: string } | null>(null)
+   239→  const [pushForm, setPushForm] = useState({ title: '', body: '', priority: 'NORMAL', userIds: '' })
+   240→  const [busy, setBusy] = useState(false)
+   241→  const [revealed, setRevealed] = useState<Record<string, { customerPhone: string; receiverPhone: string | null }>>({})
+   242→  const [histModal, setHistModal] = useState<{ title: string; entries: PriceHistEntry[] } | null>(null)
+   243→  const [editImg, setEditImg] = useState<{ id: string; title: string; images: string[] } | null>(null)
+   244→  const imgFileRef = useRef<HTMLInputElement | null>(null)
+   245→  const [report, setReport] = useState<ReportData | null>(null)
+   246→  const [cats, setCats] = useState<CategoryRow[]>([])
+   247→  const [zones, setZones] = useState<ZoneRow[]>([])
+   248→  const [users, setUsers] = useState<UserRow[]>([])
+   249→  const [userSearch, setUserSearch] = useState('')
+   250→  const [userRole, setUserRole] = useState('')
+   251→  const [coupons, setCoupons] = useState<CouponRow[]>([])
+   252→  const [banners, setBanners] = useState<BannerRow[]>([])
+   253→  const [adminReviews, setAdminReviews] = useState<AdminReviewRow[]>([])
+   254→  const [adminQuestions, setAdminQuestions] = useState<AdminQuestionRow[]>([])
+   255→  // ইনলাইন উত্তর-ড্রাফ্ট (প্রশ্ন-প্রতি)
+   256→  const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({})
+   257→  const [showProdForm, setShowProdForm] = useState(false)
+   258→  // প্রোডাক্ট পূর্ণ-এডিট মোডাল — দাম+ফ্লোর+সিলিং একসাথে এক PATCH-এ যায় (সার্ভার সামঞ্জস্য যাচাই করে)
+   259→  const [editProd, setEditProd] = useState<AdminProduct | null>(null)
+   260→  const [editProdForm, setEditProdForm] = useState({ title: '', brand: '', categoryId: '', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '' })
+   261→  // ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার
+   262→  const [deals, setDeals] = useState<DealRow[]>([])
+   263→  const [showDealForm, setShowDealForm] = useState(false)
+   264→  const [editingDealId, setEditingDealId] = useState<string | null>(null)
+   265→  const [dealSearch, setDealSearch] = useState('')
+   266→  const [dealCat, setDealCat] = useState('')
+   267→  const [dealForm, setDealForm] = useState({ title: '', subtitle: '', note: '', gift: '', message: '', discountType: 'PERCENT', discountValue: '', freeDelivery: false, tokenOnly: false, startsAt: '', endsAt: '', isActive: true, selectedIds: [] as string[] })
+   268→  const [dealLoadErr, setDealLoadErr] = useState<string | null>(null)
+   269→  // ডিল-ফর্মের নিজস্ব ইনলাইন মেসেজ — গ্লোবাল টোস্ট পেজের উপরে থাকে, মোবাইলে ফর্মের ভিতরে
+   270→  // থাকা অবস্থায় দেখা যায় না (ব্যবহারকারী 'ডিল তৈরি হচ্ছে না' ভাবে) — তাই ফর্মের ভিতরেই দেখাই
+   271→  const [dealMsg, setDealMsg] = useState<{ ok: boolean; text: string } | null>(null)
+   272→  const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
+   273→  const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', radiusKm: '5', lat: null as number | null, lng: null as number | null })
+   274→  // জোন ইনলাইন এডিট — নাম/চার্জ/মিনিমাম/ফ্রি-সীমা/ব্যাসার্ধ টেবিলেই বদলানো যায়
+   275→  const [zoneEdit, setZoneEdit] = useState<{ id: string; name: string; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; radiusKm: string } | null>(null)
+   276→  const [couponForm, setCouponForm] = useState({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
+   277→  const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
+   278→  // Hormozi গ্রোথ কনফিগ — স্টোরফ্রন্টের সব গ্রোথ/মার্কেটিং মডিউল এই ট্যাব থেকে টগল+কাস্টমাইজ
+   279→  const [growth, setGrowth] = useState<GrowthConfig | null>(null)
+   280→  const [growthSaving, setGrowthSaving] = useState(false)
+   281→  const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
+   282→  // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
+   283→  const [showPass, setShowPass] = useState<Record<string, boolean>>({})
+   284→  // রিভিল করা পাসওয়ার্ড — প্রতি-কল অডিটেড revealPassword action থেকে আসে (লিস্টে বাল্ক-প্লেইনটেক্সট নেই)
+   285→  const [revealedPw, setRevealedPw] = useState<Record<string, string>>({})
+   286→  const [passEdit, setPassEdit] = useState<{ id: string; value: string } | null>(null)
+   287→  const [pointsEdit, setPointsEdit] = useState<{ id: string; value: string } | null>(null)
+   288→  const [editUser, setEditUser] = useState<{ id: string; name: string; phone: string } | null>(null)
+   289→  const [showNewUser, setShowNewUser] = useState(false)
+   290→  const [newUser, setNewUser] = useState({ name: '', phone: '', password: '', role: 'rider' })
+   291→  // কাস্টমারের ঠিকানা — স্টাফ ম্যাপ-পিকার থেকে পিন বসিয়ে সেভ করে (ফোন-অর্ডার/হেল্পডেস্ক)
+   292→  const [locUser, setLocUser] = useState<{ id: string; name: string; phone: string } | null>(null)
+   293→  const [locForm, setLocForm] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
+   294→  const ordersSince = useRef('') // ডেল্টা ওয়াটারমার্ক — শুধু বদলানো অর্ডার
+   295→  const tabRef = useRef(tab)
+   296→  const searchRoleRef = useRef({ search: '', role: '' })
+   297→  const canSeePass = user?.role === 'admin' || user?.role === 'super_admin'
+   298→
+   299→  const load = useCallback(async () => {
+   300→    try {
+   301→      // অর্ডার ডেল্টা — প্রথমবার ফুল, পরে শুধু বদলানো অর্ডার (রিয়েল-টাইম পোলিং সস্তা)
+   302→      const oq = new URLSearchParams({ take: '100' })
+   303→      if (ordersSince.current) oq.set('since', ordersSince.current)
+   304→      const [o, r, p, d] = await Promise.all([
+   305→        apiFetch<{ orders: AdminOrder[]; serverTime?: string }>('/api/admin/orders?' + oq.toString()),
+   306→        apiFetch<{ riders: { id: string; name: string; phone: string }[] }>('/api/admin/riders'),
+   307→        apiFetch<{ products: AdminProduct[] }>('/api/admin/products'),
+   308→        apiFetch<{ deals: DealRow[] }>('/api/admin/deals'),
+   309→      ])
+   310→      if (o.serverTime) {
+   311→        // ৬ সেকেন্ড সেফটি-মার্জিন — Vercel(US) বনাম TiDB(SG) ঘড়া স্কিউ ঢেকে দিতে, নইলে বদল স্কিপ হয়
+   312→        ordersSince.current = new Date(Math.max(Date.parse(o.serverTime) - 6000, 0)).toISOString()
+   313→      }
+   314→      setOrders((prev) => {
+   315→        if (!ordersSince.current || prev.length === 0) return o.orders
+   316→        // ডেল্টা মার্জ — বদলানো অর্ডার ঢোকাও, বাকি আগের তালিকা রাখো
+   317→        if (o.orders.length === 0) return prev
+   318→        const map = new Map(prev.map((x) => [x.id, x]))
+   319→        for (const x of o.orders) map.set(x.id, x)
+   320→        return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.id).localeCompare(String(a.updatedAt ?? a.id)))
+   321→      })
+   322→      setRiders(r.riders)
+   323→      setProducts(p.products)
+   324→      setDeals(d.deals ?? [])
+   325→      // চাহিদা কিউ — sync pull (স্টাফ স্কোপ)
+   326→      const pull = await apiFetch<{ tables?: Record<string, { rows?: Record<string, unknown>[] }> }>('/api/sync/pull', { method: 'POST', body: { tables: ['demand_signals'], limit: 100 } })
+   327→      setDemands(pull.tables?.demand_signals?.rows?.sort((a, b) => Number(b.score) - Number(a.score)).slice(0, 30) ?? [])
+   328→    } catch (e) {
+   329→      setMsg(e instanceof ApiError ? e.message : 'লোড ব্যর্থ')
+   330→    }
+   331→  }, [])
+   332→
+   333→  useEffect(() => {
+   334→    startSyncLoop()
+   335→    void init() // সরাসরি /admin খুললেও সেশন হাইড্রেট হয় (নইলে loading-এ আটকায়)
+   336→    const t = setTimeout(() => void load(), 0)
+   337→    return () => clearTimeout(t)
+   338→  }, [load, init])
+   339→
+   340→  useEffect(() => {
+   341→    if (authStatus === 'guest') router.push('/login')
+   342→  }, [authStatus])
+   343→
+   344→  const transition = async (orderId: string, nextStatus: string, riderId?: string) => {
+   345→    // ব্যর্থ/ফেরত মার্ক করতে কারণ নাও — statusNote-এ থাকে, অ্যাডমিন লিস্টেই দেখা যায়
+   346→    let note: string | undefined
+   347→    if (nextStatus === 'FAILED') {
+   348→      note = window.prompt('ডেলিভারি ব্যর্থ কেন? (যেমন: কাস্টমার পাওয়া যাচ্ছেন না)', 'কাস্টমার পাওয়া যাচ্ছেন না') ?? undefined
+   349→      if (note === undefined) return // ক্যান্সেল = না মার্ক করা
+   350→    }
+   351→    if (nextStatus === 'RETURNED') {
+   352→      note = window.prompt('ফেরত নেওয়ার কারণ? (যেমন: পণ্য ভাঙা / কাস্টমার নিতে রাজি না)', 'কাস্টমার নিতে রাজি না') ?? undefined
+   353→      if (note === undefined) return
+   354→    }
+   355→    setBusy(true)
+   356→    try {
+   357→      await apiFetch(`/api/orders/${orderId}/status`, { body: { status: nextStatus, ...(riderId ? { riderId } : {}), ...(note ? { note } : {}) } })
+   358→      setMsg(`${STATUS_BN[nextStatus] ?? nextStatus} ✔`)
+   359→      await load()
+   360→    } catch (e) {
+   361→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   362→    }
+   363→    setBusy(false)
+   364→    setAssigning(null)
+   365→    setTimeout(() => setMsg(null), 2500)
+   366→  }
+   367→
+   368→  /** OTP রিসেট/রিজেন (rank≥80) — ভুল ৫ বারের লক খোলা বা নতুন কোড দেওয়া */
+   369→  const otpAction = async (orderId: string, action: 'resetOtp' | 'regenOtp') => {
+   370→    setBusy(true)
+   371→    try {
+   372→      await apiFetch('/api/admin/orders', { method: 'POST', body: { action, orderId } })
+   373→      setMsg(action === 'regenOtp'
+   374→        ? 'নতুন OTP জেনারেট হয়েছে ✔ — কাস্টমার অর্ডার-পেজে নতুন কোড দেখবে'
+   375→        : 'OTP চেষ্টা-সংখ্যা রিসেট হয়েছে ✔ — রাইডার আবার OTP দিতে পারবে')
+   376→      await load()
+   377→    } catch (e) {
+   378→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   379→    }
+   380→    setBusy(false)
+   381→    setTimeout(() => setMsg(null), 3000)
+   382→  }
+   383→
+   384→  const savePrice = async () => {
+   385→    if (!priceEdit) return
+   386→    setBusy(true)
+   387→    try {
+   388→      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: priceEdit.id, currentPrice: Number(priceEdit.value), reason: 'MANUAL' } })
+   389→      setMsg('দাম আপডেট হয়েছে — PriceHistory লগ হয়েছে')
+   390→      await load()
+   391→    } catch (e) {
+   392→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   393→    }
+   394→    setPriceEdit(null)
+   395→    setBusy(false)
+   396→    setTimeout(() => setMsg(null), 3000)
+   397→  }
+   398→
+   399→  /** ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক সেট — বিক্রিতে এটা থেকেই অটো-কমে */
+   400→  const saveStock = async () => {
+   401→    if (!stockEdit) return
+   402→    setBusy(true)
+   403→    try {
+   404→      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: stockEdit.id, stockQty: Math.max(0, Math.trunc(Number(stockEdit.value) || 0)) } })
+   405→      setMsg('স্টক আপডেট হয়েছে ✔ — বিক্রিতে অটো-কমবে')
+   406→      await load()
+   407→    } catch (e) {
+   408→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   409→    }
+   410→    setStockEdit(null)
+   411→    setBusy(false)
+   412→    setTimeout(() => setMsg(null), 3000)
+   413→  }
+   414→
+   415→  const sendPush = async () => {
+   416→    setBusy(true)
+   417→    try {
+   418→      const ids = pushForm.userIds.split(',').map((s) => s.trim()).filter(Boolean)
+   419→      const res = await apiFetch<{ sent?: number; scheduled?: boolean }>('/api/admin/notifications', {
+   420→        body: {
+   421→          title: pushForm.title, body: pushForm.body, priority: pushForm.priority, targetType: ids.length ? 'USER' : 'ALL',
+   422→          targetFilterJson: ids.length ? { userIds: ids } : {},
+   423→        },
+   424→      })
+   425→      setMsg(`পুশ পাঠানো হয়েছে (${res.sent ?? 0} ডিভাইস)${res.scheduled ? ' — শিডিউল হয়েছে' : ''}`)
+   426→      setPushForm({ title: '', body: '', priority: 'NORMAL', userIds: '' })
+   427→    } catch (e) {
+   428→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   429→    }
+   430→    setBusy(false)
+   431→    setTimeout(() => setMsg(null), 3000)
+   432→  }
+   433→
+   434→  /** মাস্কড ফোন রিভিল — প্রতিবার AuditLog('PHONE_REVEAL') হয় */
+   435→  const revealPhone = async (orderId: string) => {
+   436→    try {
+   437→      const res = await apiFetch<{ customerPhone: string; receiverPhone: string | null }>('/api/admin/reveal-phone', { body: { orderId } })
+   438→      setRevealed((r) => ({ ...r, [orderId]: { customerPhone: res.customerPhone, receiverPhone: res.receiverPhone } }))
+   439→      setMsg('ফোন রিভিল হয়েছে — অডিট লগ হয়েছে')
+   440→      setTimeout(() => setMsg(null), 2500)
+   441→    } catch (e) {
+   442→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   443→      setTimeout(() => setMsg(null), 2500)
+   444→    }
+   445→  }
+   446→
+   447→  const loadAudit = useCallback(async () => {
+   448→    try {
+   449→      const res = await apiFetch<{ logs: AuditRow[] }>('/api/admin/audit?take=120')
+   450→      setAuditLogs(res.logs ?? [])
+   451→    } catch { /* নগণ্য */ }
+   452→  }, [])
+   453→
+   454→  const [reportRange, setReportRange] = useState(14)
+   455→  const loadReport = useCallback(async (range?: number) => {
+   456→    try { setReport(await apiFetch<ReportData>(`/api/admin/reports?range=${range ?? reportRange}`)) } catch { /* নগণ্য */ }
+   457→  }, [reportRange])
+   458→
+   459→  const loadCats = useCallback(async () => {
+   460→    try { const r = await apiFetch<{ categories: CategoryRow[] }>('/api/admin/categories?includeInactive=1'); setCats(r.categories ?? []) } catch { /* নগণ্য */ }
+   461→  }, [])
+   462→
+   463→  const loadZones = useCallback(async () => {
+   464→    try { const r = await apiFetch<{ zones: ZoneRow[] }>('/api/admin/zones?includeInactive=1'); setZones(r.zones ?? []) } catch { /* নগণ্য */ }
+   465→  }, [])
+   466→
+   467→  const loadUsers = useCallback(async (search = '', role = '') => {
+   468→    try {
+   469→      const q = new URLSearchParams({ take: '100', ...(search ? { search } : {}), ...(role ? { role } : {}) })
+   470→      const r = await apiFetch<{ users: UserRow[] }>('/api/admin/users?' + q.toString())
+   471→      setUsers(r.users ?? [])
+   472→    } catch { /* নগণ্য */ }
+   473→  }, [])
+   474→
+   475→  const loadCoupons = useCallback(async () => {
+   476→    try { const r = await apiFetch<{ coupons: CouponRow[] }>('/api/admin/coupons?includeInactive=1'); setCoupons(r.coupons ?? []) } catch { /* নগণ্য */ }
+   477→  }, [])
+   478→
+   479→  const loadBanners = useCallback(async () => {
+   480→    try { const r = await apiFetch<{ banners: BannerRow[] }>('/api/admin/banners?includeInactive=1'); setBanners(r.banners ?? []) } catch { /* নগণ্য */ }
+   481→  }, [])
+   482→
+   483→  const loadDeals = useCallback(async () => {
+   484→    try { const r = await apiFetch<{ deals: DealRow[] }>('/api/admin/deals'); setDeals(r.deals ?? []); setDealLoadErr(null) } catch (e) {
+   485→      // লোড-ব্যর্থতা চুপচাপ গিলে ফেললে 'ডিল তৈরি হয়নি' ভান হয় — লিস্টে স্পষ্ট এরর দেখাই
+   486→      setDealLoadErr(e instanceof ApiError ? e.message : 'ডিল-লিস্ট লোড ব্যর্থ — ইন্টারনেট দেখুন')
+   487→    }
+   488→  }, [])
+   489→
+   490→  const loadGrowth = useCallback(async () => {
+   491→    try { const r = await apiFetch<{ growth: GrowthConfig }>('/api/admin/growth'); setGrowth(r.growth) } catch { /* নগণ্য */ }
+   492→  }, [])
+   493→
+   494→  // ─── ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার হেল্পার ───
+   495→  const resetDealForm = (): void => {
+   496→    setEditingDealId(null)
+   497→    setDealMsg(null)
+   498→    setDealForm({ title: '', subtitle: '', note: '', gift: '', message: '', discountType: 'PERCENT', discountValue: '', freeDelivery: false, tokenOnly: false, startsAt: '', endsAt: '', isActive: true, selectedIds: [] })
+   499→  }
+   500→
+   501→  /** সেভ-বাটন কেন অকেজো — ব্যবহারকারী বোঝেন না, তাই কারণটা বাটনের ঠিক উপরে দেখাই */
+   502→  const dealDisabledReasons: string[] = []
+   503→  if (!dealForm.title.trim()) dealDisabledReasons.push('ডিলের নাম লিখুন')
+   504→  if (!(Number(dealForm.discountValue) > 0)) dealDisabledReasons.push('ছাড়ের মান দিন')
+   505→  if (dealForm.selectedIds.length === 0) dealDisabledReasons.push('অন্তত ১টি পণ্য নির্বাচন করুন')
+   506→
+   507→  /** ডিল পিকারের ফিল্টার্ড প্রোডাক্ট-লিস্ট — সার্চ (নাম/ব্র্যান্ড) + ক্যাটাগরি (ক্লায়েন্ট-সাইড) */
+   508→  const dealPickerProducts = products.filter((p) => {
+   509→    const q = dealSearch.trim().toLowerCase()
+   510→    const okQ = !q || p.title.toLowerCase().includes(q) || (p.brand ?? '').toLowerCase().includes(q)
+   511→    const okC = !dealCat || p.categoryId === dealCat
+   512→    return okQ && okC
+   513→  })
+   514→
+   515→  /** পিকারে পণ্য টগল — সর্বোচ্চ ১০০ (সার্ভার লিমিট) */
+   516→  const toggleDealProduct = (id: string): void => {
+   517→    const has = dealForm.selectedIds.includes(id)
+   518→    if (!has && dealForm.selectedIds.length >= 100) {
+   519→      window.alert('সর্বোচ্চ ১০০টি পণ্য নির্বাচন করা যায়')
+   520→      return
+   521→    }
+   522→    setDealForm((f) => ({ ...f, selectedIds: has ? f.selectedIds.filter((x) => x !== id) : [...f.selectedIds, id] }))
+   523→  }
+   524→
+   525→  const saveDeal = async (): Promise<void> => {
+   526→    if (!dealForm.title.trim() || !(Number(dealForm.discountValue) > 0)) {
+   527→      setDealMsg({ ok: false, text: dealDisabledReasons.join(' · ') || 'ফর্ম পূরণ করুন' })
+   528→      return
+   529→    }
+   530→    setBusy(true)
+   531→    setDealMsg(null)
+   532→    try {
+   533→      const payload = {
+   534→        title: dealForm.title.trim(),
+   535→        ...(dealForm.subtitle ? { subtitle: dealForm.subtitle } : {}),
+   536→        ...(dealForm.note ? { note: dealForm.note } : {}),
+   537→        ...(dealForm.gift ? { gift: dealForm.gift } : {}),
+   538→        ...(dealForm.message ? { message: dealForm.message } : {}),
+   539→        discountType: dealForm.discountType,
+   540→        discountValue: Number(dealForm.discountValue),
+   541→        freeDelivery: dealForm.freeDelivery,
+   542→        tokenOnly: dealForm.tokenOnly,
+   543→        ...(dealForm.startsAt ? { startsAt: new Date(dealForm.startsAt).toISOString() } : {}),
+   544→        ...(dealForm.endsAt ? { endsAt: new Date(dealForm.endsAt).toISOString() } : {}),
+   545→        isActive: dealForm.isActive,
+   546→        productIds: dealForm.selectedIds,
+   547→      }
+   548→      if (editingDealId) await apiFetch('/api/admin/deals', { method: 'PATCH', body: { id: editingDealId, ...payload } })
+   549→      else await apiFetch('/api/admin/deals', { body: payload })
+   550→      const doneMsg = editingDealId ? 'ডিল আপডেট হয়েছে ✔' : 'ফ্ল্যাশ ডিল তৈরি হয়েছে ✔ — নিচের লিস্টে দেখুন'
+
+[showing lines 1-550 of 2199; use offset=551 with limit to continue reading]

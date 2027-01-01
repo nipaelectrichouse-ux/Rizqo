@@ -1,0 +1,452 @@
+    60→    60→
+    61→    61→const STATUS_BN: Record<string, string> = {
+    62→    62→  PENDING: 'অপেক্ষমাণ', CONFIRMED: 'নিশ্চিত', PACKING: 'প্যাক হচ্ছে', READY: 'প্রস্তুত',
+    63→    63→  ASSIGNED: 'রাইডার নিয়োগ', PICKED_UP: 'নেওয়া হয়েছে', ON_THE_WAY: 'পথে',
+    64→    64→  DELIVERED: 'সম্পন্ন', CANCELLED: 'বাতিল', RETURNED: 'রিটার্ন',
+    65→    65→}
+    66→    66→const NEXT_STEPS: Record<string, { status: string; label: string }[]> = {
+    67→    67→  PENDING: [{ status: 'CONFIRMED', label: 'নিশ্চিত করুন' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    68→    68→  CONFIRMED: [{ status: 'PACKING', label: 'প্যাকিং শুরু' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    69→    69→  PACKING: [{ status: 'READY', label: 'প্রস্তুত' }, { status: 'CANCELLED', label: 'বাতিল' }],
+    70→    70→  READY: [{ status: 'ASSIGNED', label: 'রাইডার দিন' }],
+    71→    71→  ASSIGNED: [], PICKED_UP: [], ON_THE_WAY: [], DELIVERED: [{ status: 'RETURNED', label: 'রিটার্ন' }],
+    72→    72→  CANCELLED: [], RETURNED: [],
+    73→    73→}
+    74→    74→
+    75→    75→/** ছবি ম্যানেজার — মাল্টি-ফটো + যেকোনো ছবি ফিচার্ড (প্রথম ঘরে এনে) */
+    76→    76→function ImageManager({ images, onChange }: { images: string[]; onChange: (imgs: string[]) => void }) {
+    77→    77→  const setFeatured = (idx: number): void => {
+    78→    78→    if (idx === 0) return
+    79→    79→    const next = [...images]
+    80→    80→    const [pick] = next.splice(idx, 1)
+    81→    81→    onChange([pick, ...next])
+    82→    82→  }
+    83→    83→  const move = (idx: number, dir: -1 | 1): void => {
+    84→    84→    const j = idx + dir
+    85→    85→    if (j < 0 || j >= images.length) return
+    86→    86→    const next = [...images]
+    87→    87→    ;[next[idx], next[j]] = [next[j], next[idx]]
+    88→    88→    onChange(next)
+    89→    89→  }
+    90→    90→  const remove = (idx: number): void => {
+    91→    91→    onChange(images.filter((_, i) => i !== idx))
+    92→    92→  }
+    93→    93→  if (images.length === 0) return null
+    94→    94→  return (
+    95→    95→    <div className="mt-2 flex flex-wrap gap-2">
+    96→    96→      {images.map((url, i) => (
+    97→    97→        <div key={`${url}-${i}`} className={`relative rounded-lg border-2 p-0.5 ${i === 0 ? 'border-teal-500 bg-teal-50' : 'border-neutral-200'}`}>
+    98→    98→          {/* eslint-disable-next-line @next/next/no-img-element */}
+    99→    99→          <img src={url} alt={`ছবি ${i + 1}`} className="h-16 w-16 rounded-md object-cover" />
+   100→   100→          {i === 0 ? (
+   101→   101→            <span className="absolute -top-2 left-0 rounded-full bg-teal-600 px-1.5 py-0.5 text-[9px] font-bold text-white">★ ফিচার্ড</span>
+   102→   102→          ) : (
+   103→   103→            <button onClick={() => setFeatured(i)} title="এটাকে ফিচার্ড ছবি করুন"
+   104→   104→              className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-[11px] text-white shadow"
+   105→   105→              aria-label="ফিচার্ড করুন">★</button>
+   106→   106→          )}
+   107→   107→          <div className="mt-0.5 flex items-center justify-center gap-0.5 pb-0.5">
+   108→   108→            <button onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="আগে সরান">◀</button>
+   109→   109→            <button onClick={() => remove(i)} className="px-1 text-[11px] text-red-500" aria-label="ছবি সরান">✕</button>
+   110→   110→            <button onClick={() => move(i, 1)} disabled={i === images.length - 1} className="px-1 text-[11px] text-neutral-500 disabled:opacity-30" aria-label="পরে সরান">▶</button>
+   111→   111→          </div>
+   112→   112→        </div>
+   113→   113→      ))}
+   114→   114→    </div>
+   115→   115→  )
+   116→   116→}
+   117→   117→
+   118→   118→interface AdminOrder {
+   119→   119→  id: string; orderNo: string; status: string; total: string; savingsAmount: string; paymentMethod: string
+   120→   120→  customerId: string; riderId: string | null; deliveryOtp?: string | null; updatedAt?: string
+   121→   121→  otpAttempts?: number
+   122→   122→  customer?: { name?: string; phone?: string }
+   123→   123→  rider?: { name?: string; phone?: string } | null
+   124→   124→  location?: { label?: string; address?: string; lat?: number; lng?: number; receiverName?: string; receiverPhone?: string; landmarkNote?: string } | null
+   125→   125→  // অর্ডারের সময়ের ঠিকানা-স্ন্যাপশট — সেভ-করা লোকেশন মুছলেও এগুলো থাকে
+   126→   126→  shippingAddress?: string | null
+   127→   127→  shippingLat?: number | null
+   128→   128→  shippingLng?: number | null
+   129→   129→  items?: { productNameSnapshot?: string; quantity?: number; unitName?: string; lineTotal?: string }[]
+   130→   130→}
+   131→   131→
+   132→   132→/** অর্ডারের ঠিকানা/পিন — লোকেশন মুছে গেলে স্ন্যাপশট ফলব্যাক */
+   133→   133→function orderAddr(o: AdminOrder): { address: string | null; lat: number | null; lng: number | null } {
+   134→   134→  return {
+   135→   135→    address: o.location?.address ?? o.shippingAddress ?? null,
+   136→   136→    lat: (o.location?.lat ?? o.shippingLat ?? null) as number | null,
+   137→   137→    lng: (o.location?.lng ?? o.shippingLng ?? null) as number | null,
+   138→   138→  }
+   139→   139→}
+   140→   140→
+   141→   141→/** ISO → datetime-local ইনপুট-ভ্যালু (YYYY-MM-DDTHH:mm) — ফ্ল্যাশ-সেল কাউন্টডাউন সেটার */
+   142→   142→function toLocalInput(iso: string): string {
+   143→   143→  const d = new Date(iso)
+   144→   144→  if (Number.isNaN(d.getTime())) return ''
+   145→   145→  const pad = (n: number): string => String(n).padStart(2, '0')
+   146→   146→  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+   147→   147→}
+   148→   148→interface AdminProduct {
+   149→   149→  id: string; title: string; currentPrice: string; retailPrice: string; floorPrice: string | null; ceilingPrice: string | null; isActive: boolean
+   150→   150→  stockQty?: number // ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক
+   151→   151→  imagesJson?: unknown
+   152→   152→  category?: { name?: string }
+   153→   153→  variants: { id: string; sku: string; unitName: string; price: string; stockQty: number }[]
+   154→   154→}
+   155→   155→
+   156→   156→interface AdminReviewRow {
+   157→   157→  id: string; rating: number; title: string | null; comment: string | null
+   158→   158→  imagesJson?: unknown
+   159→   159→  isVerifiedPurchase: boolean; isActive: boolean; createdAt: string
+   160→   160→  product: { id: string; title: string; slug: string }
+   161→   161→  user: { name: string | null; phone: string }
+   162→   162→}
+   163→   163→interface AdminQuestionRow {
+   164→   164→  id: string; question: string; isActive: boolean; createdAt: string
+   165→   165→  product: { id: string; title: string; slug: string }
+   166→   166→  user: { name: string | null; phone: string }
+   167→   167→  answers: { id: string; answer: string; createdAt: string; user: { name: string | null; role: string } }[]
+   168→   168→}
+   169→   169→interface AuditRow {
+   170→   170→  id: string; action: string; entityType?: string | null; entityId?: string | null; ip?: string | null; createdAt: string
+   171→   171→  metaJson?: Record<string, unknown> | null
+   172→   172→  actor?: { name?: string; role?: string } | null
+   173→   173→}
+   174→   174→interface PriceHistEntry { id: string; previousPrice?: string | null; price: string; reason?: string | null; changedAt: string }
+   175→   175→interface CategoryRow { id: string; name: string; slug: string; deliveryGroup: string; sortOrder: number; isActive: boolean; productCount?: number }
+   176→   176→interface ZoneRow { id: string; name: string; district?: string | null; upazila?: string | null; lat?: number | null; lng?: number | null; radiusKm?: number | null; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; isActive: boolean; customerCount?: number }
+   177→   177→interface UserRow { id: string; name: string; phone: string; role: string; isActive: boolean; isVerified: boolean; isBlocked: boolean; blockedReason?: string | null; referralCode?: string; creditLimit: string; dueBalance: string; totalSaved: string; pointsBalance?: number; createdAt: string; walletAccount?: { balance: string }; password?: string | null }
+   178→   178→interface CouponRow { id: string; code: string; description?: string | null; type: string; value: string; minOrder: string; maxDiscount?: string | null; endsAt?: string | null; usageLimit?: number | null; usedCount: number; perUserLimit: number; isActive: boolean; createdAt: string }
+   179→   179→interface BannerRow { id: string; title: string; image: string; deepLink?: string | null; position: string; sortOrder: number; isActive: boolean }
+   180→   180→interface ReportData {
+   181→   181→  [key: string]: unknown
+   182→   182→  ordersToday: number; orders7d: number; orders30d: number; revenue30d: string; customers: number; riders: number
+   183→   183→  pendingOrders: number; activeProducts: number; couponDiscount30d: string
+   184→   184→  topProducts: { name: string; qty: number; amount: number }[]
+   185→   185→  lowStock: { sku: string; unitName: string; stockQty: number; lowStockThreshold: number; product: { title: string } }[]
+   186→   186→  dailySales: { date: string; revenue: number; orders: number }[]
+   187→   187→  chartRange?: number; chartRevenue?: number; chartOrders?: number
+   188→   188→}
+   189→   189→
+   190→   190→const taka = (n: unknown): string => `৳${Number(n ?? 0).toLocaleString('bn-BD')}`
+   191→   191→const bnTime = (iso: unknown): string => {
+   192→   192→  const t = Date.parse(String(iso ?? ''))
+   193→   193→  return Number.isNaN(t) ? '' : new Date(t).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+   194→   194→}
+   195→   195→
+   196→   196→const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
+   197→   197→const btn2 = 'rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-100'
+   198→   198→const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
+   199→   199→
+   200→   200→export default function AdminPanel() {
+   201→   201→  const router = useRouter()
+   202→   202→  const { status: authStatus, user, logout, init } = useAuthStore()
+   203→   203→  const [tab, setTab] = useState<'orders' | 'products' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
+   204→   204→  const [orders, setOrders] = useState<AdminOrder[]>([])
+   205→   205→  const [riders, setRiders] = useState<{ id: string; name: string; phone: string }[]>([])
+   206→   206→  const [products, setProducts] = useState<AdminProduct[]>([])
+   207→   207→  const [demands, setDemands] = useState<Record<string, unknown>[]>([])
+   208→   208→  const [auditLogs, setAuditLogs] = useState<AuditRow[]>([])
+   209→   209→  const [assigning, setAssigning] = useState<string | null>(null)
+   210→   210→  const [riderPick, setRiderPick] = useState('')
+   211→   211→  const [msg, setMsg] = useState<string | null>(null)
+   212→   212→  const [priceEdit, setPriceEdit] = useState<{ id: string; value: string } | null>(null)
+   213→   213→  const [stockEdit, setStockEdit] = useState<{ id: string; value: string } | null>(null)
+   214→   214→  const [pushForm, setPushForm] = useState({ title: '', body: '', priority: 'NORMAL', userIds: '' })
+   215→   215→  const [busy, setBusy] = useState(false)
+   216→   216→  const [revealed, setRevealed] = useState<Record<string, { customerPhone: string; receiverPhone: string | null }>>({})
+   217→   217→  const [histModal, setHistModal] = useState<{ title: string; entries: PriceHistEntry[] } | null>(null)
+   218→   218→  const [editImg, setEditImg] = useState<{ id: string; title: string; images: string[] } | null>(null)
+   219→   219→  const imgFileRef = useRef<HTMLInputElement | null>(null)
+   220→   220→  const [report, setReport] = useState<ReportData | null>(null)
+   221→   221→  const [cats, setCats] = useState<CategoryRow[]>([])
+   222→   222→  const [zones, setZones] = useState<ZoneRow[]>([])
+   223→   223→  const [users, setUsers] = useState<UserRow[]>([])
+   224→   224→  const [userSearch, setUserSearch] = useState('')
+   225→   225→  const [userRole, setUserRole] = useState('')
+   226→   226→  const [coupons, setCoupons] = useState<CouponRow[]>([])
+   227→   227→  const [banners, setBanners] = useState<BannerRow[]>([])
+   228→   228→  const [adminReviews, setAdminReviews] = useState<AdminReviewRow[]>([])
+   229→   229→  const [adminQuestions, setAdminQuestions] = useState<AdminQuestionRow[]>([])
+   230→   230→  // ইনলাইন উত্তর-ড্রাফ্ট (প্রশ্ন-প্রতি)
+   231→   231→  const [answerDrafts, setAnswerDrafts] = useState<Record<string, string>>({})
+   232→   232→  const [showProdForm, setShowProdForm] = useState(false)
+   233→   233→  const [catForm, setCatForm] = useState({ name: '', slug: '', deliveryGroup: 'REGULAR', sortOrder: '0' })
+   234→   234→  const [zoneForm, setZoneForm] = useState({ name: '', district: '', upazila: '', deliveryCharge: '60', minOrder: '500', freeDeliveryThreshold: '2000', radiusKm: '5', lat: null as number | null, lng: null as number | null })
+   235→   235→  // জোন ইনলাইন এডিট — নাম/চার্জ/মিনিমাম/ফ্রি-সীমা/ব্যাসার্ধ টেবিলেই বদলানো যায়
+   236→   236→  const [zoneEdit, setZoneEdit] = useState<{ id: string; name: string; deliveryCharge: string; minOrder: string; freeDeliveryThreshold: string; radiusKm: string } | null>(null)
+   237→   237→  const [couponForm, setCouponForm] = useState({ code: '', type: 'PERCENT', value: '10', minOrder: '500', maxDiscount: '200', description: '', usageLimit: '', perUserLimit: '1', endsAt: '' })
+   238→   238→  const [bannerForm, setBannerForm] = useState({ title: '', image: '', deepLink: '', position: 'HOME_TOP', sortOrder: '0' })
+   239→   239→  // Hormozi গ্রোথ কনফিগ — স্টোরফ্রন্টের সব গ্রোথ/মার্কেটিং মডিউল এই ট্যাব থেকে টগল+কাস্টমাইজ
+   240→   240→  const [growth, setGrowth] = useState<GrowthConfig | null>(null)
+   241→   241→  const [growthSaving, setGrowthSaving] = useState(false)
+   242→   242→  const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
+   243→   243→  // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
+   244→   244→  const [showPass, setShowPass] = useState<Record<string, boolean>>({})
+   245→   245→  const [passEdit, setPassEdit] = useState<{ id: string; value: string } | null>(null)
+   246→   246→  const [pointsEdit, setPointsEdit] = useState<{ id: string; value: string } | null>(null)
+   247→   247→  const [editUser, setEditUser] = useState<{ id: string; name: string; phone: string } | null>(null)
+   248→   248→  const [showNewUser, setShowNewUser] = useState(false)
+   249→   249→  const [newUser, setNewUser] = useState({ name: '', phone: '', password: '', role: 'rider' })
+   250→   250→  // কাস্টমারের ঠিকানা — স্টাফ ম্যাপ-পিকার থেকে পিন বসিয়ে সেভ করে (ফোন-অর্ডার/হেল্পডেস্ক)
+   251→   251→  const [locUser, setLocUser] = useState<{ id: string; name: string; phone: string } | null>(null)
+   252→   252→  const [locForm, setLocForm] = useState({ label: '', address: '', lat: 23.7808, lng: 90.2794 })
+   253→   253→  const ordersSince = useRef('') // ডেল্টা ওয়াটারমার্ক — শুধু বদলানো অর্ডার
+   254→   254→  const tabRef = useRef(tab)
+   255→   255→  const searchRoleRef = useRef({ search: '', role: '' })
+   256→   256→  const canSeePass = user?.role === 'admin' || user?.role === 'super_admin'
+   257→   257→
+   258→   258→  const load = useCallback(async () => {
+   259→   259→    try {
+   260→   260→      // অর্ডার ডেল্টা — প্রথমবার ফুল, পরে শুধু বদলানো অর্ডার (রিয়েল-টাইম পোলিং সস্তা)
+   261→   261→      const oq = new URLSearchParams({ take: '100' })
+   262→   262→      if (ordersSince.current) oq.set('since', ordersSince.current)
+   263→   263→      const [o, r, p] = await Promise.all([
+   264→   264→        apiFetch<{ orders: AdminOrder[]; serverTime?: string }>('/api/admin/orders?' + oq.toString()),
+   265→   265→        apiFetch<{ riders: { id: string; name: string; phone: string }[] }>('/api/admin/riders'),
+   266→   266→        apiFetch<{ products: AdminProduct[] }>('/api/admin/products'),
+   267→   267→      ])
+   268→   268→      if (o.serverTime) {
+   269→   269→        // ৬ সেকেন্ড সেফটি-মার্জিন — Vercel(US) বনাম TiDB(SG) ঘড়া স্কিউ ঢেকে দিতে, নইলে বদল স্কিপ হয়
+   270→   270→        ordersSince.current = new Date(Math.max(Date.parse(o.serverTime) - 6000, 0)).toISOString()
+   271→   271→      }
+   272→   272→      setOrders((prev) => {
+   273→   273→        if (!ordersSince.current || prev.length === 0) return o.orders
+   274→   274→        // ডেল্টা মার্জ — বদলানো অর্ডার ঢোকাও, বাকি আগের তালিকা রাখো
+   275→   275→        if (o.orders.length === 0) return prev
+   276→   276→        const map = new Map(prev.map((x) => [x.id, x]))
+   277→   277→        for (const x of o.orders) map.set(x.id, x)
+   278→   278→        return [...map.values()].sort((a, b) => String(b.updatedAt ?? b.id).localeCompare(String(a.updatedAt ?? a.id)))
+   279→   279→      })
+   280→   280→      setRiders(r.riders)
+   281→   281→      setProducts(p.products)
+   282→   282→      // চাহিদা কিউ — sync pull (স্টাফ স্কোপ)
+   283→   283→      const pull = await apiFetch<{ tables?: Record<string, { rows?: Record<string, unknown>[] }> }>('/api/sync/pull', { method: 'POST', body: { tables: ['demand_signals'], limit: 100 } })
+   284→   284→      setDemands(pull.tables?.demand_signals?.rows?.sort((a, b) => Number(b.score) - Number(a.score)).slice(0, 30) ?? [])
+   285→   285→    } catch (e) {
+   286→   286→      setMsg(e instanceof ApiError ? e.message : 'লোড ব্যর্থ')
+   287→   287→    }
+   288→   288→  }, [])
+   289→   289→
+   290→   290→  useEffect(() => {
+   291→   291→    startSyncLoop()
+   292→   292→    void init() // সরাসরি /admin খুললেও সেশন হাইড্রেট হয় (নইলে loading-এ আটকায়)
+   293→   293→    const t = setTimeout(() => void load(), 0)
+   294→   294→    return () => clearTimeout(t)
+   295→   295→  }, [load, init])
+   296→   296→
+   297→   297→  useEffect(() => {
+   298→   298→    if (authStatus === 'guest') router.push('/login')
+   299→   299→  }, [authStatus])
+   300→   300→
+   301→   301→  const transition = async (orderId: string, nextStatus: string, riderId?: string) => {
+   302→   302→    setBusy(true)
+   303→   303→    try {
+   304→   304→      await apiFetch(`/api/orders/${orderId}/status`, { body: { status: nextStatus, ...(riderId ? { riderId } : {}) } })
+   305→   305→      setMsg(`${nextStatus} ✔`)
+   306→   306→      await load()
+   307→   307→    } catch (e) {
+   308→   308→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   309→   309→    }
+   310→   310→    setBusy(false)
+   311→   311→    setAssigning(null)
+   312→   312→    setTimeout(() => setMsg(null), 2500)
+   313→   313→  }
+   314→   314→
+   315→   315→  /** OTP-লক রিসেট (rank≥80) — ভুল ৫ বারের পরে অর্ডার আর ডেলিভার হতো না */
+   316→   316→  const resetOtp = async (orderId: string) => {
+   317→   317→    setBusy(true)
+   318→   318→    try {
+   319→   319→      await apiFetch('/api/admin/orders', { method: 'POST', body: { action: 'resetOtp', orderId } })
+   320→   320→      setMsg('OTP চেষ্টা-সংখ্যা রিসেট হয়েছে ✔ — রাইডার আবার OTP দিতে পারবে')
+   321→   321→      await load()
+   322→   322→    } catch (e) {
+   323→   323→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   324→   324→    }
+   325→   325→    setBusy(false)
+   326→   326→    setTimeout(() => setMsg(null), 3000)
+   327→   327→  }
+   328→   328→
+   329→   329→  const savePrice = async () => {
+   330→   330→    if (!priceEdit) return
+   331→   331→    setBusy(true)
+   332→   332→    try {
+   333→   333→      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: priceEdit.id, currentPrice: Number(priceEdit.value), reason: 'MANUAL' } })
+   334→   334→      setMsg('দাম আপডেট হয়েছে — PriceHistory লগ হয়েছে')
+   335→   335→      await load()
+   336→   336→    } catch (e) {
+   337→   337→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   338→   338→    }
+   339→   339→    setPriceEdit(null)
+   340→   340→    setBusy(false)
+   341→   341→    setTimeout(() => setMsg(null), 3000)
+   342→   342→  }
+   343→   343→
+   344→   344→  /** ভ্যারিয়েন্ট-বিহীন পণ্যের প্রোডাক্ট-লেভেল স্টক সেট — বিক্রিতে এটা থেকেই অটো-কমে */
+   345→   345→  const saveStock = async () => {
+   346→   346→    if (!stockEdit) return
+   347→   347→    setBusy(true)
+   348→   348→    try {
+   349→   349→      await apiFetch('/api/admin/products/update', { method: 'PATCH', body: { productId: stockEdit.id, stockQty: Math.max(0, Math.trunc(Number(stockEdit.value) || 0)) } })
+   350→   350→      setMsg('স্টক আপডেট হয়েছে ✔ — বিক্রিতে অটো-কমবে')
+   351→   351→      await load()
+   352→   352→    } catch (e) {
+   353→   353→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   354→   354→    }
+   355→   355→    setStockEdit(null)
+   356→   356→    setBusy(false)
+   357→   357→    setTimeout(() => setMsg(null), 3000)
+   358→   358→  }
+   359→   359→
+   360→   360→  const sendPush = async () => {
+   361→   361→    setBusy(true)
+   362→   362→    try {
+   363→   363→      const ids = pushForm.userIds.split(',').map((s) => s.trim()).filter(Boolean)
+   364→   364→      const res = await apiFetch<{ sent?: number; scheduled?: boolean }>('/api/admin/notifications', {
+   365→   365→        body: {
+   366→   366→          title: pushForm.title, body: pushForm.body, priority: pushForm.priority, targetType: ids.length ? 'USER' : 'ALL',
+   367→   367→          targetFilterJson: ids.length ? { userIds: ids } : {},
+   368→   368→        },
+   369→   369→      })
+   370→   370→      setMsg(`পুশ পাঠানো হয়েছে (${res.sent ?? 0} ডিভাইস)${res.scheduled ? ' — শিডিউল হয়েছে' : ''}`)
+   371→   371→      setPushForm({ title: '', body: '', priority: 'NORMAL', userIds: '' })
+   372→   372→    } catch (e) {
+   373→   373→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   374→   374→    }
+   375→   375→    setBusy(false)
+   376→   376→    setTimeout(() => setMsg(null), 3000)
+   377→   377→  }
+   378→   378→
+   379→   379→  /** মাস্কড ফোন রিভিল — প্রতিবার AuditLog('PHONE_REVEAL') হয় */
+   380→   380→  const revealPhone = async (orderId: string) => {
+   381→   381→    try {
+   382→   382→      const res = await apiFetch<{ customerPhone: string; receiverPhone: string | null }>('/api/admin/reveal-phone', { body: { orderId } })
+   383→   383→      setRevealed((r) => ({ ...r, [orderId]: { customerPhone: res.customerPhone, receiverPhone: res.receiverPhone } }))
+   384→   384→      setMsg('ফোন রিভিল হয়েছে — অডিট লগ হয়েছে')
+   385→   385→      setTimeout(() => setMsg(null), 2500)
+   386→   386→    } catch (e) {
+   387→   387→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   388→   388→      setTimeout(() => setMsg(null), 2500)
+   389→   389→    }
+   390→   390→  }
+   391→   391→
+   392→   392→  const loadAudit = useCallback(async () => {
+   393→   393→    try {
+   394→   394→      const res = await apiFetch<{ logs: AuditRow[] }>('/api/admin/audit?take=120')
+   395→   395→      setAuditLogs(res.logs ?? [])
+   396→   396→    } catch { /* নগণ্য */ }
+   397→   397→  }, [])
+   398→   398→
+   399→   399→  const [reportRange, setReportRange] = useState(14)
+   400→   400→  const loadReport = useCallback(async (range?: number) => {
+   401→   401→    try { setReport(await apiFetch<ReportData>(`/api/admin/reports?range=${range ?? reportRange}`)) } catch { /* নগণ্য */ }
+   402→   402→  }, [reportRange])
+   403→   403→
+   404→   404→  const loadCats = useCallback(async () => {
+   405→   405→    try { const r = await apiFetch<{ categories: CategoryRow[] }>('/api/admin/categories?includeInactive=1'); setCats(r.categories ?? []) } catch { /* নগণ্য */ }
+   406→   406→  }, [])
+   407→   407→
+   408→   408→  const loadZones = useCallback(async () => {
+   409→   409→    try { const r = await apiFetch<{ zones: ZoneRow[] }>('/api/admin/zones?includeInactive=1'); setZones(r.zones ?? []) } catch { /* নগণ্য */ }
+   410→   410→  }, [])
+   411→   411→
+   412→   412→  const loadUsers = useCallback(async (search = '', role = '') => {
+   413→   413→    try {
+   414→   414→      const q = new URLSearchParams({ take: '100', ...(search ? { search } : {}), ...(role ? { role } : {}) })
+   415→   415→      const r = await apiFetch<{ users: UserRow[] }>('/api/admin/users?' + q.toString())
+   416→   416→      setUsers(r.users ?? [])
+   417→   417→    } catch { /* নগণ্য */ }
+   418→   418→  }, [])
+   419→   419→
+   420→   420→  const loadCoupons = useCallback(async () => {
+   421→   421→    try { const r = await apiFetch<{ coupons: CouponRow[] }>('/api/admin/coupons?includeInactive=1'); setCoupons(r.coupons ?? []) } catch { /* নগণ্য */ }
+   422→   422→  }, [])
+   423→   423→
+   424→   424→  const loadBanners = useCallback(async () => {
+   425→   425→    try { const r = await apiFetch<{ banners: BannerRow[] }>('/api/admin/banners?includeInactive=1'); setBanners(r.banners ?? []) } catch { /* নগণ্য */ }
+   426→   426→  }, [])
+   427→   427→
+   428→   428→  const loadGrowth = useCallback(async () => {
+   429→   429→    try { const r = await apiFetch<{ growth: GrowthConfig }>('/api/admin/growth'); setGrowth(r.growth) } catch { /* নগণ্য */ }
+   430→   430→  }, [])
+   431→   431→
+   432→   432→  /** গ্রোথ কনফিগ সেভ — সাথে সাথে স্টোরফ্রন্টে বসে যায় (revalidateTag 'growth') */
+   433→   433→  const saveGrowth = async (): Promise<void> => {
+   434→   434→    if (!growth) return
+   435→   435→    setGrowthSaving(true)
+   436→   436→    try {
+   437→   437→      await apiFetch('/api/admin/growth', { method: 'PUT', body: growth })
+   438→   438→      setMsg('গ্রোথ কনফিগ সেভ হয়েছে ✔ — সাইটে সাথে সাথে কার্যকর')
+   439→   439→      setTimeout(() => setMsg(null), 3500)
+   440→   440→    } catch (e) {
+   441→   441→      setMsg(e instanceof ApiError ? e.message : 'সেভ ব্যর্থ')
+   442→   442→      setTimeout(() => setMsg(null), 3500)
+   443→   443→    }
+   444→   444→    setGrowthSaving(false)
+   445→   445→  }
+   446→   446→
+   447→   447→  /** গ্রোথ সেকশনের একটি ফিল্ড বদলানোর হেল্পার */
+   448→   448→  const setGrow = <S extends keyof GrowthConfig, F extends keyof GrowthConfig[S]>(section: S, field: F, value: GrowthConfig[S][F]): void => {
+   449→   449→    setGrowth((g) => (g ? { ...g, [section]: { ...g[section], [field]: value } } : g))
+   450→   450→  }
+   451→   451→
+   452→   452→  const tabLoader: Partial<Record<typeof tab, () => void>> = {
+   453→   453→    reports: loadReport, categories: loadCats, users: () => void loadUsers(userSearch, userRole),
+   454→   454→    zones: loadZones, coupons: loadCoupons, banners: loadBanners, growth: loadGrowth,
+   455→   455→    reviews: () => { loadReviews(); loadQuestions() }, // রিভিউ + প্রশ্ন-উত্তর একসাথে
+   456→   456→  }
+   457→   457→
+   458→   458→  /** রিভিউ মডারেশন — লিস্ট */
+   459→   459→  function loadReviews(): void {
+   460→   460→    apiFetch<{ reviews: AdminReviewRow[] }>('/api/admin/reviews')
+   461→   461→      .then((r) => setAdminReviews(r.reviews ?? []))
+   462→   462→      .catch(() => undefined)
+   463→   463→  }
+   464→   464→
+   465→   465→  /** রিভিউ চালু/বন্ধ */
+   466→   466→  const toggleReview = async (id: string, isActive: boolean): Promise<void> => {
+   467→   467→    try {
+   468→   468→      await apiFetch('/api/admin/reviews', { method: 'PATCH', body: { id, isActive } })
+   469→   469→      setAdminReviews((rows) => rows.map((r) => (r.id === id ? { ...r, isActive } : r)))
+   470→   470→      setMsg(isActive ? 'রিভিউ চালু হয়েছে' : 'রিভিউ লুকানো হয়েছে')
+   471→   471→    } catch (e) {
+   472→   472→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   473→   473→    }
+   474→   474→    setTimeout(() => setMsg(null), 2500)
+   475→   475→  }
+   476→   476→
+   477→   477→  /** প্রশ্ন-উত্তর মডারেশন — লিস্ট */
+   478→   478→  function loadQuestions(): void {
+   479→   479→    apiFetch<{ questions: AdminQuestionRow[] }>('/api/admin/questions')
+   480→   480→      .then((r) => setAdminQuestions(r.questions ?? []))
+   481→   481→      .catch(() => undefined)
+   482→   482→  }
+   483→   483→
+   484→   484→  /** প্রশ্ন লুকাও/চালু — লুকালে শুধু প্রশ্নকর্তা নিজে দেখবে */
+   485→   485→  const toggleQuestion = async (id: string, isActive: boolean): Promise<void> => {
+   486→   486→    try {
+   487→   487→      await apiFetch('/api/admin/questions', { method: 'PATCH', body: { id, isActive } })
+   488→   488→      setAdminQuestions((rows) => rows.map((r) => (r.id === id ? { ...r, isActive } : r)))
+   489→   489→      setMsg(isActive ? 'প্রশ্ন চালু হয়েছে' : 'প্রশ্ন লুকানো হয়েছে — শুধু প্রশ্নকর্তা দেখবে')
+   490→   490→    } catch (e) {
+   491→   491→      setMsg(e instanceof ApiError ? e.message : 'ব্যর্থ')
+   492→   492→    }
+   493→   493→    setTimeout(() => setMsg(null), 3000)
+   494→   494→  }
+   495→   495→
+   496→   496→  /** প্রশ্নে ইনলাইন উত্তর — প্যানেল ছেড়ে পণ্য-পেজে যেতে হবে না
+   497→   497→   *  (কাস্টমার দেখবে 'রিজকো স্টাফ উত্তর দিয়েছে' — নাম নয়, পরিষ্কার অ্যাট্রিবিউশন) */
+   498→   498→  const answerQuestion = async (questionId: string): Promise<void> => {
+   499→   499→    const text = (answerDrafts[questionId] ?? '').trim()
+   500→   500→    if (!text) return
+   501→   501→    try {
+   502→   502→      await apiFetch('/api/catalog/questions/answer', { method: 'POST', body: { questionId, answer: text } })
+   503→   503→      setAdminQuestions((rows) => rows.map((r) => (
+   504→   504→        r.id === questionId
+   505→   505→          ? { ...r, answers: [...r.answers, { id: `tmp-${Date.now()}`, answer: text, createdAt: new Date().toISOString(), user: { name: 'রিজকো স্টাফ', role: 'staff_sales' } }] }
+   506→   506→          : r
+   507→   507→      )))
+   508→   508→      setAnswerDrafts((d) => ({ ...d, [questionId]: '' }))
+   509→   509→      setMsg('উত্তর যোগ হয়েছে ✔ — কাস্টমার পেজে তাৎক্ষণিক দেখবে')
+
+[showing lines 60-509 of 1698; use offset=510 with limit to continue reading]

@@ -1,0 +1,252 @@
+/home/z/my-project/src/stores/auth.ts:23:  savingsStreak: number
+/home/z/my-project/src/stores/cart.ts:91:  /** বাজার-দাম বনাম কেনা-দাম সাশ্রয় — টোকেন-অনলি আইটেমও ধরা হয় */
+/home/z/my-project/src/stores/cart.ts:92:  savings: number
+/home/z/my-project/src/stores/cart.ts:99:  const savings = items.reduce((s, i) => s + Math.max(0, (i.retailPrice - i.unitPrice) * i.quantity), 0)
+/home/z/my-project/src/stores/cart.ts:101:  return { subtotal, tokenSubtotal, savings, count }
+/home/z/my-project/src/components/shop/ProductCard.tsx:141:            <p className="text-[11px] font-semibold text-green-700">সাশ্রয় {taka(p.saveAmount)}</p>
+/home/z/my-project/src/components/shop/Header.tsx:115:          <p>পাইকারি গোডাউন থেকে সরাসরি ঘরে — প্রতিটি অর্ডারে সাশ্রয় গোনা হয়</p>
+/home/z/my-project/src/components/shop/Header.tsx:221:                    <p className="mt-1 text-xs text-teal-700">টোকেন: <b>🎁 {(user?.pointsBalance ?? 0).toLocaleString('bn-BD')}</b> · সাশ্রয়: <b className="text-green-700">{taka(user?.totalSaved)}</b></p>
+/home/z/my-project/src/components/shop/BannerCarousel.tsx:25:        <p className="mt-1 text-sm opacity-90">মধ্যপাড়া নয়, পাইকারি গোডাউন থেকে। প্রতিটি অর্ডারে সাশ্রয় গোনা হয়।</p>
+/home/z/my-project/src/components/shop/AddToCartBox.tsx:292:          বাজার দামের তুলনায় এই অর্ডারে সাশ্রয় <b>{taka(save)}</b> — সাশ্রয়টা আপনার প্রোফাইলে জমা হবে
+/home/z/my-project/src/components/shop/Footer.tsx:42:            <b className="text-teal-300">{tg.secondary}</b>। প্রতিটি অর্ডারে বাজার-দামের তুলনায় কত সাশ্রয় হলো, সেটাই আমরা গুনে দেখাই।
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:656:}, ExtArgs["result"]["savingsLog"]>
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:669:export type SavingsLogOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "orderId" | "amount" | "percentage" | "createdAt", ExtArgs["result"]["savingsLog"]>
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:688:  }, ExtArgs["result"]["savingsLog"]>
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:706:   * const savingsLog = await prisma.savingsLog.findUnique({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:720:   * const savingsLog = await prisma.savingsLog.findUniqueOrThrow({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:735:   * const savingsLog = await prisma.savingsLog.findFirst({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:751:   * const savingsLog = await prisma.savingsLog.findFirstOrThrow({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:766:   * const savingsLogs = await prisma.savingsLog.findMany()
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:769:   * const savingsLogs = await prisma.savingsLog.findMany({ take: 10 })
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:772:   * const savingsLogWithIdOnly = await prisma.savingsLog.findMany({ select: { id: true } })
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:782:   * const SavingsLog = await prisma.savingsLog.create({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:796:   * const savingsLog = await prisma.savingsLog.createMany({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:810:   * const SavingsLog = await prisma.savingsLog.delete({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:824:   * const savingsLog = await prisma.savingsLog.update({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:841:   * const { count } = await prisma.savingsLog.deleteMany({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:857:   * const savingsLog = await prisma.savingsLog.updateMany({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:874:   * const savingsLog = await prisma.savingsLog.upsert({
+/home/z/my-project/src/generated/prisma/models/SavingsLog.ts:896:   * const count = await prisma.savingsLog.count({
+/home/z/my-project/src/generated/prisma/models/Order.ts:33:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/Order.ts:46:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/Order.ts:66:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/Order.ts:100:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/Order.ts:134:  savingsAmount: number
+/home/z/my-project/src/generated/prisma/models/Order.ts:163:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/Order.ts:176:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/Order.ts:196:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/Order.ts:230:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/Order.ts:264:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/Order.ts:385:  savingsAmount: runtime.Decimal
+/home/z/my-project/src/generated/prisma/models/Order.ts:442:  savingsAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:473:  savingsLogs?: Prisma.SavingsLogListRelationFilter
+/home/z/my-project/src/generated/prisma/models/Order.ts:488:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/Order.ts:519:  savingsLogs?: Prisma.SavingsLogOrderByRelationAggregateInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:539:  savingsAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:569:  savingsLogs?: Prisma.SavingsLogListRelationFilter
+/home/z/my-project/src/generated/prisma/models/Order.ts:584:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/Order.ts:626:  savingsAmount?: Prisma.DecimalWithAggregatesFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:657:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:687:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:702:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:729:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:741:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:771:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:786:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:813:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:828:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:859:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:892:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:942:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/Order.ts:969:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/Order.ts:989:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/Order.ts:1023:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/Order.ts:1050:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/Order.ts:1377:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1406:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1420:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1447:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1469:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1498:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1513:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1539:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1583:  savingsAmount?: Prisma.DecimalFilter<"Order"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1630:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1659:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1673:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1700:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1738:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1767:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1781:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1808:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1846:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1875:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1890:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1916:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1944:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:1973:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:1988:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2014:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2026:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2055:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2070:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2096:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2124:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2153:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2168:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2194:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2206:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2235:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2250:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2276:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2304:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2333:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2348:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2374:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2386:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2415:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2430:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2456:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2484:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2513:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2528:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2554:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2566:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2595:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2610:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2636:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2664:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2693:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2708:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2734:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2746:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2775:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2790:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2816:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2844:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2873:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2888:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2914:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:2926:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:2970:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3024:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3068:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3106:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3136:  savingsLogs?: Prisma.SavingsLogCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3150:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3177:  savingsLogs?: Prisma.SavingsLogUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3204:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3234:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3248:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3275:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3288:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3322:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3352:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3381:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3395:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3422:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3436:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3467:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3496:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3511:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3537:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3552:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3584:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3615:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3644:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3658:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3685:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3699:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3732:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3763:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3792:  savingsLogs?: Prisma.SavingsLogUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3806:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3833:  savingsLogs?: Prisma.SavingsLogUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/src/generated/prisma/models/Order.ts:3847:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/Order.ts:3882:  savingsLogs: number
+/home/z/my-project/src/generated/prisma/models/Order.ts:3893:  savingsLogs?: boolean | OrderCountOutputTypeCountSavingsLogsArgs
+/home/z/my-project/src/generated/prisma/models/Order.ts:3975:  savingsAmount?: boolean
+/home/z/my-project/src/generated/prisma/models/Order.ts:4006:  savingsLogs?: boolean | Prisma.Order$savingsLogsArgs<ExtArgs>
+/home/z/my-project/src/generated/prisma/models/Order.ts:4024:  savingsAmount?: boolean
+/home/z/my-project/src/generated/prisma/models/Order.ts:4047:export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "customerId" | "locationId" | "zoneId" | "status" | "deliveryGroup" | "subtotal" | "deliveryCharge" | "total" | "savingsAmount" | "couponCode" | "discountAmount" | "pointsEarned" | "pointsRedeemed" | "paymentMethod" | "idempotencyKey" | "createdOfflineAt" | "syncedAt" | "riderId" | "notes" | "deliveryOtp" | "otpAttempts" | "otpVerifiedAt" | "deliveredAt" | "statusNote" | "shippingAddress" | "shippingLat" | "shippingLng" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+/home/z/my-project/src/generated/prisma/models/Order.ts:4059:  savingsLogs?: boolean | Prisma.Order$savingsLogsArgs<ExtArgs>
+/home/z/my-project/src/generated/prisma/models/Order.ts:4077:    savingsLogs: Prisma.$SavingsLogPayload<ExtArgs>[]
+/home/z/my-project/src/generated/prisma/models/Order.ts:4091:    savingsAmount: runtime.Decimal
+/home/z/my-project/src/generated/prisma/models/Order.ts:4462:  savingsLogs<T extends Prisma.Order$savingsLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$savingsLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SavingsLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+/home/z/my-project/src/generated/prisma/models/Order.ts:4503:  readonly savingsAmount: Prisma.FieldRef<"Order", 'Decimal'>
+/home/z/my-project/src/generated/prisma/models/Order.ts:5073: * Order.savingsLogs
+/home/z/my-project/src/generated/prisma/models/Order.ts:5075:export type Order$savingsLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:34:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:44:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:60:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:78:  savingsAmount: runtime.Decimal | null
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:96:  savingsAmount: number
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:111:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:121:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:137:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:155:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:173:  savingsAmount?: true
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:279:  savingsAmount: runtime.Decimal
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:321:  savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:343:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:369:  savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:391:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:418:  savingsAmount?: Prisma.DecimalWithAggregatesFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:434:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:456:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:472:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:494:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:513:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:529:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:548:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:583:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:596:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:612:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:630:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:642:  savingsAmount?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:781:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:801:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:849:  savingsAmount?: Prisma.DecimalFilter<"OrderItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:865:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:885:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:927:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:947:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:991:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1007:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1027:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1045:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1063:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1079:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1099:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1117:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1135:  savingsAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1151:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1171:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1189:  savingsAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1210:  savingsAmount?: boolean
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1234:  savingsAmount?: boolean
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1242:export type OrderItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderId" | "productId" | "variantId" | "productNameSnapshot" | "quantity" | "unitName" | "unitPrice" | "lineTotal" | "retailPriceSnapshot" | "savingsAmount" | "returnedQty" | "rateBookSnapshotJson" | "paidWithTokens" | "tokensPaid" | "createdAt", ExtArgs["result"]["orderItem"]>
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1267:    savingsAmount: runtime.Decimal
+/home/z/my-project/src/generated/prisma/models/OrderItem.ts:1655:  readonly savingsAmount: Prisma.FieldRef<"OrderItem", 'Decimal'>
+/home/z/my-project/src/generated/prisma/internal/prismaNamespaceBrowser.ts:125:  savingsStreak: 'savingsStreak',
+/home/z/my-project/src/generated/prisma/internal/prismaNamespaceBrowser.ts:376:  savingsAmount: 'savingsAmount',
+/home/z/my-project/src/generated/prisma/internal/prismaNamespaceBrowser.ts:413:  savingsAmount: 'savingsAmount',
+/home/z/my-project/src/generated/prisma/models/User.ts:33:  savingsStreak: number | null
+/home/z/my-project/src/generated/prisma/models/User.ts:42:  savingsStreak: number | null
+/home/z/my-project/src/generated/prisma/models/User.ts:61:  savingsStreak: number | null
+/home/z/my-project/src/generated/prisma/models/User.ts:86:  savingsStreak: number | null
+/home/z/my-project/src/generated/prisma/models/User.ts:111:  savingsStreak: number
+/home/z/my-project/src/generated/prisma/models/User.ts:128:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:137:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:156:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:181:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:206:  savingsStreak?: true
+/home/z/my-project/src/generated/prisma/models/User.ts:318:  savingsStreak: number
+/home/z/my-project/src/generated/prisma/models/User.ts:366:  savingsStreak?: Prisma.IntFilter<"User"> | number
+/home/z/my-project/src/generated/prisma/models/User.ts:396:  savingsLogs?: Prisma.SavingsLogListRelationFilter
+/home/z/my-project/src/generated/prisma/models/User.ts:418:  savingsStreak?: Prisma.SortOrder
+/home/z/my-project/src/generated/prisma/models/User.ts:448:  savingsLogs?: Prisma.SavingsLogOrderByRelationAggregateInput
+/home/z/my-project/src/generated/prisma/models/User.ts:474:  savingsStreak?: Prisma.IntFilter<"User"> | number
+/home/z/my-project/src/generated/prisma/models/User.ts:504:  savingsLogs?: Prisma.SavingsLogListRelationFilter
+
+[Showing results with pagination = limit: 250]

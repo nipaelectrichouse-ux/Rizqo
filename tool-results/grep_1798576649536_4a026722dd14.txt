@@ -1,0 +1,252 @@
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:11: *   (বাকি খাতা / DUE পেমেন্ট সিস্টেম বাদ — শুধু COD ও ওয়ালেট)
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:77:    // বাকি খাতা (DUE) বাদ — পেমেন্ট শুধু COD/WALLET
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:301:    // (বাকি খাতা সিস্টেম বাদ — ক্রেডিট-ভিত্তিক DUE পেমেন্ট আর গ্রহণ করা হয় না)
+/home/z/my-project/Rizqo/src/lib/sync/hooks/order.ts:499:      // (বাকি খাতা সিস্টেম বাদ — DueLedger আর তৈরি হয় না)
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:301:const dueLedgers: TableRule = {
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:302:  model: 'dueLedger',
+/home/z/my-project/Rizqo/src/lib/sync/registry.ts:375:  due_ledgers: dueLedgers,
+/home/z/my-project/Rizqo/src/app/api/admin/users/route.ts:326:        prisma.dueLedger.count({ where: { customerId: id } }),
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:463:  dueEntries?: Prisma.DueLedgerListRelationFilter
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:508:  dueEntries?: Prisma.DueLedgerOrderByRelationAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:557:  dueEntries?: Prisma.DueLedgerListRelationFilter
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:672:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:713:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:754:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:795:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1381:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1421:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1471:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1511:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1629:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1669:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1735:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1775:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1841:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1881:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1937:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:1977:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2017:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2057:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2113:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2153:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2193:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2233:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2289:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2329:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2369:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2409:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2465:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2505:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2546:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2586:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2642:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2682:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2898:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2938:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:2994:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3034:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3074:  dueEntries?: Prisma.DueLedgerCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3114:  dueEntries?: Prisma.DueLedgerUncheckedCreateNestedManyWithoutOrderInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3170:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3210:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3313:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3353:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3425:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3465:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3569:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3609:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3713:  dueEntries?: Prisma.DueLedgerUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3753:  dueEntries?: Prisma.DueLedgerUncheckedUpdateManyWithoutOrderNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3860:  where?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:3994:    dueEntries: Prisma.$DueLedgerPayload<ExtArgs>[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4378:  dueEntries<T extends Prisma.Order$dueEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$dueEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DueLedgerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4946:   * Select specific fields to fetch from the DueLedger
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4948:  select?: Prisma.DueLedgerSelect<ExtArgs> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4950:   * Omit specific fields from the DueLedger
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4952:  omit?: Prisma.DueLedgerOmit<ExtArgs> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4956:  include?: Prisma.DueLedgerInclude<ExtArgs> | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4957:  where?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4958:  orderBy?: Prisma.DueLedgerOrderByWithRelationInput | Prisma.DueLedgerOrderByWithRelationInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4959:  cursor?: Prisma.DueLedgerWhereUniqueInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/Order.ts:4962:  distinct?: Prisma.DueLedgerScalarFieldEnum | Prisma.DueLedgerScalarFieldEnum[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:7: * This file exports the `DueLedger` model and its related types.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:16: * Model DueLedger
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:19:export type DueLedgerModel = runtime.Types.Result.DefaultSelection<Prisma.$DueLedgerPayload>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:21:export type AggregateDueLedger = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:22:  _count: DueLedgerCountAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:23:  _avg: DueLedgerAvgAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:24:  _sum: DueLedgerSumAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:25:  _min: DueLedgerMinAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:26:  _max: DueLedgerMaxAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:29:export type DueLedgerAvgAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:34:export type DueLedgerSumAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:39:export type DueLedgerMinAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:53:export type DueLedgerMaxAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:67:export type DueLedgerCountAggregateOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:83:export type DueLedgerAvgAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:88:export type DueLedgerSumAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:93:export type DueLedgerMinAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:107:export type DueLedgerMaxAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:121:export type DueLedgerCountAggregateInputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:136:export type DueLedgerAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:138:   * Filter which DueLedger to aggregate.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:140:  where?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:144:   * Determine the order of DueLedgers to fetch.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:146:  orderBy?: Prisma.DueLedgerOrderByWithRelationInput | Prisma.DueLedgerOrderByWithRelationInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:152:  cursor?: Prisma.DueLedgerWhereUniqueInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:156:   * Take `±n` DueLedgers from the position of the cursor.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:162:   * Skip the first `n` DueLedgers.
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:168:   * Count returned DueLedgers
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:170:  _count?: true | DueLedgerCountAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:176:  _avg?: DueLedgerAvgAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:182:  _sum?: DueLedgerSumAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:188:  _min?: DueLedgerMinAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:194:  _max?: DueLedgerMaxAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:197:export type GetDueLedgerAggregateType<T extends DueLedgerAggregateArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:198:      [P in keyof T & keyof AggregateDueLedger]: P extends '_count' | 'count'
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:201:      : Prisma.GetScalarType<T[P], AggregateDueLedger[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:202:    : Prisma.GetScalarType<T[P], AggregateDueLedger[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:208:export type DueLedgerGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:209:  where?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:210:  orderBy?: Prisma.DueLedgerOrderByWithAggregationInput | Prisma.DueLedgerOrderByWithAggregationInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:211:  by: Prisma.DueLedgerScalarFieldEnum[] | Prisma.DueLedgerScalarFieldEnum
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:212:  having?: Prisma.DueLedgerScalarWhereWithAggregatesInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:215:  _count?: DueLedgerCountAggregateInputType | true
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:216:  _avg?: DueLedgerAvgAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:217:  _sum?: DueLedgerSumAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:218:  _min?: DueLedgerMinAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:219:  _max?: DueLedgerMaxAggregateInputType
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:222:export type DueLedgerGroupByOutputType = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:234:  _count: DueLedgerCountAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:235:  _avg: DueLedgerAvgAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:236:  _sum: DueLedgerSumAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:237:  _min: DueLedgerMinAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:238:  _max: DueLedgerMaxAggregateOutputType | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:241:export type GetDueLedgerGroupByPayload<T extends DueLedgerGroupByArgs> = Prisma.PrismaPromise<
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:243:    Prisma.PickEnumerable<DueLedgerGroupByOutputType, T['by']> &
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:245:        [P in ((keyof T) & (keyof DueLedgerGroupByOutputType))]: P extends '_count'
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:248:            : Prisma.GetScalarType<T[P], DueLedgerGroupByOutputType[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:249:          : Prisma.GetScalarType<T[P], DueLedgerGroupByOutputType[P]>
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:256:export type DueLedgerWhereInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:257:  AND?: Prisma.DueLedgerWhereInput | Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:258:  OR?: Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:259:  NOT?: Prisma.DueLedgerWhereInput | Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:260:  id?: Prisma.StringFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:261:  customerId?: Prisma.StringFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:262:  orderId?: Prisma.StringNullableFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:263:  amount?: Prisma.DecimalFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:264:  paidAmount?: Prisma.DecimalFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:265:  status?: Prisma.EnumDueStatusFilter<"DueLedger"> | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:266:  dueDate?: Prisma.DateTimeNullableFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:267:  settledAt?: Prisma.DateTimeNullableFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:268:  note?: Prisma.StringNullableFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:269:  createdAt?: Prisma.DateTimeFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:270:  updatedAt?: Prisma.DateTimeFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:275:export type DueLedgerOrderByWithRelationInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:289:  _relevance?: Prisma.DueLedgerOrderByRelevanceInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:292:export type DueLedgerWhereUniqueInput = Prisma.AtLeast<{
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:294:  AND?: Prisma.DueLedgerWhereInput | Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:295:  OR?: Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:296:  NOT?: Prisma.DueLedgerWhereInput | Prisma.DueLedgerWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:297:  customerId?: Prisma.StringFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:298:  orderId?: Prisma.StringNullableFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:299:  amount?: Prisma.DecimalFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:300:  paidAmount?: Prisma.DecimalFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:301:  status?: Prisma.EnumDueStatusFilter<"DueLedger"> | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:302:  dueDate?: Prisma.DateTimeNullableFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:303:  settledAt?: Prisma.DateTimeNullableFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:304:  note?: Prisma.StringNullableFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:305:  createdAt?: Prisma.DateTimeFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:306:  updatedAt?: Prisma.DateTimeFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:311:export type DueLedgerOrderByWithAggregationInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:323:  _count?: Prisma.DueLedgerCountOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:324:  _avg?: Prisma.DueLedgerAvgOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:325:  _max?: Prisma.DueLedgerMaxOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:326:  _min?: Prisma.DueLedgerMinOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:327:  _sum?: Prisma.DueLedgerSumOrderByAggregateInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:330:export type DueLedgerScalarWhereWithAggregatesInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:331:  AND?: Prisma.DueLedgerScalarWhereWithAggregatesInput | Prisma.DueLedgerScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:332:  OR?: Prisma.DueLedgerScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:333:  NOT?: Prisma.DueLedgerScalarWhereWithAggregatesInput | Prisma.DueLedgerScalarWhereWithAggregatesInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:334:  id?: Prisma.StringWithAggregatesFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:335:  customerId?: Prisma.StringWithAggregatesFilter<"DueLedger"> | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:336:  orderId?: Prisma.StringNullableWithAggregatesFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:337:  amount?: Prisma.DecimalWithAggregatesFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:338:  paidAmount?: Prisma.DecimalWithAggregatesFilter<"DueLedger"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:339:  status?: Prisma.EnumDueStatusWithAggregatesFilter<"DueLedger"> | $Enums.DueStatus
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:340:  dueDate?: Prisma.DateTimeNullableWithAggregatesFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:341:  settledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"DueLedger"> | Date | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:342:  note?: Prisma.StringNullableWithAggregatesFilter<"DueLedger"> | string | null
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:343:  createdAt?: Prisma.DateTimeWithAggregatesFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:344:  updatedAt?: Prisma.DateTimeWithAggregatesFilter<"DueLedger"> | Date | string
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:347:export type DueLedgerCreateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:357:  customer: Prisma.UserCreateNestedOneWithoutDueLedgersInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:361:export type DueLedgerUncheckedCreateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:375:export type DueLedgerUpdateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:385:  customer?: Prisma.UserUpdateOneRequiredWithoutDueLedgersNestedInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:389:export type DueLedgerUncheckedUpdateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:403:export type DueLedgerCreateManyInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:417:export type DueLedgerUpdateManyMutationInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:429:export type DueLedgerUncheckedUpdateManyInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:443:export type DueLedgerListRelationFilter = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:444:  every?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:445:  some?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:446:  none?: Prisma.DueLedgerWhereInput
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:449:export type DueLedgerOrderByRelationAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:453:export type DueLedgerOrderByRelevanceInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:454:  fields: Prisma.DueLedgerOrderByRelevanceFieldEnum | Prisma.DueLedgerOrderByRelevanceFieldEnum[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:459:export type DueLedgerCountOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:473:export type DueLedgerAvgOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:478:export type DueLedgerMaxOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:492:export type DueLedgerMinOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:506:export type DueLedgerSumOrderByAggregateInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:511:export type DueLedgerCreateNestedManyWithoutCustomerInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:512:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutCustomerInput, Prisma.DueLedgerUncheckedCreateWithoutCustomerInput> | Prisma.DueLedgerCreateWithoutCustomerInput[] | Prisma.DueLedgerUncheckedCreateWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:513:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutCustomerInput | Prisma.DueLedgerCreateOrConnectWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:514:  createMany?: Prisma.DueLedgerCreateManyCustomerInputEnvelope
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:515:  connect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:518:export type DueLedgerUncheckedCreateNestedManyWithoutCustomerInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:519:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutCustomerInput, Prisma.DueLedgerUncheckedCreateWithoutCustomerInput> | Prisma.DueLedgerCreateWithoutCustomerInput[] | Prisma.DueLedgerUncheckedCreateWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:520:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutCustomerInput | Prisma.DueLedgerCreateOrConnectWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:521:  createMany?: Prisma.DueLedgerCreateManyCustomerInputEnvelope
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:522:  connect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:525:export type DueLedgerUpdateManyWithoutCustomerNestedInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:526:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutCustomerInput, Prisma.DueLedgerUncheckedCreateWithoutCustomerInput> | Prisma.DueLedgerCreateWithoutCustomerInput[] | Prisma.DueLedgerUncheckedCreateWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:527:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutCustomerInput | Prisma.DueLedgerCreateOrConnectWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:528:  upsert?: Prisma.DueLedgerUpsertWithWhereUniqueWithoutCustomerInput | Prisma.DueLedgerUpsertWithWhereUniqueWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:529:  createMany?: Prisma.DueLedgerCreateManyCustomerInputEnvelope
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:530:  set?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:531:  disconnect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:532:  delete?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:533:  connect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:534:  update?: Prisma.DueLedgerUpdateWithWhereUniqueWithoutCustomerInput | Prisma.DueLedgerUpdateWithWhereUniqueWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:535:  updateMany?: Prisma.DueLedgerUpdateManyWithWhereWithoutCustomerInput | Prisma.DueLedgerUpdateManyWithWhereWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:536:  deleteMany?: Prisma.DueLedgerScalarWhereInput | Prisma.DueLedgerScalarWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:539:export type DueLedgerUncheckedUpdateManyWithoutCustomerNestedInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:540:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutCustomerInput, Prisma.DueLedgerUncheckedCreateWithoutCustomerInput> | Prisma.DueLedgerCreateWithoutCustomerInput[] | Prisma.DueLedgerUncheckedCreateWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:541:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutCustomerInput | Prisma.DueLedgerCreateOrConnectWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:542:  upsert?: Prisma.DueLedgerUpsertWithWhereUniqueWithoutCustomerInput | Prisma.DueLedgerUpsertWithWhereUniqueWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:543:  createMany?: Prisma.DueLedgerCreateManyCustomerInputEnvelope
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:544:  set?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:545:  disconnect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:546:  delete?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:547:  connect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:548:  update?: Prisma.DueLedgerUpdateWithWhereUniqueWithoutCustomerInput | Prisma.DueLedgerUpdateWithWhereUniqueWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:549:  updateMany?: Prisma.DueLedgerUpdateManyWithWhereWithoutCustomerInput | Prisma.DueLedgerUpdateManyWithWhereWithoutCustomerInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:550:  deleteMany?: Prisma.DueLedgerScalarWhereInput | Prisma.DueLedgerScalarWhereInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:553:export type DueLedgerCreateNestedManyWithoutOrderInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:554:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutOrderInput, Prisma.DueLedgerUncheckedCreateWithoutOrderInput> | Prisma.DueLedgerCreateWithoutOrderInput[] | Prisma.DueLedgerUncheckedCreateWithoutOrderInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:555:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutOrderInput | Prisma.DueLedgerCreateOrConnectWithoutOrderInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:556:  createMany?: Prisma.DueLedgerCreateManyOrderInputEnvelope
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:557:  connect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:560:export type DueLedgerUncheckedCreateNestedManyWithoutOrderInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:561:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutOrderInput, Prisma.DueLedgerUncheckedCreateWithoutOrderInput> | Prisma.DueLedgerCreateWithoutOrderInput[] | Prisma.DueLedgerUncheckedCreateWithoutOrderInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:562:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutOrderInput | Prisma.DueLedgerCreateOrConnectWithoutOrderInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:563:  createMany?: Prisma.DueLedgerCreateManyOrderInputEnvelope
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:564:  connect?: Prisma.DueLedgerWhereUniqueInput | Prisma.DueLedgerWhereUniqueInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:567:export type DueLedgerUpdateManyWithoutOrderNestedInput = {
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:568:  create?: Prisma.XOR<Prisma.DueLedgerCreateWithoutOrderInput, Prisma.DueLedgerUncheckedCreateWithoutOrderInput> | Prisma.DueLedgerCreateWithoutOrderInput[] | Prisma.DueLedgerUncheckedCreateWithoutOrderInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:569:  connectOrCreate?: Prisma.DueLedgerCreateOrConnectWithoutOrderInput | Prisma.DueLedgerCreateOrConnectWithoutOrderInput[]
+/home/z/my-project/Rizqo/src/generated/prisma/models/DueLedger.ts:570:  upsert?: Prisma.DueLedgerUpsertWithWhereUniqueWithoutOrderInput | Prisma.DueLedgerUpsertWithWhereUniqueWithoutOrderInput[]
+
+[Showing results with pagination = limit: 250]

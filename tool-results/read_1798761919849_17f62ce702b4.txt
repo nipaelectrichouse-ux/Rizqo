@@ -1,0 +1,886 @@
+     1→     1→/**
+     2→     2→ * রিজকো — ক্যাটালগ কুয়েরি লাইব্রেরি (সার্ভার-সাইড)
+     3→     3→ *
+     4→     4→ * Daraz/Amazon-ধাঁচের স্টোরফ্রন্টের সব ডাটা-কুয়েরি এক জায়গায়:
+     5→     5→ *  - সার্চ (title/titleBn/brand — কেস-ইনসেনসিটিভ কভার)
+     6→     6→ *  - ফিল্টার (ক্যাটাগরি, ব্র্যান্ড, দাম-রেঞ্জ) + সর্ট + পেজিনেশন
+     7→     7→ *  - হোম-ডাটা: ব্যানার, অফার, ফ্ল্যাশ-ডিল, বেস্ট-সেলার, নতুন
+     8→     8→ *  - রেটিং-সামারি (groupby — কার্ডে এক কুয়েরিতে)
+     9→     9→ *
+    10→    10→ * সব রিটার্ন প্লেইন ভিউ-মডেল (Decimal → number) — সার্ভার কম্পোনেন্ট
+    11→    11→ * ও API দুটোই ব্যবহার করে।
+    12→    12→ */
+    13→    13→import { prisma } from '@/lib/prisma'
+    14→    14→import { cacheLife, cacheTag } from 'next/cache'
+    15→    15→import type { Prisma } from '@/generated/prisma/client'
+    16→    16→import { activeDealMap, dealAppliesNow, type DealInfo } from './deals'
+    17→    17→import { dealUnitPrice } from './format'
+    18→    18→
+    19→    19→// ─── ভিউ-মডেল ────────────────────────────────────────────────────────────────
+    20→    20→
+    21→    21→export interface ProductCardVM {
+    22→    22→  id: string
+    23→    23→  slug: string
+    24→    24→  title: string
+    25→    25→  titleBn: string | null
+    26→    26→  brand: string | null
+    27→    27→  image: string | null
+    28→    28→  images: string[]
+    29→    29→  price: number
+    30→    30→  retailPrice: number
+    31→    31→  discountPct: number
+    32→    32→  saveAmount: number
+    33→    33→  soldCount: number
+    34→    34→  rating: number
+    35→    35→  reviewCount: number
+    36→    36→  variantCount: number
+    37→    37→  firstVariantId: string | null // কুইক-অ্যাডের জন্য — না থাকলে null (অর্ডার হুকে variantId=null)
+    38→    38→  stockLeft: number | null // TRACKED ভ্যারিয়েন্ট স্টক মিটিয়ে গেলে ০
+    39→    39→  stockUnlimited: boolean
+    40→    40→  categoryName: string | null
+    41→    41→  categorySlug: string | null
+    42→    42→  /** ক্লোন-ফর্ম (রুপ ২) — এই VM-ই টোকেন-ডিলের ক্লোন: টাকা লুকিয়ে টোকেন-দাম,
+    43→    43→   *  শুধু টোকেনে কেনা যায়। শুধু ডিল-এরিয়ায় (flash-sale/হোম ডিল-সেকশন) রেন্ডার হয়। */
+    44→    44→  tokenOnly: boolean
+    45→    45→  /** টোকেন-অফার আছে (ক্লোন চালু) কিন্তু এই VM অরিজিনাল-ফর্ম (রুপ ১) — স্বাভাবিক টাকায়
+    46→    46→   *  দাম দেখায় + '🎟 টোকেনেও পাওয়া যায়' চিপ দেখায়। ডিল-টাইমআউটে false হয়ে যায়। */
+    47→    47→  tokenOffer: boolean
+    48→    48→  // চালু ফ্ল্যাশ ডিল — অফার/নোট/গিফট/কাউন্টডাউন দেখায় (টোকেন-ডিলে অরিজিনালে ছাড় লাগে না)
+    49→    49→  deal: DealInfo | null
+    50→    50→}
+    51→    51→
+    52→    52→export interface ProductDetailVM extends ProductCardVM {
+    53→    53→  description: string | null
+    54→    54→  trustBadges: string[]
+    55→    55→  currentPrice: number
+    56→    56→  basePrice: number
+    57→    57→  variants: {
+    58→    58→    id: string
+    59→    59→    sku: string
+    60→    60→    unitName: string
+    61→    61→    unitCapacity: number | null
+    62→    62→    price: number
+    63→    63→    stockQty: number
+    64→    64→    attrs: Record<string, unknown> | null
+    65→    65→  }[]
+    66→    66→  priceDrops: number
+    67→    67→  lastPriceChange: { previousPrice: number; price: number; changedAt: string; reason: string | null } | null
+    68→    68→}
+    69→    69→
+    70→    70→const PRODUCT_SELECT = {
+    71→    71→  id: true, slug: true, title: true, titleBn: true, brand: true, soldCount: true,
+    72→    72→  imagesJson: true, description: true, trustBadges: true,
+    73→    73→  basePrice: true, retailPrice: true, currentPrice: true,
+    74→    74→  tokenOnly: true,
+    75→    75→  stockMode: true, stockQty: true, isActive: true, createdAt: true, updatedAt: true,
+    76→    76→  categoryId: true,
+    77→    77→  category: { select: { name: true, nameBn: true, slug: true, deliveryGroup: true } },
+    78→    78→  variants: {
+    79→    79→    where: { isActive: true },
+    80→    80→    select: { id: true, sku: true, unitName: true, unitCapacity: true, price: true, stockQty: true, attributesJson: true },
+    81→    81→  },
+    82→    82→} satisfies Prisma.ProductSelect
+    83→    83→
+    84→    84→type ProductRow = Prisma.ProductGetPayload<{ select: typeof PRODUCT_SELECT }>
+    85→    85→
+    86→    86→function imagesOf(p: Pick<ProductRow, 'imagesJson'>): string[] {
+    87→    87→  const raw = p.imagesJson as unknown
+    88→    88→  if (Array.isArray(raw)) return raw.map(String).filter((s) => s.startsWith('http'))
+    89→    89→  if (typeof raw === 'string' && raw.startsWith('[')) {
+    90→    90→    try {
+    91→    91→      const arr: unknown = JSON.parse(raw)
+    92→    92→      if (Array.isArray(arr)) return arr.map(String).filter((s) => s.startsWith('http'))
+    93→    93→    } catch { /* উপেক্ষা */ }
+    94→    94→  }
+    95→    95→  return []
+    96→    96→}
+    97→    97→
+    98→    98→/** কার্ড-রেটিং সামারি — এক কুয়েরিতে (groupby) */
+    99→    99→async function ratingMap(productIds: string[]): Promise<Map<string, { avg: number; count: number }>> {
+   100→   100→  const map = new Map<string, { avg: number; count: number }>()
+   101→   101→  if (!productIds.length) return map
+   102→   102→  const rows = await prisma.review.groupBy({
+   103→   103→    by: ['productId'],
+   104→   104→    where: { productId: { in: productIds }, isActive: true },
+   105→   105→    _avg: { rating: true },
+   106→   106→    _count: { _all: true },
+   107→   107→  })
+   108→   108→  for (const r of rows) {
+   109→   109→    map.set(r.productId, { avg: Math.round((r._avg.rating ?? 0) * 10) / 10, count: r._count._all })
+   110→   110→  }
+   111→   111→  return map
+   112→   112→}
+   113→   113→
+   114→   114→/**
+   115→   115→ * কার্ড-ভিউ-মডেল। ক্লোন-সিস্টেম (স্টক এক, রুপ ২টা):
+   116→   116→ *  - tokenForm=true + চালু টোকেন-ডিল → ক্লোন-ফর্ম: ডিল-দাম → টোকেন, শুধু টোকেনে কেনা যায়।
+   117→   117→ *    শুধু ডিল-এরিয়া (flash-sale সেকশন / হোম ডিল-সেকশন) এটা রেন্ডার করে — ডিল শেষ হলে
+   118→   118→ *    এই ফর্মটা সাইট থেকে অটো-গায়েব (dealMap সময়-জানালা দেখে)।
+   119→   119→ *  - tokenForm=false (ডিফল্ট) → অরিজিনাল-ফর্ম: টাকায় দাম। টোকেন-ডিল চললেও অরিজিনাল
+   120→   120→ *    স্বাভাবিক টাকায়-দামেই দেখায় (ডিল-ছাড় শুধু ক্লোনে), tokenOffer=true চিপ বসে।
+   121→   121→ *    টাকা-ডিল (tokenOnly=false) হলে আগের মতোই ডিল-দামে দেখায়।
+   122→   122→ *  - p.tokenOnly (প্রোডাক্ট-লেভেল লেগেসি ফ্ল্যাগ) এখন আর কোনো দাম/কেনা-নিয়ম চালায় না —
+   123→   123→ *    টোকেন-বিক্রি এখন শুধুই ডিল-স্কোপড।
+   124→   124→ */
+   125→   125→export function toCardVM(p: ProductRow, rating?: { avg: number; count: number }, deal?: DealInfo | null, tokenForm = false): ProductCardVM {
+   126→   126→  const base = Number(p.currentPrice)
+   127→   127→  const dealIsToken = deal?.tokenOnly === true
+   128→   128→  // ক্লোন-ফর্ম: ডিল-দাম; অরিজিনাল-ফর্মে টোকেন-ডিলের ছাড় লাগে না (টাকা-ডিলে লাগে)
+   129→   129→  const price = deal && (!dealIsToken || tokenForm) ? dealUnitPrice(base, deal) : base
+   130→   130→  const retail = Number(p.retailPrice)
+   131→   131→  const save = Math.max(0, retail - price)
+   132→   132→  const imgs = imagesOf(p)
+   133→   133→  // স্টক দৃশ্যমানতা — ভ্যারিয়েন্ট-স্টক যোগফল; ভ্যারিয়েন্ট না থাকলে প্রোডাক্ট-লেভেল
+   134→   134→  // stockQty। আগে ০ → null-এ ভেঙে যেত, ফলে স্টক-শেষ পণ্যও 'অর্ডারের ভিত্তিতে সরবরাহ'
+   135→   135→  // দেখিয়ে কেনা যেত (এখন ০ থাকলে ০-ই যায় — AddToCartBox 'স্টক শেষ' দেখাবে)
+   136→   136→  const trackedStock = p.stockMode === 'TRACKED'
+   137→   137→    ? (p.variants.length > 0
+   138→   138→        ? p.variants.reduce((s, v) => s + v.stockQty, 0)
+   139→   139→        : p.stockQty)
+   140→   140→    : null
+   141→   141→  return {
+   142→   142→    id: p.id,
+   143→   143→    slug: p.slug,
+   144→   144→    title: p.title,
+   145→   145→    titleBn: p.titleBn,
+   146→   146→    brand: p.brand,
+   147→   147→    image: imgs[0] ?? null,
+   148→   148→    images: imgs,
+   149→   149→    price,
+   150→   150→    retailPrice: retail,
+   151→   151→    discountPct: save > 0 && retail > 0 ? Math.round((save / retail) * 100) : 0,
+   152→   152→    saveAmount: save,
+   153→   153→    soldCount: p.soldCount,
+   154→   154→    rating: rating?.avg ?? 0,
+   155→   155→    reviewCount: rating?.count ?? 0,
+   156→   156→    variantCount: p.variants.length,
+   157→   157→    firstVariantId: p.variants[0]?.id ?? null,
+   158→   158→    stockLeft: trackedStock,
+   159→   159→    stockUnlimited: p.stockMode === 'UNLIMITED',
+   160→   160→    categoryName: p.category?.nameBn ?? p.category?.name ?? null,
+   161→   161→    categorySlug: p.category?.slug ?? null,
+   162→   162→    tokenOnly: dealIsToken && tokenForm,
+   163→   163→    tokenOffer: dealIsToken && !tokenForm,
+   164→   164→    deal: deal ?? null,
+   165→   165→  }
+   166→   166→}
+   167→   167→
+   168→   168→export function toDetailVM(p: ProductRow, rating?: { avg: number; count: number }, priceDrops = 0, lastPriceChange: ProductDetailVM['lastPriceChange'] = null, deal?: DealInfo | null): ProductDetailVM {
+   169→   169→  return {
+   170→   170→    ...toCardVM(p, rating, deal),
+   171→   171→    description: p.description,
+   172→   172→    trustBadges: Array.isArray(p.trustBadges) ? (p.trustBadges as string[]).map(String) : [],
+   173→   173→    currentPrice: Number(p.currentPrice),
+   174→   174→    basePrice: Number(p.basePrice),
+   175→   175→    variants: p.variants.map((v) => ({
+   176→   176→      id: v.id,
+   177→   177→      sku: v.sku,
+   178→   178→      unitName: v.unitName,
+   179→   179→      unitCapacity: v.unitCapacity == null ? null : Number(v.unitCapacity),
+   180→   180→      price: Number(v.price),
+   181→   181→      stockQty: v.stockQty,
+   182→   182→      attrs: (v.attributesJson as Record<string, unknown> | null) ?? null,
+   183→   183→    })),
+   184→   184→    priceDrops,
+   185→   185→    lastPriceChange,
+   186→   186→  }
+   187→   187→}
+   188→   188→
+   189→   189→// ─── সার্চ টার্ম — কেস-ইনসেনসিটিভ কভার (TiDB bin collation সেফ) ────────────────
+   190→   190→function searchOr(q: string): Prisma.ProductWhereInput['OR'] {
+   191→   191→  const term = q.trim()
+   192→   192→  if (!term) return undefined
+   193→   193→  const lower = term.toLowerCase()
+   194→   194→  const upper = term.toUpperCase()
+   195→   195→  // Title-case ভ্যারিয়েন্টও দরকার — "Walton" সার্চে bin collation-এ "walton" খুঁজলে
+   196→   196→  // আর "walton" সার্চে "Walton" মিস হত (শুধু lower/upper কভারেজ ছিল)
+   197→   197→  const titled = term.charAt(0).toUpperCase() + term.slice(1).toLowerCase()
+   198→   198→  const variants = Array.from(new Set([term, lower, upper, titled]))
+   199→   199→  return variants.flatMap((v) => [
+   200→   200→    { title: { contains: v } },
+   201→   201→    { titleBn: { contains: v } },
+   202→   202→    { brand: { contains: v } },
+   203→   203→  ])
+   204→   204→}
+   205→   205→
+   206→   206→// ─── লিস্টিং (সার্চ/ক্যাটাগরি/ব্র্যান্ড/দাম + সর্ট + পেজিনেশন) ────────────────────
+   207→   207→
+   208→   208→export type SortKey = 'popular' | 'newest' | 'price_asc' | 'price_desc' | 'discount' | 'rating'
+   209→   209→
+   210→   210→export interface ListParams {
+   211→   211→  q?: string
+   212→   212→  categorySlug?: string
+   213→   213→  brand?: string
+   214→   214→  minPrice?: number
+   215→   215→  maxPrice?: number
+   216→   216→  sort?: SortKey
+   217→   217→  page?: number
+   218→   218→  pageSize?: number
+   219→   219→  includeSubcategories?: boolean
+   220→   220→}
+   221→   221→
+   222→   222→export interface ListResult {
+   223→   223→  items: ProductCardVM[]
+   224→   224→  total: number
+   225→   225→  page: number
+   226→   226→  pageSize: number
+   227→   227→  pages: number
+   228→   228→  brands: string[]
+   229→   229→  priceBounds: { min: number; max: number }
+   230→   230→}
+   231→   231→
+   232→   232→export async function listProducts(params: ListParams): Promise<ListResult> {
+   233→   233→  // 'use cache' ফাংশনে সরাসরি অবজেক্ট না পাঠিয়ে প্রিমিটিভ আর্গ — ক্যাশ-কি স্থিতিশীল
+   234→   234→  return listProductsCached(
+   235→   235→    params.q ?? '',
+   236→   236→    params.categorySlug ?? '',
+   237→   237→    params.brand ?? '',
+   238→   238→    params.minPrice ?? -1,
+   239→   239→    params.maxPrice ?? -1,
+   240→   240→    params.sort ?? 'popular',
+   241→   241→    params.page ?? 1,
+   242→   242→    params.pageSize ?? 24,
+   243→   243→  )
+   244→   244→}
+   245→   245→
+   246→   246→/**
+   247→   247→ * লিস্টিং — ক্যাশড (tag 'catalog-list')। হোম/ক্যাটাগরি/সার্চ বাটনে ক্লিক করলে
+   248→   248→ * প্রতিবার TiDB ঘুরে আসে — এখন প্রথম বারের পর ক্যাশ থেকে তাত্ক্ষণিক। দাম/স্টক
+   249→   249→ * ২ মিনিট stale-while-revalidate — অ্যাডমিন পরিবর্তনে revalidateTag সাথে সাথে।
+   250→   250→ */
+   251→   251→async function listProductsCached(
+   252→   252→  q: string,
+   253→   253→  categorySlug: string,
+   254→   254→  brand: string,
+   255→   255→  minPrice: number,
+   256→   256→  maxPrice: number,
+   257→   257→  sort: SortKey,
+   258→   258→  page: number,
+   259→   259→  pageSize: number,
+   260→   260→): Promise<ListResult> {
+   261→   261→  'use cache'
+   262→   262→  cacheTag('catalog-list')
+   263→   263→  // ULTRA-FAST: stale ২ মিনিট + revalidate ৫ মিনিট — বারবার ক্লিকে TiDB ঘুরে
+   264→   264→  // আসে না, এজ ক্যাশ থেকে তাত্ক্ষণিক। অ্যাডমিন পরিবর্তনে revalidateTag সাথে সাথে।
+   265→   265→  cacheLife({ stale: 60, revalidate: 120, expire: 600 })
+   266→   266→
+   267→   267→  page = Math.max(1, Math.trunc(page))
+   268→   268→  pageSize = Math.min(60, Math.max(6, Math.trunc(pageSize)))
+   269→   269→  const hasMin = minPrice != null && minPrice >= 0
+   270→   270→  const hasMax = maxPrice != null && maxPrice >= 0
+   271→   271→
+   272→   272→  // ক্যাটাগরি — slug থেকে id; চাইলে চাইল্ড-ক্যাটাগরিসহ
+   273→   273→  let categoryIds: string[] | undefined
+   274→   274→  if (categorySlug) {
+   275→   275→    const cat = await prisma.category.findUnique({ where: { slug: categorySlug }, select: { id: true } })
+   276→   276→    if (!cat) {
+   277→   277→      return { items: [], total: 0, page, pageSize, pages: 0, brands: [], priceBounds: { min: 0, max: 0 } }
+   278→   278→    }
+   279→   279→    const children = await prisma.category.findMany({ where: { parentId: cat.id }, select: { id: true } })
+   280→   280→    categoryIds = [cat.id, ...children.map((c) => c.id)]
+   281→   281→  }
+   282→   282→
+   283→   283→  const where: Prisma.ProductWhereInput = {
+   284→   284→    isActive: true,
+   285→   285→    ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
+   286→   286→    ...(brand ? { brand } : {}),
+   287→   287→    ...(hasMin || hasMax
+   288→   288→      ? { currentPrice: { ...(hasMin ? { gte: minPrice } : {}), ...(hasMax ? { lte: maxPrice } : {}) } }
+   289→   289→      : {}),
+   290→   290→    ...(q ? { OR: searchOr(q) } : {}),
+   291→   291→  }
+   292→   292→
+   293→   293→  const needsJsSort = sort === 'discount' || sort === 'rating'
+   294→   294→  const [total, rows] = await Promise.all([
+   295→   295→    prisma.product.count({ where }),
+   296→   296→    prisma.product.findMany({
+   297→   297→      where,
+   298→   298→      select: PRODUCT_SELECT,
+   299→   299→      orderBy: sortOrderBy(sort),
+   300→   300→      // ছাড়/রেটিং সর্ট — কম্পোজিট হিসাব JS-এ (MySQL এক্সপ্রেশন orderBy নেই)
+   301→   301→      ...(needsJsSort ? { take: 200 } : {}),
+   302→   302→      skip: needsJsSort ? 0 : (page - 1) * pageSize,
+   303→   303→      ...(needsJsSort ? {} : { take: pageSize }),
+   304→   304→    }),
+   305→   305→  ])
+   306→   306→
+   307→   307→  // ফেসেট — নিজের ব্র্যান্ড-ফিল্টার ছাড়া (রেটিং+ব্র্যান্ড+বাউন্ড একসাথে সমান্তরাল —
+   308→   308→  // আগে ধাপে ধাপে ৪ RTT লাগত, এখন ২ — Vercel(US)→TiDB(SG) লেটেন্সিতে বড় লাভ)
+   309→   309→  const facetWhere: Prisma.ProductWhereInput = { ...where }
+   310→   310→  delete facetWhere.brand
+   311→   311→  const [ratings, brandRows, bounds, dealMap] = await Promise.all([
+   312→   312→    ratingMap(rows.map((r) => r.id)),
+   313→   313→    prisma.product.groupBy({
+   314→   314→      by: ['brand'],
+   315→   315→      where: { ...facetWhere, brand: { not: null } },
+   316→   316→      _count: { _all: true },
+   317→   317→    }),
+   318→   318→    prisma.product.aggregate({
+   319→   319→      where: facetWhere,
+   320→   320→      _min: { currentPrice: true },
+   321→   321→      _max: { currentPrice: true },
+   322→   322→    }),
+   323→   323→    activeDealMap(),
+   324→   324→  ])
+   325→   325→  const brands = brandRows
+   326→   326→    .filter((b) => b.brand)
+   327→   327→    .sort((a, b) => b._count._all - a._count._all)
+   328→   328→    .slice(0, 20)
+   329→   329→    .map((b) => b.brand as string)
+   330→   330→
+   331→   331→  // JS-সাইড সর্ট + পেজিনেশন (discount = save/retail, rating = avg review)
+   332→   332→  let ordered = rows
+   333→   333→  if (needsJsSort) {
+   334→   334→    ordered = [...rows].sort((a, b) => {
+   335→   335→      if (sort === 'discount') {
+   336→   336→        const da = Number(a.retailPrice) > 0 ? (Number(a.retailPrice) - Number(a.currentPrice)) / Number(a.retailPrice) : 0
+   337→   337→        const db = Number(b.retailPrice) > 0 ? (Number(b.retailPrice) - Number(b.currentPrice)) / Number(b.retailPrice) : 0
+   338→   338→        return db - da
+   339→   339→      }
+   340→   340→      return (ratings.get(b.id)?.avg ?? 0) - (ratings.get(a.id)?.avg ?? 0)
+   341→   341→    })
+   342→   342→    const start = (page - 1) * pageSize
+   343→   343→    ordered = ordered.slice(start, start + pageSize)
+   344→   344→  }
+   345→   345→
+   346→   346→  return {
+   347→   347→    items: ordered.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
+   348→   348→    total,
+   349→   349→    page,
+   350→   350→    pageSize,
+   351→   351→    pages: Math.ceil(total / pageSize),
+   352→   352→    brands,
+   353→   353→    priceBounds: {
+   354→   354→      min: Math.floor(Number(bounds._min.currentPrice ?? 0)),
+   355→   355→      max: Math.ceil(Number(bounds._max.currentPrice ?? 0)),
+   356→   356→    },
+   357→   357→  }
+   358→   358→}
+   359→   359→
+   360→   360→function sortOrderBy(sort: SortKey): Prisma.ProductOrderByWithRelationInput[] {
+   361→   361→  switch (sort) {
+   362→   362→    case 'newest':
+   363→   363→      return [{ createdAt: 'desc' }]
+   364→   364→    case 'price_asc':
+   365→   365→      return [{ currentPrice: 'asc' }]
+   366→   366→    case 'price_desc':
+   367→   367→      return [{ currentPrice: 'desc' }]
+   368→   368→    case 'discount':
+   369→   369→      return [{ soldCount: 'desc' }, { createdAt: 'desc' }] // ডিস্কাউন্ট ক্লায়েন্ট-সাইডে re-sort
+   370→   370→    case 'rating':
+   371→   371→      return [{ soldCount: 'desc' }, { createdAt: 'desc' }]
+   372→   372→    case 'popular':
+   373→   373→    default:
+   374→   374→      return [{ soldCount: 'desc' }, { createdAt: 'desc' }]
+   375→   375→  }
+   376→   376→}
+   377→   377→
+   378→   378→// ─── প্রোডাক্ট বিস্তারিত ───────────────────────────────────────────────────────
+   379→   379→
+   380→   380→export async function getProductBySlug(slug: string): Promise<ProductDetailVM | null> {
+   381→   381→  // ক্যাশড (tag 'catalog-list') — অ্যাডমিন দাম/ছবি/স্টক বদলালে revalidateTag-এ সাথে সাথে ফ্রেশ
+   382→   382→  return getProductBySlugCached(slug)
+   383→   383→}
+   384→   384→
+   385→   385→async function getProductBySlugCached(slug: string): Promise<ProductDetailVM | null> {
+   386→   386→  'use cache'
+   387→   387→  cacheTag('catalog-list')
+   388→   388→  cacheLife({ stale: 60, revalidate: 120, expire: 600 })
+   389→   389→
+   390→   390→  const p = await prisma.product.findUnique({
+   391→   391→    where: { slug },
+   392→   392→    select: PRODUCT_SELECT,
+   393→   393→  })
+   394→   394→  if (!p || !p.isActive) return null
+   395→   395→  const rating = (await ratingMap([p.id])).get(p.id)
+   396→   396→  const dealMap = await activeDealMap()
+   397→   397→
+   398→   398→  const hist = await prisma.priceHistory.findMany({
+   399→   399→    where: { productId: p.id },
+   400→   400→    orderBy: { changedAt: 'desc' },
+   401→   401→    take: 10,
+   402→   402→    select: { previousPrice: true, price: true, changedAt: true, reason: true },
+   403→   403→  })
+   404→   404→  const priceDrops = hist.filter((h) => Number(h.price) < Number(h.previousPrice ?? 0)).length
+   405→   405→  const lastChange = hist[0]
+   406→   406→    ? {
+   407→   407→        previousPrice: Number(hist[0].previousPrice ?? 0),
+   408→   408→        price: Number(hist[0].price),
+   409→   409→        changedAt: hist[0].changedAt.toISOString(),
+   410→   410→        reason: hist[0].reason,
+   411→   411→      }
+   412→   412→    : null
+   413→   413→
+   414→   414→  return toDetailVM(p, rating, priceDrops, lastChange, dealMap.get(p.id))
+   415→   415→}
+   416→   416→
+   417→   417→export async function relatedProducts(product: ProductCardVM, limit = 8): Promise<ProductCardVM[]> {
+   418→   418→  return relatedProductsCached(product.id, product.categorySlug, limit)
+   419→   419→}
+   420→   420→
+   421→   421→async function relatedProductsCached(productId: string, categorySlug: string | null, limit: number): Promise<ProductCardVM[]> {
+   422→   422→  'use cache'
+   423→   423→  cacheTag('catalog-list')
+   424→   424→  cacheLife({ stale: 60, revalidate: 180, expire: 900 })
+   425→   425→
+   426→   426→  let categoryId: string | null = null
+   427→   427→  if (categorySlug) {
+   428→   428→    const cat = await prisma.category.findUnique({ where: { slug: categorySlug }, select: { id: true } })
+   429→   429→    categoryId = cat?.id ?? null
+   430→   430→  }
+   431→   431→  const rows = await prisma.product.findMany({
+   432→   432→    where: { isActive: true, id: { not: productId }, ...(categoryId ? { categoryId } : {}) },
+   433→   433→    select: PRODUCT_SELECT,
+   434→   434→    orderBy: [{ soldCount: 'desc' }, { createdAt: 'desc' }],
+   435→   435→    take: limit,
+   436→   436→  })
+   437→   437→  const ratings = await ratingMap(rows.map((r) => r.id))
+   438→   438→  const dealMap = await activeDealMap()
+   439→   439→  return rows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id)))
+   440→   440→}
+   441→   441→
+   442→   442→// ─── হোম-ডাটা ────────────────────────────────────────────────────────────────
+   443→   443→
+   444→   444→export interface HomeData {
+   445→   445→  banners: { id: string; title: string; image: string; deepLink: string | null }[]
+   446→   446→  offers: { id: string; title: string; titleBn: string | null; description: string | null; type: string; value: number | null; endsAt: string | null }[]
+   447→   447→  categories: { id: string; name: string; slug: string; productCount: number }[]
+   448→   448→  flashDeals: ProductCardVM[]
+   449→   449→  dealSections: FlashDealSection[] // অ্যাডমিন-নির্মিত চালু ডিল (হোমের ফ্ল্যাশ-সেকশনে আগে দেখায়)
+   450→   450→  bestSellers: ProductCardVM[]
+   451→   451→  newArrivals: ProductCardVM[]
+   452→   452→  counts: { products: number; customers: number; orders: number }
+   453→   453→}
+   454→   454→
+   455→   455→export async function homeData(): Promise<HomeData> {
+   456→   456→  // হোমের সব ডাটা এক ক্যাশে (tag 'home-data') — ব্যানার/অফার/ফ্ল্যাশ-ডিল/বেস্ট-সেলার।
+   457→   457→  // আগে প্রতি ভিজিটে ১০টি কুয়েরি ভের্সেল→TiDB ঘুরে আসত — এখন ২ মিনিট পরপর একবার।
+   458→   458→  return homeDataCached()
+   459→   459→}
+   460→   460→
+   461→   461→/** /flash-sale পেজের ডাটা — অ্যাডমিন-নির্মিত চালু ডিল-সেকশন + ইমপ্লিসিট ছাড়-পণ্য (ফলব্যাক) */
+   462→   462→export interface FlashDealSection extends DealInfo {
+   463→   463→  products: ProductCardVM[]
+   464→   464→}
+   465→   465→
+   466→   466→export interface FlashSaleData {
+   467→   467→  deals: ProductCardVM[]
+   468→   468→  activeProducts: number
+   469→   469→  sections: FlashDealSection[] // অ্যাডমিন 'ফ্ল্যাশ ডিল' ট্যাবে তৈরি ক্যাম্পেইন (প্রায়োরিটি)
+   470→   470→}
+   471→   471→
+   472→   472→export async function flashSaleData(): Promise<FlashSaleData> {
+   473→   473→  return flashSaleDataCached()
+   474→   474→}
+   475→   475→
+   476→   476→async function flashSaleDataCached(): Promise<FlashSaleData> {
+   477→   477→  'use cache'
+   478→   478→  // হোমের সাথে একই ট্যাগ — দাম/পণ্য বদলালে হোম ও ফ্ল্যাশ-সেল দুটোই একসাথে ফ্রেশ
+   479→   479→  cacheTag('home-data')
+   480→   480→  cacheLife({ stale: 60, revalidate: 300, expire: 1800 })
+   481→   481→
+   482→   482→  const [rows, activeProducts, sections] = await Promise.all([
+   483→   483→    prisma.product.findMany({
+   484→   484→      where: { isActive: true, retailPrice: { gt: 0 } },
+   485→   485→      select: PRODUCT_SELECT,
+   486→   486→      orderBy: { createdAt: 'desc' },
+   487→   487→      take: 180,
+   488→   488→    }),
+   489→   489→    prisma.product.count({ where: { isActive: true } }),
+   490→   490→    buildFlashSections(),
+   491→   491→  ])
+   492→   492→  const ratings = await ratingMap(rows.map((r) => r.id))
+   493→   493→  const dealMap = await activeDealMap()
+   494→   494→  const deals = rows
+   495→   495→    .map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id)))
+   496→   496→    .filter((c) => c.discountPct > 0)
+   497→   497→    .sort((a, b) => b.discountPct - a.discountPct)
+   498→   498→    .slice(0, 48)
+   499→   499→  return { deals, activeProducts, sections }
+   500→   500→}
+   501→   501→
+   502→   502→/** অ্যাডমিন-নির্মিত চালু ফ্ল্যাশ ডিল-সেকশন — প্রতিটাতে নিজের অফার/নোট/গিফট/কাউন্টডাউন */
+   503→   503→async function buildFlashSections(): Promise<FlashDealSection[]> {
+   504→   504→  const deals = await prisma.flashDeal.findMany({
+   505→   505→    where: { isActive: true },
+   506→   506→    include: { items: { select: { productId: true } } },
+   507→   507→    orderBy: { updatedAt: 'desc' },
+   508→   508→  })
+   509→   509→  const now = new Date()
+   510→   510→  const sections: FlashDealSection[] = []
+   511→   511→  for (const d of deals) {
+   512→   512→    if (!dealAppliesNow(d, now)) continue
+   513→   513→    const ids = d.items.map((i) => i.productId).slice(0, 48)
+   514→   514→    if (!ids.length) continue
+   515→   515→    const rows = await prisma.product.findMany({
+   516→   516→      where: { id: { in: ids }, isActive: true },
+   517→   517→      select: PRODUCT_SELECT,
+   518→   518→    })
+   519→   519→    // অ্যাডমিন নির্বাচনের ক্রম ধরে রাখি
+   520→   520→    rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+   521→   521→    const ratings = await ratingMap(rows.map((r) => r.id))
+   522→   522→    const info: DealInfo = {
+   523→   523→      id: d.id,
+   524→   524→      title: d.title,
+   525→   525→      subtitle: d.subtitle,
+   526→   526→      note: d.note,
+   527→   527→      gift: d.gift,
+   528→   528→      message: d.message,
+   529→   529→      discountType: d.discountType === 'FLAT' ? 'FLAT' : 'PERCENT',
+   530→   530→      discountValue: Number(d.discountValue),
+   531→   531→      freeDelivery: d.freeDelivery,
+   532→   532→      tokenOnly: d.tokenOnly,
+   533→   533→      startsAt: d.startsAt?.toISOString() ?? null,
+   534→   534→      endsAt: d.endsAt?.toISOString() ?? null,
+   535→   535→    }
+   536→   536→    // ডিল-এরিয়ায় শুধু ক্লোন-ফর্ম — টোকেন-ডিলের পণ্য এখানে টোকেন-দামে (ক্লোন),
+   537→   537→    // টাকা-ডিলে ডিল-দামে (টাকায়) — অরিজিনাল সবসময় স্বাভাবিক লিস্টিংয়ে থাকে
+   538→   538→    sections.push({ ...info, products: rows.map((r) => toCardVM(r, ratings.get(r.id), info, info.tokenOnly)) })
+   539→   539→  }
+   540→   540→  return sections.slice(0, 10)
+   541→   541→}
+   542→   542→
+   543→   543→async function homeDataCached(): Promise<HomeData> {
+   544→   544→  'use cache'
+   545→   545→  cacheTag('home-data')
+   546→   546→  cacheLife({ stale: 60, revalidate: 300, expire: 1800 })
+   547→   547→
+   548→   548→  const now = new Date()
+   549→   549→
+   550→   550→  const [banners, offers, cats, flashRows, bestRows, newRows, productCount, customerCount, orderCount] = await Promise.all([
+   551→   551→    prisma.banner.findMany({
+   552→   552→      where: {
+   553→   553→        isActive: true,
+   554→   554→        position: 'HOME_TOP',
+   555→   555→        OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+   556→   556→        AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
+   557→   557→      },
+   558→   558→      orderBy: { sortOrder: 'asc' },
+   559→   559→      take: 6,
+   560→   560→      select: { id: true, title: true, image: true, deepLink: true },
+   561→   561→    }),
+   562→   562→    prisma.offer.findMany({
+   563→   563→      where: {
+   564→   564→        isActive: true,
+   565→   565→        OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+   566→   566→        AND: [{ OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
+   567→   567→      },
+   568→   568→      orderBy: { updatedAt: 'desc' },
+   569→   569→      take: 5,
+   570→   570→      select: { id: true, title: true, titleBn: true, description: true, type: true, value: true, endsAt: true },
+   571→   571→    }),
+   572→   572→    prisma.category.findMany({
+   573→   573→      where: { isActive: true, parentId: null },
+   574→   574→      orderBy: { sortOrder: 'asc' },
+   575→   575→      select: { id: true, name: true, nameBn: true, slug: true, _count: { select: { products: { where: { isActive: true } } } } },
+   576→   576→    }),
+   577→   577→    prisma.product.findMany({
+   578→   578→      where: { isActive: true, retailPrice: { gt: 0 } },
+   579→   579→      select: PRODUCT_SELECT,
+   580→   580→      orderBy: { createdAt: 'desc' },
+   581→   581→      take: 180,
+   582→   582→    }),
+   583→   583→    prisma.product.findMany({
+   584→   584→      where: { isActive: true },
+   585→   585→      select: PRODUCT_SELECT,
+   586→   586→      orderBy: { soldCount: 'desc' },
+   587→   587→      take: 12,
+   588→   588→    }),
+   589→   589→    prisma.product.findMany({
+   590→   590→      where: { isActive: true },
+   591→   591→      select: PRODUCT_SELECT,
+   592→   592→      orderBy: { createdAt: 'desc' },
+   593→   593→      take: 12,
+   594→   594→    }),
+   595→   595→    // স্টক-সচেতন গোনা — TRACKED কিন্তু stockQty ০ এমন পণ্য 'স্টকে আছে' গোনা হয় না
+   596→   596→    prisma.product.count({ where: { isActive: true, OR: [{ stockMode: { not: 'TRACKED' } }, { stockQty: { gt: 0 } }] } }),
+   597→   597→    prisma.user.count({ where: { role: 'customer', isActive: true } }),
+   598→   598→    prisma.order.count({ where: { status: { notIn: ['CANCELLED'] } } }),
+   599→   599→  ])
+   600→   600→
+   601→   601→  // ফ্ল্যাশ-ডিল — সবচেয়ে বেশি ছাড় (% হিসাব) প্রথমে — চালু ডিল-ম্যাপ সাথে আনি
+   602→   602→  const [dealMap, dealSections] = await Promise.all([activeDealMap(), buildFlashSections()])
+   603→   603→  const flash = flashRows
+   604→   604→    .map((r) => toCardVM(r, undefined, dealMap.get(r.id)))
+   605→   605→    .filter((c) => c.discountPct > 0 || c.saveAmount > 0)
+   606→   606→    .sort((a, b) => b.discountPct - a.discountPct)
+   607→   607→    .slice(0, 12)
+   608→   608→
+   609→   609→  const ratings = await ratingMap([
+   610→   610→    ...bestRows.map((r) => r.id),
+   611→   611→    ...newRows.map((r) => r.id),
+   612→   612→  ])
+   613→   613→
+   614→   614→  return {
+   615→   615→    banners: banners.map((b) => ({ id: b.id, title: b.title, image: b.image, deepLink: b.deepLink })),
+   616→   616→    offers: offers.map((o) => ({
+   617→   617→      id: o.id,
+   618→   618→      title: o.title,
+   619→   619→      titleBn: o.titleBn,
+   620→   620→      description: o.description,
+   621→   621→      type: o.type,
+   622→   622→      value: o.value == null ? null : Number(o.value),
+   623→   623→      endsAt: o.endsAt?.toISOString() ?? null,
+   624→   624→    })),
+   625→   625→    categories: cats.map((c) => ({
+   626→   626→      id: c.id,
+   627→   627→      name: c.nameBn ?? c.name,
+   628→   628→      slug: c.slug,
+   629→   629→      productCount: c._count.products,
+   630→   630→    })),
+   631→   631→    flashDeals: flash,
+   632→   632→    dealSections,
+   633→   633→    bestSellers: bestRows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
+   634→   634→    newArrivals: newRows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
+   635→   635→    counts: { products: productCount, customers: customerCount, orders: orderCount },
+   636→   636→  }
+   637→   637→}
+   638→   638→
+   639→   639→// ─── ক্যাটাগরি ট্রি (হেডার মেগা-মেনু) ──────────────────────────────────────────
+   640→   640→
+   641→   641→/** লেআউট/ফুটারের জন্য হালকা গোনা — প্রতি পেজে চলে বলে মিনিমাল কুয়েরি */
+   642→   642→export async function storeCounts(): Promise<{ products: number; customers: number; orders: number }> {
+   643→   643→  'use cache'
+   644→   644→  // ফুটার/হোমের সামাজিক-প্রমাণ গোনা — সামান্য পুরনো হলেও দ্রুত (ক্যাশড)
+   645→   645→  cacheTag('store-counts')
+   646→   646→  cacheLife({ stale: 30, revalidate: 60, expire: 300 })
+   647→   647→  const [products, customers, orders] = await Promise.all([
+   648→   648→    prisma.product.count({ where: { isActive: true, OR: [{ stockMode: { not: 'TRACKED' } }, { stockQty: { gt: 0 } }] } }),
+   649→   649→    prisma.user.count({ where: { role: 'customer', isActive: true } }),
+   650→   650→    prisma.order.count({ where: { status: { notIn: ['CANCELLED'] } } }),
+   651→   651→  ])
+   652→   652→  return { products, customers, orders }
+   653→   653→}
+   654→   654→
+   655→   655→
+   656→   656→export interface CategoryNode {
+   657→   657→  id: string
+   658→   658→  name: string
+   659→   659→  slug: string
+   660→   660→  productCount: number
+   661→   661→  children: { id: string; name: string; slug: string; productCount: number }[]
+   662→   662→}
+   663→   663→
+   664→   664→export async function categoryTree(): Promise<CategoryNode[]> {
+   665→   665→  'use cache'
+   666→   666→  // লেআউট/মেগা-নেভ প্রতি পেজে এটা চালায় — TiDB ঘুরপাক বাঁচাতে ক্যাশ।
+   667→   667→  // ক্যাটাগরি বদলায় বিরল — ২ মিনিট stale-while-revalidate যথেষ্ট তাজা।
+   668→   668→  cacheTag('catalog-tree')
+   669→   669→  cacheLife({ stale: 60, revalidate: 120, expire: 600 })
+   670→   670→  const [parents, children] = await Promise.all([
+   671→   671→    prisma.category.findMany({
+   672→   672→      where: { isActive: true, parentId: null },
+   673→   673→      orderBy: { sortOrder: 'asc' },
+   674→   674→      select: { id: true, name: true, nameBn: true, slug: true, _count: { select: { products: { where: { isActive: true } } } } },
+   675→   675→    }),
+   676→   676→    prisma.category.findMany({
+   677→   677→      where: { isActive: true, parentId: { not: null } },
+   678→   678→      orderBy: { sortOrder: 'asc' },
+   679→   679→      select: { id: true, name: true, nameBn: true, slug: true, parentId: true, _count: { select: { products: { where: { isActive: true } } } } },
+   680→   680→    }),
+   681→   681→  ])
+   682→   682→  return parents.map((p) => ({
+   683→   683→    id: p.id,
+   684→   684→    name: p.nameBn ?? p.name,
+   685→   685→    slug: p.slug,
+   686→   686→    productCount: p._count.products,
+   687→   687→    children: children
+   688→   688→      .filter((c) => c.parentId === p.id)
+   689→   689→      .map((c) => ({ id: c.id, name: c.nameBn ?? c.name, slug: c.slug, productCount: c._count.products })),
+   690→   690→  }))
+   691→   691→}
+   692→   692→
+   693→   693→// ─── রিভিউ ──────────────────────────────────────────────────────────────────
+   694→   694→
+   695→   695→export interface ReviewVM {
+   696→   696→  id: string
+   697→   697→  rating: number
+   698→   698→  title: string | null
+   699→   699→  comment: string | null
+   700→   700→  /** ছবি-সহ রিভিউ — ImgBB URL-গুলো */
+   701→   701→  images: string[]
+   702→   702→  authorName: string
+   703→   703→  isVerifiedPurchase: boolean
+   704→   704→  /** false = অ্যাডমিন লুকিয়েছে — শুধু লেখক নিজে দেখছে */
+   705→   705→  isActive: boolean
+   706→   706→  createdAt: string
+   707→   707→}
+   708→   708→
+   709→   709→/**
+   710→   710→ * রিভিউ তালিকা। visibility নিয়ম (§মডারেশন):
+   711→   711→ *  - isActive=true → সবাই দেখে
+   712→   712→ *  - isActive=false (অ্যাডমিন লুকিয়েছে) → শুধু রিভিউ-লেখক নিজে দেখে, লুকানো ব্যাজসহ;
+   713→   713→ *    অন্য কাস্টমার/অতিথি দেখবে না। রেটিং সামারিতেও লুকানোটা গোনা হয় না।
+   714→   714→ */
+   715→   715→export async function productReviews(productId: string, page = 1, pageSize = 10, viewerId?: string): Promise<{
+   716→   716→  items: ReviewVM[]
+   717→   717→  total: number
+   718→   718→  avg: number
+   719→   719→  stars: Record<1 | 2 | 3 | 4 | 5, number>
+   720→   720→}> {
+   721→   721→  const visibleWhere = { productId, OR: [{ isActive: true }, ...(viewerId ? [{ isActive: false, userId: viewerId }] : [])] }
+   722→   722→  const [rows, total, agg] = await Promise.all([
+   723→   723→    prisma.review.findMany({
+   724→   724→      where: visibleWhere,
+   725→   725→      orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
+   726→   726→      skip: (page - 1) * pageSize,
+   727→   727→      take: pageSize,
+   728→   728→      select: {
+   729→   729→        id: true, rating: true, title: true, comment: true, imagesJson: true, isVerifiedPurchase: true, isActive: true, createdAt: true,
+   730→   730→        user: { select: { name: true, phone: true } },
+   731→   731→      },
+   732→   732→    }),
+   733→   733→    prisma.review.count({ where: visibleWhere }),
+   734→   734→    prisma.review.aggregate({ where: { productId, isActive: true }, _avg: { rating: true } }),
+   735→   735→  ])
+   736→   736→
+   737→   737→  // স্টার-ব্রেকডাউন (৫টি বার-চার্টের জন্য) — শুধু দৃশ্যমান (active) গুলো
+   738→   738→  const starRows = await prisma.review.groupBy({
+   739→   739→    by: ['rating'],
+   740→   740→    where: { productId, isActive: true },
+   741→   741→    _count: { _all: true },
+   742→   742→  })
+   743→   743→  const stars: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
+   744→   744→  for (const r of starRows) {
+   745→   745→    if (r.rating >= 1 && r.rating <= 5) stars[r.rating as 1 | 2 | 3 | 4 | 5] = r._count._all
+   746→   746→  }
+   747→   747→
+   748→   748→  return {
+   749→   749→    items: rows.map((r) => ({
+   750→   750→      id: r.id,
+   751→   751→      rating: r.rating,
+   752→   752→      title: r.title,
+   753→   753→      comment: r.comment,
+   754→   754→      images: parseReviewImages(r.imagesJson),
+   755→   755→      authorName: r.user?.name?.trim() || maskPhone(r.user?.phone ?? ''),
+   756→   756→      isVerifiedPurchase: r.isVerifiedPurchase,
+   757→   757→      isActive: r.isActive,
+   758→   758→      createdAt: r.createdAt.toISOString(),
+   759→   759→    })),
+   760→   760→    total,
+   761→   761→    avg: Math.round((agg._avg.rating ?? 0) * 10) / 10,
+   762→   762→    stars,
+   763→   763→  }
+   764→   764→}
+   765→   765→
+   766→   766→/** ছবি-সহ রিভিউ — imagesJson (ImgBB URL array) পার্স; ভুল থাকলে খালি।
+   767→   767→ *  শুধু ImgBB হোস্ট (i.ibb.co) — আগে যেকোনো http(s) URL চলত, স্প্যাম/হটলিংক-ভেক্টর ছিল */
+   768→   768→export function parseReviewImages(raw: unknown): string[] {
+   769→   769→  if (typeof raw !== 'string' || !raw.startsWith('[')) return []
+   770→   770→  try {
+   771→   771→    const arr: unknown = JSON.parse(raw)
+   772→   772→    if (!Array.isArray(arr)) return []
+   773→   773→    return arr
+   774→   774→      .filter((u): u is string => typeof u === 'string' && /^https:\/\/i\.ibb\.co\//i.test(u))
+   775→   775→      .slice(0, 5)
+   776→   776→  } catch { return [] }
+   777→   777→}
+   778→   778→
+   779→   779→function maskPhone(phone: string): string {
+   780→   780→  const digits = phone.replace(/\D/g, '')
+   781→   781→  if (digits.length < 6) return 'গ্রাহক'
+   782→   782→  return `${digits.slice(0, 3)}***${digits.slice(-3)}`
+   783→   783→}
+   784→   784→
+   785→   785→/** রিভিউ দেওয়ার যোগ্যতা — DELIVERED/চলমান অর্ডারে প্রোডাক্ট ছিল কি না */
+   786→   786→export async function hasVerifiedPurchase(userId: string, productId: string): Promise<boolean> {
+   787→   787→  const count = await prisma.orderItem.count({
+   788→   788→    where: {
+   789→   789→      productId,
+   790→   790→      order: { customerId: userId, status: { notIn: ['CANCELLED', 'RETURNED', 'PENDING'] } },
+   791→   791→    },
+   792→   792→  })
+   793→   793→  return count > 0
+   794→   794→}
+   795→   795→
+   796→   796→// ─── সাজেশন (সার্চ অটোকমপ্লিট) ────────────────────────────────────────────────
+   797→   797→
+   798→   798→export async function searchSuggest(q: string): Promise<{
+   799→   799→  products: { slug: string; title: string; image: string | null; price: number }[]
+   800→   800→  categories: { slug: string; name: string }[]
+   801→   801→}> {
+   802→   802→  const term = q.trim()
+   803→   803→  if (!term) return { products: [], categories: [] }
+   804→   804→  return searchSuggestCached(term)
+   805→   805→}
+   806→   806→
+   807→   807→async function searchSuggestCached(term: string): Promise<{
+   808→   808→  products: { slug: string; title: string; image: string | null; price: number }[]
+   809→   809→  categories: { slug: string; name: string }[]
+   810→   810→}> {
+   811→   811→  'use cache'
+   812→   812→  cacheTag('catalog-list')
+   813→   813→  cacheLife({ stale: 60, revalidate: 180, expire: 600 })
+   814→   814→
+   815→   815→  const [rows, cats] = await Promise.all([
+   816→   816→    prisma.product.findMany({
+   817→   817→      where: { isActive: true, OR: searchOr(term) },
+   818→   818→      orderBy: [{ soldCount: 'desc' }, { createdAt: 'desc' }],
+   819→   819→      take: 8,
+   820→   820→      select: { slug: true, title: true, imagesJson: true, currentPrice: true },
+   821→   821→    }),
+   822→   822→    prisma.category.findMany({
+   823→   823→      where: { isActive: true, OR: [{ name: { contains: term } }, { nameBn: { contains: term } }] },
+   824→   824→      take: 4,
+   825→   825→      select: { slug: true, name: true, nameBn: true },
+   826→   826→    }),
+   827→   827→  ])
+   828→   828→  return {
+   829→   829→    products: rows.map((r) => ({
+   830→   830→      slug: r.slug,
+   831→   831→      title: r.title,
+   832→   832→      image: imagesOf(r)[0] ?? null,
+   833→   833→      price: Number(r.currentPrice),
+   834→   834→    })),
+   835→   835→    categories: cats.map((c) => ({ slug: c.slug, name: c.nameBn ?? c.name })),
+   836→   836→  }
+   837→   837→}
+   838→   838→// ─── প্রশ্ন-উত্তর (Daraz-স্টাইল Q&A) ──────────────────────────────────────────
+   839→   839→
+   840→   840→export interface QuestionVM {
+   841→   841→  id: string
+   842→   842→  question: string
+   843→   843→  askerName: string
+   844→   844→  isActive: boolean // false = শুধু প্রশ্নকর্তা নিজে দেখবে (লুকানো)
+   845→   845→  createdAt: string
+   846→   846→  answers: { id: string; answer: string; authorName: string; authorRole: string | null; createdAt: string }[]
+   847→   847→}
+   848→   848→
+   849→   849→/**
+   850→   850→ * পণ্যের প্রশ্ন-উত্তর। visibility নিয়ম:
+   851→   851→ *  - isActive=true → সবাই দেখে
+   852→   852→ *  - isActive=false → শুধু প্রশ্নকর্তা (viewerId) দেখে — লুকানো ব্যাজসহ
+   853→   853→ */
+   854→   854→export async function productQuestions(productId: string, viewerId?: string, limit = 50): Promise<QuestionVM[]> {
+   855→   855→  const rows = await prisma.productQuestion.findMany({
+   856→   856→    where: { productId, OR: [{ isActive: true }, ...(viewerId ? [{ isActive: false, userId: viewerId }] : [])] },
+   857→   857→    orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
+   858→   858→    take: limit,
+   859→   859→    select: {
+   860→   860→      id: true, question: true, isActive: true, createdAt: true,
+   861→   861→      user: { select: { name: true, phone: true } },
+   862→   862→      answers: {
+   863→   863→        orderBy: { createdAt: 'asc' },
+   864→   864→        select: {
+   865→   865→          id: true, answer: true, createdAt: true,
+   866→   866→          user: { select: { name: true, phone: true, role: true } },
+   867→   867→        },
+   868→   868→      },
+   869→   869→    },
+   870→   870→  })
+   871→   871→  return rows.map((q) => ({
+   872→   872→    id: q.id,
+   873→   873→    question: q.question,
+   874→   874→    askerName: q.user?.name?.trim() || maskPhone(q.user?.phone ?? ''),
+   875→   875→    isActive: q.isActive,
+   876→   876→    createdAt: q.createdAt.toISOString(),
+   877→   877→    answers: q.answers.map((a) => ({
+   878→   878→      id: a.id,
+   879→   879→      answer: a.answer,
+   880→   880→      authorName: a.user?.name?.trim() || maskPhone(a.user?.phone ?? ''),
+   881→   881→      authorRole: a.user?.role ?? null,
+   882→   882→      createdAt: a.createdAt.toISOString(),
+   883→   883→    })),
+   884→   884→  }))
+   885→   885→}
+   886→   886→
