@@ -64,6 +64,7 @@ function toCardVM(it: RecentlyViewedItem): ProductCardVM {
     stockUnlimited: true,
     categoryName: null,
     categorySlug: null,
+    categoryId: null,
     tokenOnly: false,
     tokenOffer: false,
     deal: null,

@@ -58,10 +58,10 @@ export const POST = withUser(async ({ req, user }) => {
     }
     const title = typeof body.title === 'string' ? body.title.trim().slice(0, 120) : null
     const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 2000) : null
-    if (!comment && !title) throw new AppError(400, 'VALIDATION', 'অন্তত একটি মন্তব্য লিখুন')
-
     // ছবি — শুধু ImgBB-হোস্টেড URL (/api/upload/review থেকে আসে), ≤৫টি
     const images = parseReviewImages(body.images)
+    // ছবি-ও-কমেন্ট-দুটোই-নেই হলে আটকায় — ছবি-শুধু রিভিউ বৈধ (UI-র প্রমিসের সাথে মিল)
+    if (!comment && !title && images.length === 0) throw new AppError(400, 'VALIDATION', 'অন্তত একটি মন্তব্য লিখুন বা ছবি দিন')
     if (Array.isArray(body.images) && body.images.length > 0 && images.length === 0) {
       throw new AppError(400, 'VALIDATION', 'ছবির URL অবৈধ — আবার আপলোড করুন')
     }

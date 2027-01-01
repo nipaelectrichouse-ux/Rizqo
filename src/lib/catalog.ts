@@ -15,6 +15,7 @@ import { cacheLife, cacheTag } from 'next/cache'
 import type { Prisma } from '@/generated/prisma/client'
 import { activeDealMap, dealAppliesNow, type DealInfo } from './deals'
 import { dealUnitPrice } from './format'
+import type { ProductSourceMode } from './home-sections'
 
 // ─── ভিউ-মডেল ────────────────────────────────────────────────────────────────
 
@@ -39,6 +40,7 @@ export interface ProductCardVM {
   stockUnlimited: boolean
   categoryName: string | null
   categorySlug: string | null
+  categoryId: string | null // related-products-এ ক্যাটাগরি-লুকআপ RTT বাঁচাতে
   /** ক্লোন-ফর্ম (রুপ ২) — এই VM-ই টোকেন-ডিলের ক্লোন: টাকা লুকিয়ে টোকেন-দাম,
    *  শুধু টোকেনে কেনা যায়। শুধু ডিল-এরিয়ায় (flash-sale/হোম ডিল-সেকশন) রেন্ডার হয়। */
   tokenOnly: boolean
@@ -92,10 +94,13 @@ const CARD_SELECT = {
   basePrice: true, retailPrice: true, currentPrice: true,
   tokenOnly: true,
   stockMode: true, stockQty: true,
+  categoryId: true,
   category: { select: { name: true, nameBn: true, slug: true, deliveryGroup: true } },
   variants: {
     where: { isActive: true },
-    select: { id: true, sku: true, unitName: true, unitCapacity: true, price: true, stockQty: true, attributesJson: true },
+    // কার্ডে শুধু গোনা/প্রথম-আইডি/স্টক-যোগফল লাগে — sku/unitName/unitCapacity/attributesJson
+    // বাদ (toDetailVM PRODUCT_SELECT থেকে নেয়) → গ্রিড-পেলোড ও ক্যাশ উল্লেখযোগ্য হালকা
+    select: { id: true, price: true, stockQty: true },
   },
 } satisfies Prisma.ProductSelect
 
@@ -177,6 +182,7 @@ export function toCardVM(p: CardRow, rating?: { avg: number; count: number }, de
     stockUnlimited: p.stockMode === 'UNLIMITED',
     categoryName: p.category?.nameBn ?? p.category?.name ?? null,
     categorySlug: p.category?.slug ?? null,
+    categoryId: p.categoryId ?? null,
     tokenOnly: dealIsToken && tokenForm,
     tokenOffer: dealIsToken && !tokenForm,
     deal: deal ?? null,
@@ -412,15 +418,18 @@ async function getProductBySlugCached(slug: string): Promise<ProductDetailVM | n
     select: PRODUCT_SELECT,
   })
   if (!p || !p.isActive) return null
-  const rating = (await ratingMap([p.id])).get(p.id)
-  const dealMap = await activeDealMap()
-
-  const hist = await prisma.priceHistory.findMany({
-    where: { productId: p.id },
-    orderBy: { changedAt: 'desc' },
-    take: 10,
-    select: { previousPrice: true, price: true, changedAt: true, reason: true },
-  })
+  // ULTRA-FAST: রেটিং + ডিল-ম্যাপ + প্রাইস-হিস্টোরি একসাথে (আগে ৩টি সিকুয়েন্সিয়াল RTT)
+  const [ratings, dealMap, hist] = await Promise.all([
+    ratingMap([p.id]),
+    activeDealMap(),
+    prisma.priceHistory.findMany({
+      where: { productId: p.id },
+      orderBy: { changedAt: 'desc' },
+      take: 10,
+      select: { previousPrice: true, price: true, changedAt: true, reason: true },
+    }),
+  ])
+  const rating = ratings.get(p.id)
   const priceDrops = hist.filter((h) => Number(h.price) < Number(h.previousPrice ?? 0)).length
   const lastChange = hist[0]
     ? {
@@ -435,27 +444,22 @@ async function getProductBySlugCached(slug: string): Promise<ProductDetailVM | n
 }
 
 export async function relatedProducts(product: ProductCardVM, limit = 8): Promise<ProductCardVM[]> {
-  return relatedProductsCached(product.id, product.categorySlug, limit)
+  // ক্যাটাগরি-আইডি VM-এই থাকে — আগের slug→id লুকআপ RTT বাদ
+  return relatedProductsCached(product.id, product.categoryId, limit)
 }
 
-async function relatedProductsCached(productId: string, categorySlug: string | null, limit: number): Promise<ProductCardVM[]> {
+async function relatedProductsCached(productId: string, categoryId: string | null, limit: number): Promise<ProductCardVM[]> {
   'use cache'
   cacheTag('catalog-list')
   cacheLife({ stale: 60, revalidate: 180, expire: 900 })
 
-  let categoryId: string | null = null
-  if (categorySlug) {
-    const cat = await prisma.category.findUnique({ where: { slug: categorySlug }, select: { id: true } })
-    categoryId = cat?.id ?? null
-  }
   const rows = await prisma.product.findMany({
     where: { isActive: true, id: { not: productId }, ...(categoryId ? { categoryId } : {}) },
     select: CARD_SELECT,
     orderBy: [{ soldCount: 'desc' }, { createdAt: 'desc' }],
     take: limit,
   })
-  const ratings = await ratingMap(rows.map((r) => r.id))
-  const dealMap = await activeDealMap()
+  const [ratings, dealMap] = await Promise.all([ratingMap(rows.map((r) => r.id)), activeDealMap()])
   return rows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id)))
 }
 
@@ -642,17 +646,17 @@ async function homeDataCached(): Promise<HomeData> {
   ])
 
   // ফ্ল্যাশ-ডিল — সবচেয়ে বেশি ছাড় (% হিসাব) প্রথমে — চালু ডিল-ম্যাপ সাথে আনি
-  const [dealMap, dealSections] = await Promise.all([activeDealMap(), buildFlashSections()])
+  // ULTRA-FAST: ratingMap এই ওয়েভেই (best/new আইডি ওয়েভ-১-এ জানা) — এক RTT-ওয়েভ কম
+  const [dealMap, dealSections, ratings] = await Promise.all([
+    activeDealMap(),
+    buildFlashSections(),
+    ratingMap([...bestRows.map((r) => r.id), ...newRows.map((r) => r.id)]),
+  ])
   const flash = flashRows
     .map((r) => toCardVM(r, undefined, dealMap.get(r.id)))
     .filter((c) => c.discountPct > 0 || c.saveAmount > 0)
     .sort((a, b) => b.discountPct - a.discountPct)
     .slice(0, 12)
-
-  const ratings = await ratingMap([
-    ...bestRows.map((r) => r.id),
-    ...newRows.map((r) => r.id),
-  ])
 
   return {
     banners: banners.map((b) => ({ id: b.id, title: b.title, image: b.image, deepLink: b.deepLink })),
@@ -703,6 +707,147 @@ async function homeDataCached(): Promise<HomeData> {
       createdAt: t.createdAt.toISOString(),
     })),
     counts: { products: productCount, customers: customerCount, orders: orderCount },
+  }
+}
+
+// ─── কাস্টম হোম-সেকশনের পণ্য-সোর্স ──────────────────────────────────────────────
+
+export type { ProductSourceMode } from './home-sections'
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j] as T, a[i] as T]
+  }
+  return a
+}
+
+function dealInfoOf(d: {
+  id: string; title: string; subtitle: string | null; note: string | null; gift: string | null; message: string | null
+  discountType: string; discountValue: unknown; freeDelivery: boolean; tokenOnly: boolean
+  startsAt: Date | null; endsAt: Date | null
+}): DealInfo {
+  return {
+    id: d.id,
+    title: d.title,
+    subtitle: d.subtitle,
+    note: d.note,
+    gift: d.gift,
+    message: d.message,
+    discountType: d.discountType === 'FLAT' ? 'FLAT' : 'PERCENT',
+    discountValue: Number(d.discountValue),
+    freeDelivery: d.freeDelivery,
+    tokenOnly: d.tokenOnly,
+    startsAt: d.startsAt?.toISOString() ?? null,
+    endsAt: d.endsAt?.toISOString() ?? null,
+  }
+}
+
+/**
+ * কাস্টম হোম-সেকশনের পণ্য-তালিকা — সোর্স-মোড অনুযায়ী (সব কুয়েরি হালকা CARD_SELECT-এ)।
+ * র‍্যান্ডম মোড ক্যাশ-উইন্ডোতে স্থির (home-data revalidate-এ নতুন র‍্যান্ডম)।
+ */
+export async function sectionProducts(
+  sourceMode: ProductSourceMode,
+  productIds: string[],
+  dealId: string,
+  categorySlugs: string[],
+  limit: number,
+): Promise<ProductCardVM[]> {
+  return sectionProductsCached(sourceMode, productIds, dealId, categorySlugs, limit)
+}
+
+async function sectionProductsCached(
+  sourceMode: ProductSourceMode,
+  productIds: string[],
+  dealId: string,
+  categorySlugs: string[],
+  limit: number,
+): Promise<ProductCardVM[]> {
+  'use cache'
+  cacheTag('home-data')
+  cacheLife({ stale: 60, revalidate: 300, expire: 1800 })
+  const take = Math.max(2, Math.min(48, Math.trunc(limit) || 12))
+
+  const withRatings = async (rows: CardRow[], deals?: (DealInfo | null)[]): Promise<ProductCardVM[]> => {
+    const ratingsP = ratingMap(rows.map((r) => r.id))
+    const dealMap = deals ? null : await activeDealMap()
+    const ratings = await ratingsP
+    return rows.map((r, i) => toCardVM(r, ratings.get(r.id), deals ? deals[i] ?? null : dealMap?.get(r.id) ?? null))
+  }
+
+  switch (sourceMode) {
+    case 'manual': {
+      const ids = productIds.slice(0, 100)
+      if (!ids.length) return []
+      const rows = await prisma.product.findMany({ where: { id: { in: ids }, isActive: true }, select: CARD_SELECT })
+      const byId = new Map(rows.map((r) => [r.id, r]))
+      const ordered = ids.map((id) => byId.get(id)).filter((r): r is CardRow => r != null).slice(0, take)
+      return withRatings(ordered)
+    }
+    case 'deal': {
+      if (!dealId) return []
+      const deal = await prisma.flashDeal.findUnique({ where: { id: dealId }, include: { items: { select: { productId: true } } } })
+      if (!deal || !dealAppliesNow(deal, new Date())) return []
+      const ids = deal.items.map((i) => i.productId).slice(0, take)
+      const rows = await prisma.product.findMany({ where: { id: { in: ids }, isActive: true }, select: CARD_SELECT })
+      const byId = new Map(rows.map((r) => [r.id, r]))
+      const ordered = ids.map((id) => byId.get(id)).filter((r): r is CardRow => r != null)
+      const info = dealInfoOf(deal)
+      // ডিল-সেকশন = ডিল-ফর্ম — টোকেন-ডিল হলে ক্লোন-ফর্ম (টোকেন-দাম), নইলে ডিল-দাম
+      const ratings = await ratingMap(ordered.map((r) => r.id))
+      return ordered.map((r) => toCardVM(r, ratings.get(r.id), info, info.tokenOnly))
+    }
+    case 'categories': {
+      if (!categorySlugs.length) return []
+      const rows = await prisma.product.findMany({
+        where: { isActive: true, category: { slug: { in: categorySlugs } } },
+        select: CARD_SELECT,
+        orderBy: [{ soldCount: 'desc' }, { createdAt: 'desc' }],
+        take,
+      })
+      return withRatings(rows)
+    }
+    case 'randomCategories': {
+      if (!categorySlugs.length) return []
+      const rows = await prisma.product.findMany({
+        where: { isActive: true, category: { slug: { in: categorySlugs } } },
+        select: CARD_SELECT,
+        orderBy: { createdAt: 'desc' },
+        take: Math.min(150, take * 6),
+      })
+      return withRatings(shuffle(rows).slice(0, take))
+    }
+    case 'randomDeals': {
+      const deals = await prisma.flashDeal.findMany({ where: { isActive: true }, include: { items: { select: { productId: true } } } })
+      const now = new Date()
+      const active = deals.filter((d) => dealAppliesNow(d, now))
+      const ids = shuffle(Array.from(new Set(active.flatMap((d) => d.items.map((i) => i.productId))))).slice(0, take)
+      if (!ids.length) return []
+      const rows = await prisma.product.findMany({ where: { id: { in: ids }, isActive: true }, select: CARD_SELECT })
+      return withRatings(rows)
+    }
+    case 'bestSellers': {
+      const rows = await prisma.product.findMany({ where: { isActive: true }, select: CARD_SELECT, orderBy: [{ soldCount: 'desc' }, { createdAt: 'desc' }], take })
+      return withRatings(rows)
+    }
+    case 'newArrivals': {
+      const rows = await prisma.product.findMany({ where: { isActive: true }, select: CARD_SELECT, orderBy: { createdAt: 'desc' }, take })
+      return withRatings(rows)
+    }
+    case 'discount': {
+      const rows = await prisma.product.findMany({
+        where: { isActive: true, retailPrice: { gt: 0 } },
+        select: CARD_SELECT,
+        orderBy: { createdAt: 'desc' },
+        take: Math.min(150, take * 6),
+      })
+      const cards = rows.map((r) => toCardVM(r))
+      return cards.filter((c) => c.discountPct > 0).sort((a, b) => b.discountPct - a.discountPct).slice(0, take)
+    }
+    default:
+      return []
   }
 }
 

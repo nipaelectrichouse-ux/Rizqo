@@ -18,7 +18,9 @@ import { MapPicker } from '@/components/shop/MapPicker'
 import { PinMap } from '@/components/shop/PinMap'
 import { payBn, roleBn, deliveryGroupBn, bannerPositionBn, bnNum, STATUS_BN, STATUS_CLS, statusGroup } from '@/lib/format'
 import { SalesChart } from '@/app/admin/SalesChart'
+import { SectionBuilder } from '@/app/admin/SectionBuilder'
 import type { GrowthConfig } from '@/lib/growth'
+import type { HomeSection } from '@/lib/home-sections'
 
 /** Uint8Array → base64 — চাংক-করে কনভার্ট (spread দিলে বড় ছবিতে কলস্ট্যাক ওভারফ্লো) */
 function bytesToBase64(bytes: Uint8Array): string {
@@ -155,6 +157,7 @@ interface AdminProduct {
   brand?: string | null
   description?: string | null
   tokenOnly?: boolean
+  soldCount?: number // 'X বিক্রি' বেসলাইন — এডিট-মোডালে অ্যাডমিন বদলাতে পারে
   variants: { id: string; sku: string; unitName: string; price: string; stockQty: number }[]
 }
 
@@ -234,7 +237,7 @@ const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-base sm:t
 export default function AdminPanel() {
   const router = useRouter()
   const { status: authStatus, user, logout, init } = useAuthStore()
-  const [tab, setTab] = useState<'orders' | 'products' | 'deals' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
+  const [tab, setTab] = useState<'orders' | 'products' | 'deals' | 'sections' | 'reviews' | 'demand' | 'push' | 'audit' | 'reports' | 'categories' | 'users' | 'zones' | 'coupons' | 'banners' | 'growth'>('orders')
   const [orders, setOrders] = useState<AdminOrder[]>([])
   // অর্ডার-লিস্ট ফিল্টার — স্ট্যাটাস-গ্রুপ চিপ থেকে (সব/নতুন/প্রক্রিয়াধীন/সম্পন্ন/ব্যর্থ)
   const [orderGroup, setOrderGroup] = useState<'all' | 'new' | 'processing' | 'done' | 'bad'>('all')
@@ -268,7 +271,7 @@ export default function AdminPanel() {
   const [showProdForm, setShowProdForm] = useState(false)
   // প্রোডাক্ট পূর্ণ-এডিট মোডাল — দাম+ফ্লোর+সিলিং একসাথে এক PATCH-এ যায় (সার্ভার সামঞ্জস্য যাচাই করে)
   const [editProd, setEditProd] = useState<AdminProduct | null>(null)
-  const [editProdForm, setEditProdForm] = useState({ title: '', brand: '', categoryId: '', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '' })
+  const [editProdForm, setEditProdForm] = useState({ title: '', brand: '', categoryId: '', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', soldCount: '' })
   // ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার
   const [deals, setDeals] = useState<DealRow[]>([])
   const [showDealForm, setShowDealForm] = useState(false)
@@ -289,6 +292,9 @@ export default function AdminPanel() {
   // Hormozi গ্রোথ কনফিগ — স্টোরফ্রন্টের সব গ্রোথ/মার্কেটিং মডিউল এই ট্যাব থেকে টগল+কাস্টমাইজ
   const [growth, setGrowth] = useState<GrowthConfig | null>(null)
   const [growthSaving, setGrowthSaving] = useState(false)
+  // হোম বিল্ডার — সেকশন-কনফিগ + লোগো-আপলোড স্টেট
+  const [homeSecs, setHomeSecs] = useState<HomeSection[] | null>(null)
+  const [logoUploading, setLogoUploading] = useState(false)
   const [prodForm, setProdForm] = useState({ title: '', brand: '', categoryId: '', stockMode: 'TRACKED', retailPrice: '', currentPrice: '', floorPrice: '', ceilingPrice: '', description: '', sku: '', unitName: 'পিস', unitCapacity: '1', price: '', stockQty: '0', images: [] as string[] })
   // ইউজার ম্যানেজমেন্ট — পাসওয়ার্ড রিভিল/বদল, এডিট, ডিলিট, নতুন ইউজার
   const [showPass, setShowPass] = useState<Record<string, boolean>>({})
@@ -503,6 +509,29 @@ export default function AdminPanel() {
     try { const r = await apiFetch<{ growth: GrowthConfig }>('/api/admin/growth'); setGrowth(r.growth) } catch { /* নগণ্য */ }
   }, [])
 
+  // হোম বিল্ডার — সেকশন-কনফিগ + পিকারের ডাটা (ডিল/ক্যাটাগরি — পণ্য load()-এ আগেই আসে)
+  const loadHomeSections = useCallback(async () => {
+    try { const r = await apiFetch<{ sections: HomeSection[] }>('/api/admin/home-sections'); setHomeSecs(r.sections ?? []) } catch { /* নগণ্য */ }
+    void loadDeals()
+    void loadCats()
+  }, [loadDeals, loadCats])
+
+  /** লোগো আপলোড — কমপ্রেস → ImgBB → growth.site.logoUrl (সেভ চাপলে সাইটে যাবে) */
+  const uploadLogo = async (file: File): Promise<void> => {
+    setLogoUploading(true)
+    try {
+      const base64 = await compressImage(file)
+      const res = await apiFetch<{ url: string }>('/api/upload', { body: { imageBase64: base64, name: file.name.slice(0, 40) } })
+      setGrow('site', 'logoUrl', res.url)
+      setMsg('লোগো আপলোড হয়েছে ✔ — এবার নিচের সেভ-বাটন চাপুন')
+      setTimeout(() => setMsg(null), 3500)
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'লোগো আপলোড ব্যর্থ')
+      setTimeout(() => setMsg(null), 3500)
+    }
+    setLogoUploading(false)
+  }
+
   // ─── ফ্ল্যাশ ডিল — ক্যাম্পেইন বিল্ডার হেল্পার ───
   const resetDealForm = (): void => {
     setEditingDealId(null)
@@ -646,6 +675,7 @@ export default function AdminPanel() {
   const tabLoader: Partial<Record<typeof tab, () => void>> = {
     reports: loadReport, categories: loadCats, users: () => void loadUsers(userSearch, userRole),
     zones: loadZones, coupons: loadCoupons, banners: loadBanners, growth: loadGrowth, deals: loadDeals,
+    sections: () => void loadHomeSections(),
     reviews: () => { loadReviews(); loadQuestions() }, // রিভিউ + প্রশ্ন-উত্তর একসাথে
   }
 
@@ -817,6 +847,7 @@ export default function AdminPanel() {
       floorPrice: p.floorPrice != null ? String(p.floorPrice) : '',
       ceilingPrice: p.ceilingPrice != null ? String(p.ceilingPrice) : '',
       description: p.description ?? '',
+      soldCount: p.soldCount != null ? String(p.soldCount) : '0',
     })
   }
 
@@ -837,6 +868,7 @@ export default function AdminPanel() {
           floorPrice: editProdForm.floorPrice ? Number(editProdForm.floorPrice) : null,
           ceilingPrice: editProdForm.ceilingPrice ? Number(editProdForm.ceilingPrice) : null,
           description: editProdForm.description,
+          soldCount: Math.max(0, Math.trunc(Number(editProdForm.soldCount) || 0)),
         },
       })
       setMsg('প্রোডাক্ট আপডেট হয়েছে')
@@ -886,7 +918,7 @@ export default function AdminPanel() {
 
       <nav className="mb-4 flex flex-nowrap gap-1 overflow-x-auto rounded-lg bg-neutral-100 p-1 md:flex-wrap">
         {/* প্রতি ট্যাবের নিজস্ব রঙ — দ্রুত চেনা যায় কোন সেকশনে আছি (ব্যবহারকারীর 'বোঝা সহজ করো' অনুরোধ) */}
-        {([['orders', '📦 অর্ডার', 'bg-blue-600 text-white'], ['products', '🛒 প্রোডাক্ট', 'bg-teal-600 text-white'], ['deals', '⚡ ফ্ল্যাশ ডিল', 'bg-orange-500 text-white'], ['reviews', '⭐ রিভিউ', 'bg-amber-500 text-white'], ['categories', '🗂️ ক্যাটাগরি', 'bg-violet-600 text-white'], ['users', '👥 ইউজার', 'bg-indigo-600 text-white'], ['zones', '📍 জোন', 'bg-cyan-600 text-white'], ['coupons', '🎟️ কুপন', 'bg-rose-600 text-white'], ['banners', '🖼️ ব্যানার', 'bg-pink-600 text-white'], ['growth', '📈 গ্রোথ', 'bg-emerald-600 text-white'], ['reports', '📊 রিপোর্ট', 'bg-slate-600 text-white'], ['demand', '🔥 চাহিদা', 'bg-fuchsia-600 text-white'], ['push', '🔔 পুশ', 'bg-sky-600 text-white'], ['audit', '🧾 অডিট', 'bg-stone-600 text-white']] as const).map(([k, l, c]) => (
+        {([['orders', '📦 অর্ডার', 'bg-blue-600 text-white'], ['products', '🛒 প্রোডাক্ট', 'bg-teal-600 text-white'], ['deals', '⚡ ফ্ল্যাশ ডিল', 'bg-orange-500 text-white'], ['sections', '🧩 হোম বিল্ডার', 'bg-fuchsia-600 text-white'], ['reviews', '⭐ রিভিউ', 'bg-amber-500 text-white'], ['categories', '🗂️ ক্যাটাগরি', 'bg-violet-600 text-white'], ['users', '👥 ইউজার', 'bg-indigo-600 text-white'], ['zones', '📍 জোন', 'bg-cyan-600 text-white'], ['coupons', '🎟️ কুপন', 'bg-rose-600 text-white'], ['banners', '🖼️ ব্যানার', 'bg-pink-600 text-white'], ['growth', '📈 গ্রোথ', 'bg-emerald-600 text-white'], ['reports', '📊 রিপোর্ট', 'bg-slate-600 text-white'], ['demand', '🔥 চাহিদা', 'bg-fuchsia-600 text-white'], ['push', '🔔 পুশ', 'bg-sky-600 text-white'], ['audit', '🧾 অডিট', 'bg-stone-600 text-white']] as const).map(([k, l, c]) => (
           <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`whitespace-nowrap rounded-md px-3 py-2.5 text-sm font-bold transition ${tab === k ? `${c} shadow` : 'text-neutral-500 hover:bg-white/70'}`}>{l}</button>
         ))}
       </nav>
@@ -1158,6 +1190,7 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">আজকের দাম *<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.currentPrice} onChange={(e) => setEditProdForm({ ...editProdForm, currentPrice: e.target.value })} /></label>
                   <label className="text-xs font-semibold text-neutral-600">ফ্লোর (সর্বনিম্ন)<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.floorPrice} onChange={(e) => setEditProdForm({ ...editProdForm, floorPrice: e.target.value })} /></label>
                   <label className="text-xs font-semibold text-neutral-600">সিলিং (সর্বোচ্চ)<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.ceilingPrice} onChange={(e) => setEditProdForm({ ...editProdForm, ceilingPrice: e.target.value })} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">'X বিক্রি' শুরু-সংখ্যা (সোশ্যাল-প্রুফ বেসলাইন — অর্ডারে এর উপরেই বাস্তবে বাড়ে)<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.soldCount} onChange={(e) => setEditProdForm({ ...editProdForm, soldCount: e.target.value })} /></label>
                   <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">বর্ণনা<textarea className={`${input} mt-0.5 w-full`} rows={3} value={editProdForm.description} onChange={(e) => setEditProdForm({ ...editProdForm, description: e.target.value })} /></label>
                 </div>
                 <p className="mt-2 rounded-lg bg-teal-50/60 px-2.5 py-2 text-[11px] text-teal-700">🎟 টোকেনে-বিক্রি এখন ডিল-স্কোপড — &apos;ফ্ল্যাশ ডিল&apos; ট্যাবে ডিল বানিয়ে <b>টোকেন-ডিল</b> টগল করলেই নির্বাচিত পণ্যের টোকেন-ফর্ম টোকেন-দামে চলবে (ডিল শেষ হলে টোকেন-ফর্ম অটো-গায়েব)।</p>
@@ -1991,6 +2024,26 @@ export default function AdminPanel() {
         </div>
       )}
 
+      {/* ─── হোম বিল্ডার — সেকশন সাজানো + আনলিমিটেড কাস্টম সেকশন ─── */}
+      {tab === 'sections' && (
+        <div>
+          {homeSecs ? (
+            <SectionBuilder
+              sections={homeSecs}
+              setSections={setHomeSecs}
+              deals={deals.map((d) => ({ id: d.id, title: d.title, isActive: !!d.isActive }))}
+              cats={cats.map((c) => ({ id: c.id, name: c.name, slug: c.slug }))}
+              products={products.map((p) => ({ id: p.id, title: p.title, imagesJson: p.imagesJson, currentPrice: p.currentPrice, tokenOnly: p.tokenOnly }))}
+              input={input}
+              btn={btn}
+              btn2={btn2}
+            />
+          ) : (
+            <p className="animate-pulse rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">হোম বিল্ডার লোড হচ্ছে…</p>
+          )}
+        </div>
+      )}
+
       {/* ─── হরমোজি গ্রোথ — সব গ্রোথ/মার্কেটিং মডিউলের আলাদা নিয়ন্ত্রণ-কেন্দ্র ─── */}
       {tab === 'growth' && (
         <div className="space-y-4">
@@ -2006,6 +2059,29 @@ export default function AdminPanel() {
             <p className="animate-pulse rounded-xl border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">কনফিগ লোড হচ্ছে…</p>
           ) : (
             <>
+              {/* ০. সাইট সেটিংস — দোকানের নাম + লোগো (হেডার/ফুটার/মেটাডেটা/শেয়ার সব জায়গায়) */}
+              <section className="space-y-2.5 rounded-xl border border-violet-200 bg-violet-50/40 p-4 shadow-sm">
+                <p className="text-sm font-bold text-neutral-800">🏷️ সাইট সেটিংস — দোকানের নাম ও লোগো</p>
+                <div className="grid gap-2 md:grid-cols-2">
+                  <label className="text-xs font-semibold text-neutral-600">দোকানের নাম — হেডার/ফুটার/ব্রাউজার-টাইটেল/শেয়ার-টেক্সটে<input className={`${input} mt-0.5 w-full`} value={growth.site.name} onChange={(e) => setGrow('site', 'name', e.target.value.slice(0, 40))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">লোগো URL (আপলোড-বাটনে দিলে অটো বসবে; খালি = 'র' অক্ষর-লোগো)<input className={`${input} mt-0.5 w-full`} value={growth.site.logoUrl} onChange={(e) => setGrow('site', 'logoUrl', e.target.value)} /></label>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {growth.site.logoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={growth.site.logoUrl} alt="লোগো প্রিভিউ" className="h-12 w-12 rounded-lg border border-neutral-200 bg-white object-contain p-1" />
+                  )}
+                  <label className="cursor-pointer rounded-lg border border-violet-300 bg-white px-3 py-2 text-xs font-bold text-violet-700 hover:bg-violet-50">
+                    {logoUploading ? 'আপলোড হচ্ছে…' : '📤 লোগো আপলোড করুন'}
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadLogo(f); e.target.value = '' }} />
+                  </label>
+                  {growth.site.logoUrl && (
+                    <button type="button" className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-500 hover:bg-red-50" onClick={() => setGrow('site', 'logoUrl', '')}>লোগো মুছুন</button>
+                  )}
+                </div>
+                <p className="text-[11px] text-neutral-500">সেভ চাপলে হেডার/ফুটার/ট্যাব-টাইটেল সব জায়গায় নতুন নাম-লোগো সাথে সাথে বসে যাবে।</p>
+              </section>
+
               {/* ১. অফার স্ট্যাক (ভ্যালু-ইকুয়েশন) — প্রোডাক্ট পেজ */}
               <section className="space-y-2.5 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
                 <label className="flex items-center gap-2 text-sm font-bold text-neutral-800">

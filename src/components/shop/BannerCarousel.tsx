@@ -10,7 +10,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { catColorOf } from '@/lib/format'
 
-export function BannerCarousel({ banners }: { banners: { id: string; title: string; image: string; deepLink: string | null }[] }) {
+export function BannerCarousel({ banners, intervalMs = 4000 }: { banners: { id: string; title: string; image: string; deepLink: string | null }[]; intervalMs?: number }) {
   const [idx, setIdx] = useState(0)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const hidden = useRef(false)
@@ -42,7 +42,7 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
     if (timer.current) clearInterval(timer.current)
     timer.current = setInterval(() => {
       if (!hidden.current && !offscreen.current) setIdx((i) => (i + 1) % banners.length)
-    }, 4000)
+    }, Math.max(2000, intervalMs))
   }
 
   useEffect(() => {

@@ -19,6 +19,7 @@ import dynamic from 'next/dynamic'
 const ReviewSection = dynamic(() => import('@/components/shop/ReviewSection').then((m) => m.ReviewSection))
 const QuestionSection = dynamic(() => import('@/components/shop/QuestionSection').then((m) => m.QuestionSection))
 import { ProductRow } from '@/components/shop/ProductCard'
+import { ShareButtons } from '@/components/shop/ShareButtons'
 import { RecentlyViewed } from '@/components/shop/RecentlyViewed'
 import { taka, soldLabel, bnNum, tokenAmt, dealUnitPrice } from '@/lib/format'
 import { BnTime } from '@/components/shop/BnTime'
@@ -172,6 +173,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
           {/* বাই-বক্স */}
           <AddToCartBox p={p} initialTokenRate={tokenRate} />
+
+          {/* শেয়ার-বার — বন্ধু/সোশ্যাল-মিডিয়ায় শেয়ার (word-of-mouth লুপ; SHARE ইনটেন্ট গোনা হয়) */}
+          <ShareButtons productId={p.id} title={p.title} path={`/product/${p.slug}`} priceText={taka(p.price)} />
 
           {/* অফার স্ট্যাক — ভ্যালু-ইকুয়েশন (Hormozi): ERP 'হরমোজি গ্রোথ' ট্যাব থেকে নিয়ন্ত্রিত */}
           {os.enabled && (

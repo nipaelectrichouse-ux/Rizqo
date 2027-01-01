@@ -27,21 +27,24 @@ const notoBengali = Noto_Sans_Bengali({
 export async function generateMetadata(): Promise<Metadata> {
   let primary = "রিজকের ভাণ্ডার, সবকিছু কম দামে";
   let secondary = "রিজকো ভান্ডারে সবকিছু পাইকারি দামে";
+  let siteName = "রিজকো";
   try {
     const g = await getGrowth();
     primary = g.taglines.primary || primary;
     secondary = g.taglines.secondary || secondary;
+    // সাইট-নাম ERP 'সাইট সেটিংস' থেকে — টাইটেল/OG সব জায়গায় একসাথে বদলায়
+    siteName = g.site.name || siteName;
   } catch { /* ডিবি ডাউন হলে ডিফল্ট */ }
   return {
     // canonical/OG-এর ভিত্তি — না দিলে relative URL ভুল ডোমেইনে রেজলভ হত
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rizqo-five.vercel.app'),
     title: {
-      default: `রিজকো (Rizqo) — ${primary} | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি`,
-      template: "%s | রিজকো",
+      default: `${siteName} (Rizqo) — ${primary} | ইলেকট্রিক্যাল, হার্ডওয়্যার, গৃহস্থালি`,
+      template: `%s | ${siteName}`,
     },
     description: `${primary} — ${secondary}। ক্যাশ অন ডেলিভারি, ডেলিভারিতে OTP যাচাই, প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।`,
     keywords: ["রিজকো", "Rizqo", "পাইকারি", "ইলেকট্রিক শপ", "অনলাইন শপিং বাংলাদেশ", "LED বাল্ব", "ইলেকট্রিক তার", "হার্ডওয়্যার"],
-    applicationName: "রিজকো",
+    applicationName: siteName,
     manifest: "/manifest.webmanifest",
     icons: {
       icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
@@ -49,8 +52,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     openGraph: {
       type: "website",
-      siteName: "রিজকো",
-      title: `রিজকো — ${primary}`,
+      siteName,
+      title: `${siteName} — ${primary}`,
       description: `${secondary} — প্রতিটি অর্ডারে সাশ্রয়ের হিসাব।`,
     },
   };

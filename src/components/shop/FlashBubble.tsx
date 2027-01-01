@@ -40,21 +40,24 @@ export function FlashBubble({ endsAt }: { endsAt: string | null }) {
       className={`fixed left-2 z-30 transition-all duration-300 ${show ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 64px)' }}
     >
-      <Link
-        href="/flash-sale"
-        className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-600 to-red-500 py-1.5 pl-3 pr-2 text-xs font-extrabold text-white shadow-lg ring-1 ring-white/40"
-      >
-        <span className="animate-pulse">🔥</span>
-        <span>ফ্ল্যাশ সেল</span>
-        <Countdown endsAt={endsAt} size="sm" className="text-white [&>span]:bg-black/40" />
+      {/* বৈধ HTML — বাটন লিংকের ভিতরে নয়, পাশে (interactive-in-anchor nesting বাগ) */}
+      <div className="flex items-center overflow-hidden rounded-full bg-gradient-to-r from-orange-600 to-red-500 text-xs font-extrabold text-white shadow-lg ring-1 ring-white/40">
+        <Link
+          href="/flash-sale"
+          className="flex items-center gap-1.5 py-1.5 pl-3 pr-1"
+        >
+          <span className="animate-pulse">🔥</span>
+          <span>ফ্ল্যাশ সেল</span>
+          <Countdown endsAt={endsAt} size="sm" className="text-white [&>span]:bg-black/40" />
+        </Link>
         <button
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); dismiss() }}
+          onClick={dismiss}
           aria-label="ফ্ল্যাশ-বাবল বন্ধ করুন"
-          className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/30 text-white"
+          className="mr-1.5 flex h-7 w-7 flex-none items-center justify-center rounded-full bg-black/30 text-white"
         >
           ×
         </button>
-      </Link>
+      </div>
     </div>
   )
 }

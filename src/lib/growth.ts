@@ -119,6 +119,13 @@ export interface GrowthConfig {
     primary: string
     secondary: string
   }
+  /** সাইট-পরিচয় — নাম + লোগো (ERP 'সাইট সেটিংস' থেকে; লোগো ImgBB-আপলোড) */
+  site: {
+    /** দোকানের নাম — হেডার/ফুটার/মেটাডেটা/শেয়ার-টেক্সটে */
+    name: string
+    /** লোগো URL (ImgBB) — খালি হলে 'র' অক্ষর-লোগো */
+    logoUrl: string
+  }
 }
 
 export const GROWTH_DEFAULTS: GrowthConfig = {
@@ -204,11 +211,15 @@ export const GROWTH_DEFAULTS: GrowthConfig = {
     primary: 'রিজকের ভাণ্ডার, সবকিছু কম দামে',
     secondary: 'রিজকো ভান্ডারে সবকিছু পাইকারি দামে',
   },
+  site: {
+    name: 'রিজকো',
+    logoUrl: '',
+  },
 }
 
 // ─── ভ্যালিড সেকশন কি ─────────────────────────────────────────────────────────
 
-const SECTIONS = ['offerStack', 'referral', 'footer', 'delivery', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup', 'flash', 'taglines'] as const
+const SECTIONS = ['offerStack', 'referral', 'footer', 'delivery', 'socialProofStrip', 'trustBadges', 'headings', 'points', 'signup', 'flash', 'taglines', 'site'] as const
 export type GrowthSectionKey = (typeof SECTIONS)[number]
 
 function sanitizeItem(i: unknown): { icon: string; title: string; desc: string } {
@@ -334,6 +345,12 @@ function sanitizeSection(key: GrowthSectionKey, v: unknown): Record<string, unkn
         subtitle: s('subtitle', 160, GROWTH_DEFAULTS.flash.subtitle),
       }
     }
+    case 'site':
+      return {
+        name: s('name', 40, GROWTH_DEFAULTS.site.name).trim() || GROWTH_DEFAULTS.site.name,
+        // লোগো — শুধু http(s) URL গ্রহণ (ImgBB); অন্য কিছু এলে খালি = অক্ষর-লোগো
+        logoUrl: /^https:\/\/[^\s']+$/i.test(String(o.logoUrl ?? '')) ? String(o.logoUrl).slice(0, 500) : '',
+      }
   }
 }
 
@@ -372,6 +389,7 @@ async function buildGrowthUncached(): Promise<GrowthConfig> {
     signup: merged('signup'),
     flash: merged('flash'),
     taglines: taglinesClean,
+    site: merged('site'),
   } satisfies GrowthConfig
 }
 

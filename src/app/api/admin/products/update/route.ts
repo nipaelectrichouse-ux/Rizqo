@@ -31,6 +31,8 @@ interface Body {
   ceilingPrice?: number
   /** টোকেন-অনলি কেনা — টাকা লুকিয়ে টোকেন দাম দেখায় */
   tokenOnly?: boolean
+  /** সোশ্যাল-প্রুফ বেসলাইন — 'X বিক্রি' শুরু-সংখ্যা (অ্যাডমিন সেট; অর্ডার হলে এর উপরেই বাড়ে) */
+  soldCount?: number
 }
 
 export const PATCH = withUser(async ({ req, user }) => {
@@ -104,6 +106,8 @@ export const PATCH = withUser(async ({ req, user }) => {
         ...(body.floorPrice !== undefined ? { floorPrice: body.floorPrice == null ? null : Number(body.floorPrice) } : {}),
         ...(body.ceilingPrice !== undefined ? { ceilingPrice: body.ceilingPrice == null ? null : Number(body.ceilingPrice) } : {}),
         ...(body.tokenOnly !== undefined ? { tokenOnly: !!body.tokenOnly } : {}),
+        // 'X বিক্রি' বেসলাইন — নতুন পণ্যে সোশ্যাল-প্রুফ শুরু-সংখ্যা; পরে প্রতি অর্ডারে বাস্তব গোনায় বাড়ে
+        ...(body.soldCount !== undefined ? { soldCount: Math.max(0, Math.min(1000000, Math.trunc(Number(body.soldCount) || 0))) } : {}),
         updatedAt: now,
       },
     })

@@ -11,9 +11,11 @@ const nextConfig: NextConfig = {
   // ULTRA-FAST: next/image অপটিমাইজার — ImgBB (i.ibb.co) থেকে ফুল-রেজোলিউশন অরিজিনাল
   // (১-৪MB) না এনে ডিভাইস-সাইজ WebP/AVIF জেনারেট হয় — ৪জি-তে ইমেজ-বাইট ~৯০% কম
   images: {
+    // ULTRA-SAFE: আপলোড সব ImgBB-তে — wildcard '**' সরানো হয়েছে (আগে যে-কেউ /_next/image
+    // দিয়ে যে-কোনো হোস্ট প্রক্সি করতে পারত → ফ্রি-টিয়ার ইমেজ-কোটা নষ্ট + পাবলিক-প্রক্সি অপব্যবহার)
     remotePatterns: [
       { protocol: 'https', hostname: 'i.ibb.co' },
-      { protocol: 'https', hostname: '**' }, // অ্যাডমিন-আপলোড অন্য হোস্ট হলেও চলবে
+      { protocol: 'https', hostname: 's.ibb.co' },
     ],
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [360, 420, 640, 828, 1080, 1200],
@@ -31,6 +33,11 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
         ],
+      },
+      {
+        // স্ট্যাটিক আইকন/ম্যানিফেস্ট — দিন-ভিত্তিক ক্যাশ (প্রতি ভিজিটে revalidate-নেটওয়ার্ক কল নয়)
+        source: '/(icon-192.png|icon-512.png|manifest.webmanifest)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
     ]
   },

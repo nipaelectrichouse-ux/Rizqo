@@ -21,7 +21,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header tagline={growth.taglines.secondary} />
+      <Header shopName={growth.site.name} tagline={growth.taglines.secondary} logoUrl={growth.site.logoUrl} />
       <Suspense fallback={<div className="h-11 border-b border-neutral-200 bg-white" />}>
         <CategoryMegaNav categories={categories} />
       </Suspense>

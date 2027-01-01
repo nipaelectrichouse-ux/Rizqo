@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/components/shop/Toast'
 import { StarRating } from '@/components/shop/StarRating'
@@ -206,8 +207,8 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
             <div className="flex flex-wrap items-center gap-2">
               {photos.map((u) => (
                 <span key={u} className="relative">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={u} alt="রিভিউ ছবি" className="h-14 w-14 rounded-lg border border-neutral-300 object-cover" />
+                  {/* ULTRA-FAST: next/image — ImgBB-অরিজিনাল (১-৪MB) নয়, ৫৬px সাইজড ভার্সন */}
+                  <Image src={u} alt="রিভিউ ছবি" width={56} height={56} sizes="56px" className="h-14 w-14 rounded-lg border border-neutral-300 object-cover" />
                   <button
                     onClick={() => setPhotos((p) => p.filter((x) => x !== u))}
                     className="absolute -right-1.5 -top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white"
@@ -264,11 +265,14 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
             {r.images.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {r.images.map((u) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  // ULTRA-FAST: next/image — ৮০px থাম্ব, লাইটবক্সে বড় ভার্সন
+                  <Image
                     key={u}
                     src={u}
                     alt="রিভিউ ছবি"
+                    width={80}
+                    height={80}
+                    sizes="80px"
                     loading="lazy"
                     onClick={() => setLightbox(u)}
                     className="h-20 w-20 cursor-zoom-in rounded-lg border border-neutral-200 object-cover transition hover:opacity-90"

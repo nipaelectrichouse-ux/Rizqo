@@ -19,6 +19,7 @@ import { toast } from '@/components/shop/Toast'
 import { StarRating } from '@/components/shop/StarRating'
 import { taka, soldLabel, catColorOf, tokenAmt, bnNum } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
+import { CardShareButton } from '@/components/shop/ShareButtons'
 import type { ProductCardVM } from '@/lib/catalog'
 
 // memo — হোম/লিস্টিং-এ একসাথে ২৪–৪২ কার্ড মাউন্ট থাকে; আগে প্রতিটা কার্ড গোটা
@@ -107,6 +108,8 @@ export const ProductCard = memo(function ProductCard({ p, tokenRate = 1, tokenFo
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
         </button>
+        {/* শেয়ার — বন্ধু/সোশ্যালে পাঠান (word-of-mouth; নেটিভ-শিট / কপি-ফলব্যাক) */}
+        <CardShareButton productId={p.id} title={p.title} path={`/product/${p.slug}`} priceText={isClone ? tokenAmt(p.price * tokenRate) : taka(p.price)} />
         {outOfStock && (
           <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-sm font-bold text-white">স্টক শেষ</span>
         )}
