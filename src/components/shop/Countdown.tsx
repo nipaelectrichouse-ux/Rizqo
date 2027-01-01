@@ -89,11 +89,13 @@ export function Countdown({ endsAt, className = '', size = 'md' }: { endsAt: str
     const box = (v: number, label: string, pulse = false): ReactElement => (
       <span className="flex flex-col items-center gap-1">
         <span
-          className={`min-w-[3.2rem] rounded-xl bg-black/35 px-2.5 py-2 text-center font-mono text-3xl font-extrabold leading-none text-white tabular-nums shadow-inner sm:min-w-[4rem] sm:text-4xl ${pulse ? 'animate-pulse' : ''}`}
+          // আর্জেন্সি-রঙ: ঘণ্টা/মিনিট গাঢ় বক্স, সেকেন্ড লাল+পালস — আগে গাঢ়-উপর-গাঢ় পালসে
+          // আর্জেন্সি বোঝা যেত না (ইউজার-ফিডব্যাক)
+          className={`min-w-[3.2rem] rounded-xl px-2.5 py-2 text-center font-mono text-3xl font-extrabold leading-none text-white tabular-nums shadow-inner ring-1 ring-white/25 sm:min-w-[4rem] sm:text-4xl ${pulse ? 'animate-pulse bg-red-600 ring-red-300' : 'bg-black/60'}`}
         >
           {pad(v)}
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-wide text-white/90 sm:text-[11px]">{label}</span>
+        <span className="text-[11px] font-bold uppercase tracking-wide text-white/90">{label}</span>
       </span>
     )
     return (

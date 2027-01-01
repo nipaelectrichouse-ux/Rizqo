@@ -15,8 +15,26 @@ import { getGrowth } from '@/lib/growth'
 import { BannerCarousel } from '@/components/shop/BannerCarousel'
 import { ProductCard, ProductRow } from '@/components/shop/ProductCard'
 import { Countdown } from '@/components/shop/Countdown'
-import { bnNum } from '@/lib/format'
+import { bnNum, taka } from '@/lib/format'
 import { EndsIn } from '@/components/shop/BnTime'
+
+// ক্যাটাগরি টাইলে আইকন — ইমোজি থাকলে চোখে পড়ে (Daraz-স্টাইল স্ক্যানেবিল গ্রিড);
+// মিল না পেলে নামের প্রথম অক্ষর (আগের আচরণ)
+const CATEGORY_EMOJI: [RegExp, string][] = [
+  [/electric|light|bulb|বৈদ্যুতিক|লাইট|বাল্ব|ফ্যান|fan/i, '💡'],
+  [/hardware|tool|হার্ডওয়্যার|টুল|যন্ত্র/i, '🔧'],
+  [/home|kitchen|হোম|কিচেন|গৃহ|সামগ্রী/i, '🏠'],
+  [/grocery|food|মুদি|খাদ্য| Grocery/i, '🛒'],
+  [/mobile|phone|ফোন|মোবাইল/i, '📱'],
+  [/fashion|cloth|পোশাক|জামা|dress/i, '👕'],
+  [/beauty|cosmetic|সৌন্দর্য|প্রসাধন/i, '💄'],
+  [/toy|kids|খেলনা|শিশু/i, '🧸'],
+]
+function categoryEmoji(name: string, slug: string): string {
+  const s = `${name} ${slug}`
+  for (const [re, e] of CATEGORY_EMOJI) if (re.test(s)) return e
+  return name.charAt(0)
+}
 
 // SEO স্লোগান ERP থেকে (অ্যাডমিন বদলালে এখানেও বদলায়) — রিটার্ন-দাবি বাদ (মালিকের অনুরোধে)
 export async function generateMetadata() {
@@ -68,25 +86,21 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {/* অফার স্ট্রিপ — ঘূর্ণি-কাউন্টডাউন বাদ (ব্যবহারকারীর অনুরোধ); শেষ-সময় লেখায় */}
-      {growth.flash.enabled && data.offers.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {data.offers.map((o) => (
-            <div key={o.id} className="flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800">
-              <span>🎉 {o.titleBn ?? o.title}</span>
-              {o.type === 'FREE_DELIVERY' ? (
-                <span className="rounded-full bg-amber-500 px-2 py-0.5 text-white">ফ্রি ডেলিভারি</span>
-              ) : o.value != null && (
-                <span className="rounded-full bg-amber-500 px-2 py-0.5 text-white">{o.type === 'PERCENT' ? `${bnNum(o.value)}%` : `৳${bnNum(o.value)}`}</span>
-              )}
-              {o.endsAt && <span className="text-amber-700">শেষ: <EndsIn iso={o.endsAt} /></span>}
-            </div>
-          ))}
+      {/* ফ্রি-ডেলিভারি স্ট্রিপ — থ্রেশহোল্ড ERP থেকে (X ৳ টাকা বা X টোকেন — যেকোনো একটা হলেই ফ্রি);
+          'সেভিংস উইক' অফার-পিল স্ট্রিপ বাদ (ব্যবহারকারীর অনুরোধ) — এই স্ট্রিপ সবসময় মূল্যবোধ দেখায় */}
+      {(growth.delivery.freeDeliveryMinTk > 0 || growth.delivery.freeDeliveryMinTokens > 0) && (
+        <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-green-200 bg-gradient-to-r from-green-50 to-emerald-50/70 px-4 py-2.5 text-xs font-bold text-green-800">
+          <span>🚚 ফ্রি ডেলিভারি অফার</span>
+          {growth.delivery.freeDeliveryMinTk > 0 && (
+            <span className="rounded-full bg-white/90 px-2.5 py-1 ring-1 ring-green-200">{taka(growth.delivery.freeDeliveryMinTk)}+ টাকার অর্ডারে</span>
+          )}
+          {growth.delivery.freeDeliveryMinTokens > 0 && (
+            <span className="rounded-full bg-white/90 px-2.5 py-1 ring-1 ring-green-200">🎟 {bnNum(growth.delivery.freeDeliveryMinTokens)}+ টোকেনের অর্ডারে</span>
+          )}
         </div>
       )}
 
-      {/* সোশ্যাল-প্রুফ/সাশ্রয়-স্ট্রিপের বদলে নতুন: 🎟 টোকেন ক্লাব — টোকেন কীভাবে অর্জিত+ব্যবহার হয়
-          প্রথম চোখেই বোঝায় (সাশ্রয়-স্ট্রিপ ও বড় কাউন্টডাউন ব্যবহারকারীর অনুরোধে বাদ) */}
+      {/* 🎟 টোকেন ক্লাব — টোকেন কীভাবে অর্জিত+ব্যবহার হয় প্রথম চোখেই বোঝায় */}
       <section className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/90 to-emerald-50/70 px-4 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-teal-800">🎟 রিজকো টোকেন ক্লাব — ১৳ = {bnNum(tokenRate)} টোকেন</h2>
@@ -103,7 +117,7 @@ export default async function HomePage() {
           </div>
           <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
             <p className="text-xs font-bold text-teal-700">🛍️ টোকেনে কেনাকাটা</p>
-            <p className="mt-0.5 text-xs text-neutral-600">টোকেন-ডিলের ক্লোন-পণ্য টোকেন দিয়েই কিনুন — টাকা লাগবে না ({bnNum(growth.points.minRedeemPoints)}+ টোকেন বদলানো যায়)</p>
+            <p className="mt-0.5 text-xs text-neutral-600">টোকেন-ডিলের পণ্য টোকেন দিয়েই কিনুন — টাকা লাগবে না ({bnNum(growth.points.minRedeemPoints)}+ টোকেন বদলানো যায়)</p>
           </div>
         </div>
       </section>
@@ -123,11 +137,11 @@ export default async function HomePage() {
                 prefetch={true}
                 className="group flex flex-col items-center gap-1.5 rounded-xl border border-neutral-100 p-3 text-center transition hover:border-teal-300 hover:shadow-sm"
               >
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-400 text-xl font-extrabold text-white transition group-hover:scale-105">
-                  {c.name.charAt(0)}
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-400 text-2xl transition group-hover:scale-105">
+                  {categoryEmoji(c.name, c.slug)}
                 </span>
-                <span className="text-xs font-semibold leading-tight text-neutral-700">{c.name}</span>
-                <span className="text-[10px] text-neutral-400">{bnNum(c.productCount)} পণ্য</span>
+                <span className="line-clamp-2 text-[13px] font-semibold leading-tight text-neutral-700">{c.name}</span>
+                <span className="text-[11px] text-neutral-400">{bnNum(c.productCount)} পণ্য</span>
               </Link>
             ))}
           </div>
@@ -141,7 +155,11 @@ export default async function HomePage() {
         <section className="overflow-hidden rounded-xl border border-orange-200 shadow-sm">
           <div className="bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-extrabold text-white">⚡ {firstDeal.title}</h2>
+              <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
+                {/* লাইভ-ব্লিঙ্কিং ডট — চোখে পড়ার মতো আর্জেন্সি (Daraz-স্টাইল) */}
+                <span className="relative flex h-2.5 w-2.5 flex-none"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/70" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" /></span>
+                ⚡ {firstDeal.title}
+              </h2>
               {/* বড় লাইভ কাউন্টডাউন — হোমে স্পষ্ট দেখা যায়; endsAt না থাকলে খালি-চিপ নয় */}
               {firstDeal.endsAt && (
                 <div className="rounded-xl bg-black/25 px-3 py-1.5 ring-1 ring-white/25">
@@ -216,7 +234,12 @@ export default async function HomePage() {
       {growth.trustBadges.enabled && (
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {growth.trustBadges.items.map((t, i) => (
-            <div key={`${t.title}-${i}`} className="rounded-xl border border-neutral-200 bg-white p-4 text-center shadow-sm">
+            <div key={`${t.title}-${i}`} className={`rounded-xl border p-4 text-center shadow-sm transition hover:shadow-md ${[
+              'border-teal-200 bg-teal-50/80',
+              'border-amber-200 bg-amber-50/80',
+              'border-sky-200 bg-sky-50/80',
+              'border-rose-200 bg-rose-50/80',
+            ][i % 4]}`}>
               <p className="text-2xl">{t.icon}</p>
               <p className="mt-1 text-sm font-bold text-neutral-800">{t.title}</p>
               <p className="text-xs text-neutral-500">{t.desc}</p>

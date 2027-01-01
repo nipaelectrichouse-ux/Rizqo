@@ -88,7 +88,7 @@ export default async function FlashSalePage() {
                 <span className="mt-2.5 inline-block rounded-xl bg-teal-600 px-3 py-2 text-xs font-bold text-white">এখন চলছে — মেয়াদ-শেষ ঘোষণা নেই</span>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-6">
               {s.products.map((p) => (
                 // টোকেন-ডিলের সেকশনে ক্লোন-ফর্ম (টোকেন-দাম, শুধু টোকেনে) — অরিজিনাল স্বাভাবিক লিস্টিংয়েই থাকে
                 <ProductCard key={p.id} p={p} tokenRate={tokenRate} tokenForm={s.tokenOnly} />

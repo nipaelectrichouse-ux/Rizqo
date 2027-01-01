@@ -26,7 +26,7 @@ const SEC_QUESTIONS = [
   'প্রিয় শিক্ষকের নাম?',
 ]
 
-const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500'
+const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base outline-none focus:border-teal-500 sm:text-sm'
 const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700'
 
 interface SavingsRow extends SyncRow { amount?: string; createdAt?: string }
@@ -346,11 +346,11 @@ export default function AccountPage() {
                   </div>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  <button className="rounded border border-teal-600 px-2.5 py-1 text-[11px] font-bold text-teal-700 hover:bg-teal-50" onClick={() => startEditLoc(l)}>✏️ এডিট</button>
+                  <button className="rounded border border-teal-600 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-50" onClick={() => startEditLoc(l)}>✏️ এডিট</button>
                   {l.isDefault !== true && (
-                    <button className="rounded border border-neutral-300 px-2.5 py-1 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-50" onClick={() => void setDefaultLoc(l)}>ডিফল্ট বানান</button>
+                    <button className="rounded border border-neutral-300 px-3 py-2 text-xs font-semibold text-neutral-600 hover:bg-neutral-50" onClick={() => void setDefaultLoc(l)}>ডিফল্ট বানান</button>
                   )}
-                  <button className="rounded border border-red-200 px-2.5 py-1 text-[11px] font-semibold text-red-500 hover:bg-red-50" onClick={() => void removeLoc(l)}>মুছুন</button>
+                  <button className="rounded border border-red-200 px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50" onClick={() => void removeLoc(l)}>মুছুন</button>
                 </div>
               </li>
             ))}
@@ -359,13 +359,13 @@ export default function AccountPage() {
         {locFormOpen && (
           <div className="mt-3 space-y-2 rounded-xl border-2 border-teal-200 bg-neutral-50 p-3">
             <p className="text-sm font-bold text-teal-800">{editLocId ? '✏️ ঠিকানা এডিট করুন' : '🏠 নতুন ঠিকানা যোগ করুন'}</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <input className={inputCls} placeholder="ঠিকানার নাম (বাড়ি/দোকান)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
               <input className={inputCls} placeholder="ল্যান্ডমার্ক (ঐচ্ছিক — যেমন: মসজিদের পাশে)" value={newLoc.landmarkNote} onChange={(e) => setNewLoc({ ...newLoc, landmarkNote: e.target.value })} />
             </div>
             <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, ...(opts?.forceAddress ? { address: opts.forceAddress } : opts?.autoAddress && !prev.address.trim() ? { address: opts.autoAddress } : {}), ...(opts && 'accuracy' in opts ? { accuracy: typeof opts.accuracy === 'number' ? opts.accuracy : null } : {}) }))} height={220} />
             <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <input className={inputCls} placeholder="প্রাপকের নাম (ঐচ্ছিক)" value={newLoc.receiverName} onChange={(e) => setNewLoc({ ...newLoc, receiverName: e.target.value })} />
               <input className={inputCls} placeholder="প্রাপকের ফোন (ঐচ্ছিক)" inputMode="numeric" value={newLoc.receiverPhone} onChange={(e) => setNewLoc({ ...newLoc, receiverPhone: e.target.value })} />
             </div>

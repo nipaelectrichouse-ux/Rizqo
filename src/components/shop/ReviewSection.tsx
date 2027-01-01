@@ -210,7 +210,7 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
                   <img src={u} alt="রিভিউ ছবি" className="h-14 w-14 rounded-lg border border-neutral-300 object-cover" />
                   <button
                     onClick={() => setPhotos((p) => p.filter((x) => x !== u))}
-                    className="absolute -right-1.5 -top-1.5 flex h-7 w-7 min-h-7 min-w-7 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white"
+                    className="absolute -right-1.5 -top-1.5 flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white"
                     aria-label="ছবি সরান"
                   >✕</button>
                 </span>
@@ -219,7 +219,7 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
                 <button
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
-                  className="flex h-14 w-14 flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 text-[10px] font-semibold text-neutral-500 hover:border-teal-400 hover:text-teal-600 disabled:opacity-50"
+                  className="flex h-14 w-14 flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 text-[11px] font-semibold text-neutral-500 hover:border-teal-400 hover:text-teal-600 disabled:opacity-50"
                 >
                   {uploading ? '…' : <>📷<span>ছবি</span></>}
                 </button>

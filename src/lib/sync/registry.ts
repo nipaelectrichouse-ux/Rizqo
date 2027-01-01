@@ -241,7 +241,9 @@ const orderItems: TableRule = {
     { relation: 'order', field: 'riderId' },
   ],
   staffBypassRank: 80,
-  pullFields: ['orderId', 'productId', 'variantId', 'productNameSnapshot', 'quantity', 'unitName', 'unitPrice', 'lineTotal', 'retailPriceSnapshot', 'savingsAmount'],
+  // paidWithTokens/tokensPaid — টোকেন-লাইনের পরিচয় পুলে আসতে হয় (নইলে /orders-এ টোকেনে
+  // কেনা লাইন ৳-এ দেখাত আর রি-অর্ডার টাকা-ফর্মে ভুল দামে কার্টে বসাত)
+  pullFields: ['orderId', 'productId', 'variantId', 'productNameSnapshot', 'quantity', 'unitName', 'unitPrice', 'lineTotal', 'retailPriceSnapshot', 'savingsAmount', 'paidWithTokens', 'tokensPaid'],
   pullLimit: 1000,
 }
 

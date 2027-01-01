@@ -24,7 +24,8 @@ import { MapPicker } from '@/components/shop/MapPicker'
 import { useLiveSync } from '@/lib/realtime'
 import type { GrowthConfig } from '@/lib/growth'
 
-const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500'
+// text-base মোবাইলে — iOS Safari 14px ইনপুটে অটো-জুম করে (সাইট ভাঙা দেখায়); ≥16px নিরাপদ
+const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base outline-none focus:border-teal-500 sm:text-sm'
 const btnCls = 'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50'
 
 export default function CheckoutPage() {
@@ -154,6 +155,8 @@ export default function CheckoutPage() {
   }, [status, router])
 
   const { subtotal, savings, count } = cartTotals(cart.items)
+  // টাকা-লাইনের সাবটোটাল — সার্ভারও শুধু টাকা-লাইন গুনে; সব-টোকেন কার্টে টোকেন-ছাড় প্রযোজ্য নয়
+  const moneySubtotal = cart.items.filter((i) => !i.tokenOnly).reduce((s, i) => s + i.unitPrice * i.quantity, 0)
 
   // জোন চার্জ প্রিভিউ — চূড়ান্ত হিসাব সার্ভার করবে (একই নিয়ম: জোনে পড়লে জোনের চার্জ,
   // সব জোনের বাইরে হলে অ্যাডমিন-সেট কাস্টম চার্জ)
@@ -207,6 +210,9 @@ export default function CheckoutPage() {
   const tokenShort = tokenTokens > 0 && pointsBalance < tokenTokens + redeemPoints
 
   const staleTokenLine = activeTokenDeals != null && cart.items.some((i) => i.tokenOnly && !activeTokenDeals.some((d) => d.pid === i.productId))
+
+  // অর্ডার-বাটন ডিসেবল — মোবাইল-স্টিকি বার ও সামারি দুই জায়গায় একই নিয়ম
+  const orderDisabled = !cart.items.length || !locId || placing || tokenShort || minOrderShort || staleTokenLine || Boolean(user && !user.isVerified && (secQs.length === 0 || !secAnswer.trim()))
 
   // ফ্রি-ডেলিভারি প্রগ্রেস — "৳X আর কিনলেই ফ্রি ডেলিভারি" (টাকা বা টোকেন যে-থ্রেশহোল্ডই বাকি থাকুক)
   const fdTkRemain = fdMinTk > 0 ? Math.max(0, fdMinTk - subtotal) : null
@@ -289,7 +295,7 @@ export default function CheckoutPage() {
         locationId: locId, zoneId: zoneId || undefined, items, status: 'PENDING', orderNo: 'local-pending',
         notes: null,
         ...(couponCode ? { couponCode } : {}),
-        ...(pointsCfg?.enabled && redeemPoints >= minRedeem && redeemPoints <= pointsBalance ? { redeemPoints } : {}),
+        ...(pointsCfg?.enabled && moneySubtotal > 0 && redeemPoints >= minRedeem && redeemPoints <= pointsBalance ? { redeemPoints } : {}),
         ...(needVerify && secAnswer.trim() ? { securityAnswer: secAnswer.trim() } : {}),
       })
       // সিঙ্কের আগেও অর্ডার-কার্ডে আইটেম দেখাতে লোকাল order_items-এ placeholder বসানো —
@@ -487,14 +493,14 @@ export default function CheckoutPage() {
               >+ নতুন লোকেশন যোগ করুন (ম্যাপে পিন বসিয়ে)</button>
             ) : (
               <div className="mt-2 space-y-1.5 rounded-lg bg-neutral-50 p-3">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input className={inputCls} placeholder="লেবেল (বাড়ি/দোকান)" value={newLoc.label} onChange={(e) => setNewLoc({ ...newLoc, label: e.target.value })} />
                   <input className={inputCls} placeholder="ল্যান্ডমার্ক (ঐচ্ছিক)" value={newLoc.landmarkNote} onChange={(e) => setNewLoc({ ...newLoc, landmarkNote: e.target.value })} />
                 </div>
                 {/* ম্যাপ পিকার — GPS/সার্চ/ট্যাপ দিয়ে ঠিক জায়গা বাছুন */}
                 <MapPicker lat={newLoc.lat} lng={newLoc.lng} onChange={(la, ln, opts) => setNewLoc((prev) => ({ ...prev, lat: la, lng: ln, ...(opts?.forceAddress ? { address: opts.forceAddress } : opts?.autoAddress && !prev.address.trim() ? { address: opts.autoAddress } : {}), ...(opts && 'accuracy' in opts ? { accuracy: typeof opts.accuracy === 'number' ? opts.accuracy : null } : {}) }))} height={220} />
                 <textarea className={inputCls} rows={2} placeholder="ঠিকানা (ম্যাপ থেকে অটো-আসে — বাসা/ফ্ল্যাট নম্বর যোগ করুন)" value={newLoc.address} onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })} />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input className={inputCls} placeholder="প্রাপকের নাম (ঐচ্ছিক)" value={newLoc.receiverName} onChange={(e) => setNewLoc({ ...newLoc, receiverName: e.target.value })} />
                   <input className={inputCls} placeholder="প্রাপকের ফোন (ঐচ্ছিক)" inputMode="numeric" value={newLoc.receiverPhone} onChange={(e) => setNewLoc({ ...newLoc, receiverPhone: e.target.value })} />
                 </div>
@@ -600,7 +606,8 @@ export default function CheckoutPage() {
             {couponInfo && <p className={`mt-1 text-xs ${couponInfo.valid ? 'text-green-700' : 'text-red-600'}`}>{couponInfo.message}</p>}
           </div>
 
-          {/* টোকেন বদলানো — Hormozi loyalty (X টোকেন = ১ টাকা) */}
+          {/* টোকেন বদলানো — Hormozi loyalty (X টোকেন = ১ টাকা)। সব-টোকেন কার্টে (টাকা-লাইন ০)
+              সার্ভার-ক্যাপ ০ হয় — আগে বদলানো পাঠালে পুরো অর্ডার রিজেক্ট খেত, তাই বক্স লুকায় */}
           {pointsCfg?.enabled && (
             <div className="rounded-lg border border-teal-200 bg-teal-50/60 p-2.5">
               <div className="flex items-center justify-between">
@@ -608,7 +615,10 @@ export default function CheckoutPage() {
                 <p className="text-xs font-semibold text-teal-700">ব্যালেন্স: {pointsBalance.toLocaleString('bn-BD')} টোকেন</p>
               </div>
               <p className="mt-0.5 text-[10px] text-neutral-500">{redeemRate.toLocaleString('bn-BD')} টোকেন = ১ টাকা · ন্যূনতম {minRedeem.toLocaleString('bn-BD')} টোকেন · সর্বোচ্চ {redeemCapPct}% ছাড়</p>
-              {pointsBalance >= minRedeem && (
+              {moneySubtotal === 0 && (
+                <p className="mt-1 text-[11px] font-semibold text-teal-700">এই অর্ডারের সব পণ্য টোকেনে হলে টোকেন-ছাড় প্রযোজ্য নয়</p>
+              )}
+              {moneySubtotal > 0 && pointsBalance >= minRedeem && (
                 <div className="mt-1.5 flex gap-1.5">
                   <input
                     className={`${inputCls} min-w-0 flex-1 py-1.5 text-xs`}
@@ -638,19 +648,29 @@ export default function CheckoutPage() {
           )}
 
           <button
-            className="rzq-btn-primary w-full py-3 text-sm disabled:bg-neutral-300"
-            disabled={!cart.items.length || !locId || placing || tokenShort || minOrderShort || staleTokenLine || Boolean(user && !user.isVerified && (secQs.length === 0 || !secAnswer.trim()))}
+            className="rzq-btn-primary hidden w-full py-3 text-sm disabled:bg-neutral-300 lg:block"
+            disabled={orderDisabled}
             onClick={() => void placeOrder()}
           >
             {placing ? 'অর্ডার হচ্ছে…' : `অর্ডার নিশ্চিত করুন — ${taka(grandTotal)}`}
           </button>
-          {tokenShort && <p className="text-center text-xs font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয় — অর্ডার নিশ্চিত করা যাবে না</p>}
-          {minOrderShort && <p className="text-center text-xs font-bold text-red-600">⚠ এই জোনে সর্বনিম্ন অর্ডার {taka(zoneMinOrder)} — আর {taka(Math.max(0, zoneMinOrder - effectiveSpend))} যোগ করুন</p>}
-          {staleTokenLine && <p className="text-center text-xs font-bold text-red-600">⚠ টোকেন-ডিল শেষ হয়ে গেছে — 🎟 চিহ্নিত পণ্য কার্ট থেকে সরিয়ে (টাকা-ফর্মে) আবার যোগ করুন</p>}
+          {tokenShort && <p className="hidden text-center text-xs font-bold text-red-600 lg:block">⚠ টোকেন ব্যালেন্স যথেষ্ট নয় — অর্ডার নিশ্চিত করা যাবে না</p>}
+          {minOrderShort && <p className="hidden text-center text-xs font-bold text-red-600 lg:block">⚠ এই জোনে সর্বনিম্ন অর্ডার {taka(zoneMinOrder)} — আর {taka(Math.max(0, zoneMinOrder - effectiveSpend))} যোগ করুন</p>}
+          {staleTokenLine && <p className="hidden text-center text-xs font-bold text-red-600 lg:block">⚠ টোকেন-ডিল শেষ হয়ে গেছে — 🎟 চিহ্নিত পণ্য কার্ট থেকে সরিয়ে (টাকা-ফর্মে) আবার যোগ করুন</p>}
           <p className="text-center text-[11px] text-neutral-400">
             চূড়ান্ত দাম সার্ভার যাচাই করবে · {sync.status === 'offline' ? '⚠ অফলাইন — নেট এলেই সিঙ্ক হবে' : '✔ অনলাইন'}
           </p>
         </aside>
+      </div>
+
+      {/* মোবাইল স্টিকি CTA — সামারি স্ক্রলের একেবারে শেষে চলে যায় বলে বাটনটা সবসময় চোখের সামনে (বটম-নেভের উপরে) */}
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-neutral-200 bg-white p-3 shadow-[0_-6px_16px_rgba(0,0,0,0.08)] lg:hidden">
+        <button className="rzq-btn-primary w-full py-3 text-sm disabled:bg-neutral-300" disabled={orderDisabled} onClick={() => void placeOrder()}>
+          {placing ? 'অর্ডার হচ্ছে…' : `অর্ডার নিশ্চিত করুন — ${taka(grandTotal)}`}
+        </button>
+        {tokenShort && <p className="mt-1 text-center text-xs font-bold text-red-600">⚠ টোকেন ব্যালেন্স যথেষ্ট নয়</p>}
+        {minOrderShort && <p className="mt-1 text-center text-xs font-bold text-red-600">⚠ সর্বনিম্ন অর্ডার {taka(zoneMinOrder)} — আর {taka(Math.max(0, zoneMinOrder - effectiveSpend))} যোগ করুন</p>}
+        {staleTokenLine && <p className="mt-1 text-center text-xs font-bold text-red-600">⚠ টোকেন-ডিল শেষ — 🎟 চিহ্নিত পণ্য সরিয়ে (টাকা-ফর্মে) আবার যোগ করুন</p>}
       </div>
     </div>
   )

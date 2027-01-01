@@ -56,6 +56,7 @@ const GROUP_PRIORITY: Record<string, number> = { FOOD: 0, HEAVY: 1, FRAGILE: 2, 
 const ITEMS_SELECT = {
   id: true, productId: true, variantId: true, productNameSnapshot: true,
   quantity: true, unitName: true, unitPrice: true, lineTotal: true, savingsAmount: true,
+  paidWithTokens: true, tokensPaid: true, // টোকেন-লাইন পরিচয় — ক্লায়েন্ট পুলে দেখাবে
 } as const
 
 /** registry.push.orders — পুরো বিজনেস লজিক এখানে */
@@ -360,10 +361,14 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         const cap = Math.floor((Number(subtotal) * growthCfg.points.maxRedeemPct) / 100)
         if (takaVal > cap) takaVal = Math.max(0, cap)
         if (takaVal <= 0) {
-          return { ...base, message: `টোকেন-ছাড় সাবটোটালের সর্বোচ্চ ${growthCfg.points.maxRedeemPct}% — এই অর্ডারে আর বদলানো যাবে না` }
+          // সব-টোকেন কার্টে টাকা-সাবটোটাল ০ → ক্যাপ ০ — আগে পুরো অর্ডার রিজেক্ট খেত;
+          // এখন ছাড়টা চুপচাপ বাদ (টোকেন ব্যালেন্সেই থাকে) — অর্ডার আটকায় না
+          pointsRedeemed = 0
+          pointsDiscount = new Prisma.Decimal(0)
+        } else {
+          pointsRedeemed = takaVal * rate // ক্যাপ/রাউন্ডিং সমন্বয় — বাকি পয়েন্ট থাকে
+          pointsDiscount = new Prisma.Decimal(takaVal)
         }
-        pointsRedeemed = takaVal * rate // ক্যাপ/রাউন্ডিং সমন্বয় — বাকি পয়েন্ট থাকে
-        pointsDiscount = new Prisma.Decimal(takaVal)
       }
     }
 

@@ -15,7 +15,7 @@ import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { toast } from '@/components/shop/Toast'
 import { StarRating } from '@/components/shop/StarRating'
-import { taka, soldLabel, catColorOf, tokenAmt } from '@/lib/format'
+import { taka, soldLabel, catColorOf, tokenAmt, bnNum } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
 import type { ProductCardVM } from '@/lib/catalog'
 
@@ -77,18 +77,16 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
           </div>
         )}
         {p.discountPct > 0 && !p.tokenOnly && (
-          <span className="absolute left-1.5 top-1.5 rounded-md bg-green-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+          // দাম-পড় ব্যাজ — লাল-কমলা গ্রেডিয়েন্ট (সবুজ শুধু 'সাশ্রয়'-এর জন্য — রঙ-মনস্তত্ত্ব)
+          <span className="absolute left-1.5 top-1.5 rounded-md bg-gradient-to-r from-red-500 to-orange-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
             -{p.discountPct.toLocaleString('bn-BD')}%
           </span>
-        )}
-        {isClone && (
-          <span className="absolute left-1.5 top-1.5 rounded-md bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">🎟 ক্লোন</span>
         )}
         {/* উইশলিস্ট হার্ট */}
         <button
           onClick={toggleWish}
           aria-label="পছন্দের তালিকা"
-          className={`absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow transition hover:scale-110 ${wish.ids.has(p.id) ? 'text-red-500' : 'text-neutral-400'}`}
+          className={`absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow transition hover:scale-110 ${wish.ids.has(p.id) ? 'text-red-500' : 'text-neutral-400'}`}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill={wish.ids.has(p.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -101,7 +99,7 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
 
       {/* তথ্য */}
       <div className="flex flex-1 flex-col p-2.5">
-        <h3 className="line-clamp-2 min-h-[2.2rem] text-[13px] font-semibold leading-snug text-neutral-800">{p.title}</h3>
+        <h3 className="line-clamp-2 min-h-[2.4rem] text-sm font-semibold leading-snug text-neutral-800">{p.title}</h3>
         {/* ব্যাজ — ক্লোন-ফর্ম: টোকেন-চিপ; অরিজিনাল-ফর্মে টোকেন-অফার চালু থাকলে
             'টোকেনেও পাওয়া যায়' চিপ (টাকায়-দাম অপরিবর্তিত); টাকায়-ডিল: '⚡ ডিল' চিপ */}
         {isClone ? (
@@ -140,12 +138,20 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
           {!isClone && p.saveAmount > 0 ? (
             <p className="text-[11px] font-semibold text-green-700">সাশ্রয় {taka(p.saveAmount)}</p>
           ) : <span />}
-          {soldLabel(p.soldCount) && <span className="text-[10px] text-neutral-400">{soldLabel(p.soldCount)}</span>}
+          {soldLabel(p.soldCount) && (
+            <span className={`text-[11px] font-semibold ${(p.soldCount ?? 0) >= 100 ? 'text-orange-600' : 'text-neutral-500'}`}>
+              {(p.soldCount ?? 0) >= 100 ? '🔥 ' : ''}{soldLabel(p.soldCount)}
+            </span>
+          )}
         </div>
+        {/* স্টক-আর্জেন্সি — ৫ বা তার কম বাকি হলে লাল সতর্কতা (উইজি-স্ক্যারসিটি) */}
+        {!isClone && !p.stockUnlimited && p.stockLeft != null && p.stockLeft > 0 && p.stockLeft <= 5 && (
+          <p className="mt-0.5 text-[11px] font-bold text-red-600">🔥 মাত্র {bnNum(p.stockLeft)}টি বাকি!</p>
+        )}
         <button
           onClick={quickAdd}
           disabled={outOfStock || (p.variantCount > 1)}
-          className="rzq-btn-primary mt-2 w-full py-1.5 text-xs disabled:bg-neutral-300"
+          className="rzq-btn-primary mt-2 w-full py-2.5 text-sm disabled:bg-neutral-300"
         >
           {outOfStock ? 'স্টক শেষ' : p.variantCount > 1 ? 'বিস্তারিত দেখুন' : 'কার্টে যোগ করুন'}
         </button>
@@ -177,9 +183,9 @@ export function ProductRow({ title, subtitle, items, href, accent, tokenRate }: 
           </Link>
         )}
       </div>
-      <div className="flex gap-3 overflow-x-auto px-3 pb-3 pt-2">
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-3 pt-2">
         {items.map((p) => (
-          <div key={p.id} className="w-36 flex-none sm:w-40">
+          <div key={p.id} className="w-36 flex-none snap-start sm:w-40">
             <ProductCard p={p} tokenRate={tokenRate} />
           </div>
         ))}

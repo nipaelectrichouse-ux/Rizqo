@@ -97,10 +97,10 @@ function ImageManager({ images, onChange }: { images: string[]; onChange: (imgs:
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={url} alt={`ছবি ${i + 1}`} className="h-16 w-16 rounded-md object-cover" />
           {i === 0 ? (
-            <span className="absolute -top-2 left-0 rounded-full bg-teal-600 px-1.5 py-0.5 text-[9px] font-bold text-white">★ ফিচার্ড</span>
+            <span className="absolute -top-2 left-0 rounded-full bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold text-white">★ ফিচার্ড</span>
           ) : (
             <button onClick={() => setFeatured(i)} title="এটাকে ফিচার্ড ছবি করুন"
-              className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-[11px] text-white shadow"
+              className="absolute -right-1.5 -top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-amber-400 text-[11px] text-white shadow"
               aria-label="ফিচার্ড করুন">★</button>
           )}
           <div className="mt-0.5 flex items-center justify-center gap-0.5 pb-0.5">
@@ -226,9 +226,10 @@ function firstImg(imagesJson: unknown): string {
   return ''
 }
 
-const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
-const btn2 = 'rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-100'
-const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
+const btn = 'rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40 md:py-1.5'
+const btn2 = 'rounded-lg border border-neutral-300 px-3 py-2 text-xs font-medium hover:bg-neutral-100 md:py-1.5'
+// text-base মোবাইলে — iOS অটো-জুম এড়াতে (অ্যাডমিন প্যানেলও ফোনে চলে)
+const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-base sm:text-sm'
 
 export default function AdminPanel() {
   const router = useRouter()
@@ -937,8 +938,8 @@ export default function AdminPanel() {
                     <div className="mt-1.5">
                       <PinMap lat={Number(orderAddr(o).lat)} lng={Number(orderAddr(o).lng)} height={150} label={orderAddr(o).address ?? 'কাস্টমারের ঠিকানা'} />
                       <div className="mt-1 flex gap-2">
-                        <a href={`geo:${orderAddr(o).lat},${orderAddr(o).lng}?q=${orderAddr(o).lat},${orderAddr(o).lng}`} className="rounded border border-teal-600 px-2 py-1 text-[11px] font-bold text-teal-700 hover:bg-teal-50">🧭 নেভিগেশন</a>
-                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${orderAddr(o).lat},${orderAddr(o).lng}`} target="_blank" rel="noreferrer" className="rounded border border-neutral-300 px-2 py-1 text-[11px] font-bold text-neutral-600 hover:bg-neutral-50">Google Maps</a>
+                        <a href={`geo:${orderAddr(o).lat},${orderAddr(o).lng}?q=${orderAddr(o).lat},${orderAddr(o).lng}`} className="rounded border border-teal-600 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-50">🧭 নেভিগেশন</a>
+                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${orderAddr(o).lat},${orderAddr(o).lng}`} target="_blank" rel="noreferrer" className="rounded border border-neutral-300 px-3 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-50">Google Maps</a>
                       </div>
                     </div>
                   )}
@@ -966,10 +967,10 @@ export default function AdminPanel() {
                   {!['DELIVERED', 'CANCELLED', 'RETURNED'].includes(o.status) && (o.otpAttempts ?? 0) > 0 && (
                     canSeePass ? (
                       <>
-                        <button className="rounded border border-red-400 bg-red-50 px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-100" disabled={busy} onClick={() => void otpAction(o.id, 'resetOtp')}>
+                        <button className="rounded border border-red-400 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100" disabled={busy} onClick={() => void otpAction(o.id, 'resetOtp')}>
                           OTP ভুল ×{(o.otpAttempts ?? 0).toLocaleString('bn-BD')} — রিসেট করুন
                         </button>
-                        <button className="rounded border border-teal-400 bg-teal-50 px-2 py-1 text-xs font-bold text-teal-700 hover:bg-teal-100" disabled={busy} onClick={() => void otpAction(o.id, 'regenOtp')}>
+                        <button className="rounded border border-teal-400 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-100" disabled={busy} onClick={() => void otpAction(o.id, 'regenOtp')}>
                           নতুন OTP দিন (কাস্টমার নতুন কোড পাবে)
                         </button>
                       </>
@@ -1090,7 +1091,7 @@ export default function AdminPanel() {
                       : stockEdit?.id === p.id ? (
                           <div className="flex gap-1"><input className={`${input} w-20`} inputMode="numeric" value={stockEdit.value} onChange={(e) => setStockEdit({ id: p.id, value: e.target.value })} /><button className={btn} onClick={() => void saveStock()} disabled={busy}>সেভ</button></div>
                         ) : (
-                          <button className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-50" onClick={() => setStockEdit({ id: p.id, value: String(p.stockQty ?? 0) })} title="ভ্যারিয়েন্ট নেই — প্রোডাক্ট-লেভেল স্টক">স্টক: {p.stockQty ?? 0} ▾</button>
+                          <button className="rounded border border-neutral-300 px-2.5 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50" onClick={() => setStockEdit({ id: p.id, value: String(p.stockQty ?? 0) })} title="ভ্যারিয়েন্ট নেই — প্রোডাক্ট-লেভেল স্টক">স্টক: {p.stockQty ?? 0} ▾</button>
                         )}
                   </td>
                   <td className="p-3">
@@ -1111,6 +1112,9 @@ export default function AdminPanel() {
               ))}
             </tbody>
           </table>
+          <p className="border-t border-neutral-100 p-3 text-xs text-neutral-400">দাম কমালে &quot;দাম কমলে জানান&quot; ওয়াচকারীরা স্বয়ংক্রিয় পুশ পাবেন। floor/ceiling সীমা সম্মানিত হয়।</p>
+          </div>
+          {/* এডিট-প্যানেল/মোডাল overflow wrapper-এর বাইরে — টেবিল-স্ক্রলের সাথে নড়ত না (iOS fixed-বাগ) */}
           {editImg && (
             <div className="m-3 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
               <div className="mb-2 flex items-center justify-between">
@@ -1164,8 +1168,6 @@ export default function AdminPanel() {
               </div>
             </div>
           )}
-          <p className="border-t border-neutral-100 p-3 text-xs text-neutral-400">দাম কমালে &quot;দাম কমলে জানান&quot; ওয়াচকারীরা স্বয়ংক্রিয় পুশ পাবেন। floor/ceiling সীমা সম্মানিত হয়।</p>
-          </div>
         </div>
       )}
 
@@ -1589,7 +1591,7 @@ export default function AdminPanel() {
               </button>
               {showNewUser && (
                 <div className="mt-2 space-y-2">
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-5">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5">
                     <input className={input} placeholder="নাম *" value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} />
                     <input className={input} placeholder="ফোন * (01712345678)" inputMode="numeric" value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} />
                     <input className={input} placeholder="পাসওয়ার্ড * (≥ ৮ অক্ষর)" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
@@ -1663,7 +1665,7 @@ export default function AdminPanel() {
                           <div className="flex items-center gap-1">
                             <span className="font-mono text-xs">{showPass[u.id] ? (revealedPw[u.id] ?? '—') : '••••••••'}</span>
                             <button
-                              className="text-xs text-neutral-400 hover:text-neutral-700"
+                              className="rounded border border-neutral-200 px-2.5 py-1.5 text-xs text-neutral-500 hover:bg-neutral-50"
                               title="দেখাও/গোপন (প্রতি রিভিল অডিট হয়)"
                               onClick={async () => {
                                 if (showPass[u.id]) { setShowPass((s) => ({ ...s, [u.id]: false })); return }
@@ -1675,9 +1677,9 @@ export default function AdminPanel() {
                               }}
                             >{showPass[u.id] ? '🙈' : '👁'}</button>
                             {revealedPw[u.id] && (
-                              <button className="text-xs text-teal-600 hover:underline" title="কপি" onClick={() => { void navigator.clipboard?.writeText(revealedPw[u.id] ?? ''); setMsg('পাসওয়ার্ড কপি হয়েছে'); setTimeout(() => setMsg(null), 2000) }}>📋</button>
+                              <button className="rounded border border-teal-200 px-2.5 py-1.5 text-xs text-teal-600 hover:bg-teal-50" title="কপি" onClick={() => { void navigator.clipboard?.writeText(revealedPw[u.id] ?? ''); setMsg('পাসওয়ার্ড কপি হয়েছে'); setTimeout(() => setMsg(null), 2000) }}>📋</button>
                             )}
-                            <button className="text-xs text-teal-700 hover:underline" onClick={() => setPassEdit({ id: u.id, value: '' })}>বদল</button>
+                            <button className="rounded border border-teal-300 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50" onClick={() => setPassEdit({ id: u.id, value: '' })}>বদল</button>
                           </div>
                         )}
                       </td>
@@ -1758,7 +1760,7 @@ export default function AdminPanel() {
           <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4">
             <p className="mb-1 text-sm font-semibold">নতুন ডেলিভারি জোন</p>
             <p className="mb-2 text-[11px] text-neutral-500">কাস্টমারের ঠিকানা-পিন জোনের কেন্দ্র থেকে <b>ব্যাসার্ধ (কিমি)</b> এর ভেতরে পড়লেই এই জোনের চার্জ <b>অটো</b> লাগবে। সব জোনের বাইরের এলাকার চার্জ হরমোজি-ট্যাবের &lsquo;জোনের বাইরে&rsquo; সেটিং থেকে।</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-6">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-6">
               <input className={input} placeholder="জোনের নাম * (যেমন উত্তরা)" value={zoneForm.name} onChange={(e) => setZoneForm({ ...zoneForm, name: e.target.value })} />
               <input className={input} placeholder="জেলা (ম্যাপে পিন বসালে অটো)" value={zoneForm.district} onChange={(e) => setZoneForm({ ...zoneForm, district: e.target.value })} />
               <input className={input} placeholder="উপজেলা/থানা (অটো)" value={zoneForm.upazila} onChange={(e) => setZoneForm({ ...zoneForm, upazila: e.target.value })} />
@@ -2180,7 +2182,7 @@ export default function AdminPanel() {
                 </p>
               </section>
 
-              <div className="sticky bottom-16 z-10 md:bottom-4">
+              <div className="sticky bottom-4 z-10">
                 <button className={`${btn} w-full py-3 text-sm shadow-lg`} disabled={growthSaving} onClick={() => void saveGrowth()}>
                   {growthSaving ? 'সেভ হচ্ছে…' : '💾 সেভ করুন — সাইটে সাথে সাথে কার্যকর'}
                 </button>

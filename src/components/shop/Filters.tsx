@@ -100,7 +100,7 @@ export function FilterSidebar({ brands, priceBounds, categories, activeCategory 
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
             placeholder="সর্বনিম্ন"
-            className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm outline-none focus:border-teal-500"
+            className="w-full rounded-lg border border-neutral-300 px-2 py-2 text-base outline-none focus:border-teal-500"
           />
           <span className="text-neutral-400">—</span>
           <input
@@ -108,7 +108,7 @@ export function FilterSidebar({ brands, priceBounds, categories, activeCategory 
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
             placeholder="সর্বোচ্চ"
-            className="w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm outline-none focus:border-teal-500"
+            className="w-full rounded-lg border border-neutral-300 px-2 py-2 text-base outline-none focus:border-teal-500"
           />
         </div>
         <button
@@ -145,10 +145,21 @@ export function FilterSidebar({ brands, priceBounds, categories, activeCategory 
         {body}
       </aside>
 
-      {/* মোবাইল প্যানেল */}
+      {/* মোবাইল বটম-শিট — আগে ইনলাইন প্যানেল পুরো গ্রিড নিচে ঠেলে দিত (ঝাঁকুনি-জাম্প);
+          এখন ওভারলে-শিট — পেজ স্ক্রল নড়ে না */}
       {mobileOpen && (
-        <div className="mb-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:hidden">
-          {body}
+        <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setMobileOpen(false)}>
+          <div className="absolute inset-0 bg-black/40" />
+          <div
+            className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-neutral-800">ফিল্টার</h3>
+              <button onClick={() => setMobileOpen(false)} aria-label="ফিল্টার বন্ধ" className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">✕</button>
+            </div>
+            {body}
+          </div>
         </div>
       )}
     </>

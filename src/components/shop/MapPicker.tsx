@@ -390,7 +390,7 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
             value={q}
             onChange={(e) => { setQ(e.target.value); doSearch(e.target.value) }}
             placeholder="এলাকা লিখে খুঁজুন (যেমন: মিরপুর ১০, ঢাকা)"
-            className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500"
+            className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base outline-none focus:border-teal-500 sm:text-sm"
           />
           {q && (
             <button type="button" className="flex-none rounded-lg border border-neutral-300 bg-white px-2.5 text-sm font-bold text-neutral-400 hover:bg-neutral-50" onClick={() => { setQ(''); setRows([]) }} aria-label="সার্চ মুছুন">✕</button>
@@ -408,7 +408,7 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
               type="button"
               onClick={() => setFull(true)}
               title="বড় ম্যাপ (ফুলস্ক্রিন)"
-              className="flex-none rounded-lg border border-teal-600 bg-white px-2.5 py-2 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
+              className="hidden flex-none rounded-lg border border-teal-600 bg-white px-2.5 py-2 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white sm:block"
             >
               ⛶
             </button>
@@ -435,14 +435,14 @@ export function MapPicker({ lat, lng, onChange, height = 260 }: MapPickerProps) 
       <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5">
         <span className="rounded bg-neutral-100 px-2 py-0.5 font-mono text-[11px] text-neutral-600">📌 {lat.toFixed(5)}, {lng.toFixed(5)}</span>
         {accuracy != null && <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-semibold text-green-700">GPS ±{Math.round(accuracy)} মি</span>}
-        {!inBangladesh(lat, lng) && <span className="rounded bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600">বাংলাদেশের বাইরে — পিন ঢাকার ভেতরে আনুন</span>}
+        {!inBangladesh(lat, lng) && <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600 sm:text-xs">বাংলাদেশের বাইরে — পিন ঢাকার ভেতরে আনুন</span>}
         {!full && <span className="text-[10px] text-neutral-400">ম্যাপে ট্যাপ করুন বা পিন টানুন</span>}
       </div>
       {resolvedAddr && (
         <div className="mx-2.5 mb-1.5 flex items-center gap-2 rounded-lg border border-teal-100 bg-teal-50/60 px-2.5 py-1.5">
           <p className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-snug text-neutral-700">🏠 {resolvedAddr}</p>
-          <button type="button" className="flex-none rounded border border-teal-300 bg-white px-2 py-1 text-[10px] font-bold text-teal-700 hover:bg-teal-50" onClick={applyResolved}>ঠিকানায় বসান</button>
-          <button type="button" className="flex-none rounded border border-teal-200 bg-white px-2 py-1 text-[10px] font-bold text-teal-700 hover:bg-teal-50" onClick={() => void copyAddr()}>কপি</button>
+          <button type="button" className="flex-none rounded border border-teal-300 bg-white px-2.5 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-50" onClick={applyResolved}>ঠিকানায় বসান</button>
+          <button type="button" className="flex-none rounded border border-teal-200 bg-white px-2.5 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-50" onClick={() => void copyAddr()}>কপি</button>
         </div>
       )}
       {geoHint && <p className="px-2.5 pb-1.5 text-[11px] font-medium text-teal-700">{geoHint}</p>}

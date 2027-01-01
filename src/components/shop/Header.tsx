@@ -184,24 +184,24 @@ export function Header({ shopName = 'রিজকো', tagline = 'রিজক�
           )}
         </div>
 
-        {/* অ্যাকশন */}
+          {/* অ্যাকশন — প্রতিটা বাটন গোল-চিপ + আইকন+লেবেল: প্রথম চোখেই কী আছে বোঝা যায় (মোবাইল-ট্যাপও বড়) */}
         <div className="flex flex-none items-center gap-1.5 md:gap-3">
-          <Link href="/wishlist" prefetch={true} className="relative flex flex-col items-center px-1 text-neutral-600 hover:text-teal-700" aria-label="উইশলিস্ট">
+          <Link href="/wishlist" prefetch={true} className="relative flex flex-col items-center rounded-xl bg-neutral-100 px-2.5 py-1.5 text-neutral-700 transition hover:bg-teal-50" aria-label="উইশলিস্ট">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
-            <span className="text-[10px]">পছন্দ</span>
+            <span className="text-[10px] font-medium">পছন্দ</span>
             {wish.ids.size > 0 && <span className="absolute -right-0.5 top-0 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{wish.ids.size}</span>}
           </Link>
 
-          <button onClick={() => { setNotifOpen(true); void markNotifsRead() }} className="relative flex flex-col items-center px-1 text-neutral-600 hover:text-teal-700" aria-label="নোটিফিকেশন">
+          <button onClick={() => { setNotifOpen(true); void markNotifsRead() }} className="relative flex flex-col items-center rounded-xl bg-neutral-100 px-2.5 py-1.5 text-neutral-700 transition hover:bg-teal-50" aria-label="নোটিফিকেশন">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
-            <span className="hidden text-[10px] sm:inline">নোটিফিকেশন</span>
+            <span className="text-[10px] font-medium">নোটিফ</span>
             {unreadCount > 0 && <span className="absolute -right-0.5 top-0 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{unreadCount}</span>}
           </button>
 
           {/* অ্যাকাউন্ট */}
           <div className="relative">
             {status === 'authenticated' ? (
-              <button onClick={() => setAccountOpen((v) => !v)} className="flex flex-col items-center px-1 text-neutral-600 hover:text-teal-700" aria-label="অ্যাকাউন্ট">
+              <button onClick={() => setAccountOpen((v) => !v)} className="flex flex-col items-center rounded-xl bg-neutral-100 px-2.5 py-1.5 text-neutral-700 transition hover:bg-teal-50" aria-label="অ্যাকাউন্ট">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
                 <span className="max-w-14 truncate text-[10px]">{user?.name?.split(' ')[0] ?? 'অ্যাকাউন্ট'}</span>
               </button>

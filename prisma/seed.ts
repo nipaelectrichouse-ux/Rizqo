@@ -186,7 +186,7 @@ async function main() {
         ceilingPrice: 260,
         retailPrice: 260,
         currentPrice: 210,
-        trustBadges: ['১০০% অরিজিনাল', '৭ দিনে রিটার্ন'],
+        trustBadges: ['১০০% অরিজিনাল'],
         variants: [
           { sku: 'LED12W-WHITE', unitName: 'পিস', unitCapacity: 1, price: 210, stockQty: 120, attrs: { wattage: 12, color: 'সাদা' } },
           { sku: 'LED12W-PACK10', unitName: 'প্যাক (১০ পিস)', unitCapacity: 10, price: 2050, stockQty: 15, attrs: { wattage: 12, packSize: 10 } },
@@ -202,7 +202,7 @@ async function main() {
         ceilingPrice: 1650,
         retailPrice: 1650,
         currentPrice: 1450,
-        trustBadges: ['১০০% অরিজিনাল', '৭ দিনে রিটার্ন'],
+        trustBadges: ['১০০% অরিজিনাল'],
         variants: [
           { sku: 'CBL15M-ROL', unitName: 'রোল (৯১ মিটার)', unitCapacity: 91, price: 1450, stockQty: 40, attrs: { material: 'কপার' } },
         ],

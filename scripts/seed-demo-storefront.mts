@@ -62,7 +62,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 260, current: 210, floor: 190, ceiling: 260, soldCount: 158,
     desc: '১২ ওয়াটের এনার্জি সেভিং LED বাল্ব — ১০০০ লুমেন উজ্জ্বল সাদা আলো, ২৫,০০০ ঘণ্টা আয়ু। পাইকারি গোডাউন থেকে সরাসরি — বাজারের চেয়ে কম দামে।\n\nগ্যারান্টি: ৬ মাস রিপ্লেসমেন্ট গ্যারান্টি।',
-    badges: ['১০০% অরিজিনাল', '৭ দিনে রিটার্ন', '৬ মাস গ্যারান্টি'],
+    badges: ['১০০% অরিজিনাল', '৬ মাস গ্যারান্টি'],
     imgKey: 'bulb',
     variants: [
       { sku: 'LED12W-WHITE', unitName: 'পিস', unitCapacity: 1, price: 210, stockQty: 340, attrs: { wattage: 12, color: 'সাদা' } },
@@ -77,7 +77,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 1650, current: 1450, floor: 1380, ceiling: 1650, soldCount: 96,
     desc: '১.৫ বর্গ মিমি শুদ্ধ কপার কন্ডাক্টরের ইলেকট্রিক তার — ৯১ মিটার ফুল রোল। ঘরের ওয়্যারিংয়ের জন্য আদর্শ। বাজারের চেয়ে ২০০ টাকা পর্যন্ত সাশ্রয়।\n\nBRB/প্রিমিয়াম কপারের সমমানের মান।',
-    badges: ['১০০% কপার', '৭ দিনে রিটার্ন'],
+    badges: ['১০০% কপার', ],
     imgKey: 'cable',
     variants: [
       { sku: 'CBL15M-ROL', unitName: 'রোল (৯১ মিটার)', unitCapacity: 91, price: 1450, stockQty: 55, attrs: { material: 'কপার', gauge: '1.5 sqmm' } },
@@ -91,7 +91,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 385, current: 320, floor: 295, ceiling: 385, soldCount: 74,
     desc: '২ ফুট ২০ ওয়াট LED টিউব — অফিস, দোকান আর ঘরের জন্য সমান উজ্জ্বল। পুরনো ফ্লুরোসেন্ট টিউবের চেয়ে ৬০% কম বিদ্যুৎ খরচ।\n\nসার্টিফায়েড ড্রাইভার, ফ্লিকার-ফ্রি আলো।',
-    badges: ['১০০% অরিজিনাল', '৭ দিনে রিটার্ন'],
+    badges: ['১০০% অরিজিনাল', ],
     imgKey: 'tube',
     variants: [
       { sku: 'TUBE2FT-20W', unitName: 'পিস', unitCapacity: 1, price: 320, stockQty: 120, attrs: { wattage: 20, size: '2ft' } },
@@ -105,7 +105,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 240, current: 185, floor: 170, ceiling: 240, soldCount: 41,
     desc: '২ গ্যাং ওয়াল সুইচ বোর্ড — ফায়ার-রেটার্ডেন্ট পলিকার্বোনেট বডি, স্মুথ ক্লিক সুইচ। ঘর ও অফিসের ইনস্টলেশনের জন্য পারফেক্ট।',
-    badges: ['ফায়ার সেফ', '৭ দিনে রিটার্ন'],
+    badges: ['ফায়ার সেফ', ],
     imgKey: 'switch',
     variants: [
       { sku: 'SW2G-WHT', unitName: 'পিস', unitCapacity: 1, price: 185, stockQty: 200, attrs: { gangs: 2 } },
@@ -119,7 +119,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 420, current: 345, floor: 320, ceiling: 420, soldCount: 63,
     desc: '৪ সকেটের এক্সটেনশন বোর্ড — মাস্টার সুইচ + সার্জ প্রোটেকশন। ঘর, দোকান, অফিস — সব জায়গায় এক প্লাগে একাধিক ডিভাইস চালান।\n\n১.৫ মিটার ভারী তারসহ।',
-    badges: ['সার্জ প্রোটেক্টেড', '৭ দিনে রিটার্ন'],
+    badges: ['সার্জ প্রোটেক্টেড', ],
     imgKey: 'extension',
     variants: [
       { sku: 'EXT4P-15M', unitName: 'পিস', unitCapacity: 1, price: 345, stockQty: 90, attrs: { sockets: 4, cord: '1.5m' } },
@@ -147,7 +147,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 330, current: 255, floor: 240, ceiling: 330, soldCount: 88,
     desc: '২০০০ ম্যাহ ব্যাটারির রিচার্জেবল টর্চ — এক চার্জে ৬+ ঘণ্টা আলো। লোডশেডিং আর বিদ্যুৎ-কাটের সেরা সঙ্গী।\n\nUSB চার্জিং কেবলসহ।',
-    badges: ['৬ ঘণ্টা ব্যাকআপ', '৭ দিনে রিটার্ন'],
+    badges: ['৬ ঘণ্টা ব্যাকআপ', ],
     imgKey: 'torch',
     variants: [
       { sku: 'TRCH-2000', unitName: 'পিস', unitCapacity: 1, price: 255, stockQty: 150, attrs: { capacity: '2000mAh' } },
@@ -161,7 +161,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 360, current: 290, floor: 270, ceiling: 360, soldCount: 35,
     desc: '৮ ইঞ্চি ফোর্জড স্টিল ক্ল হ্যামার — রাবার গ্রিপ হ্যান্ডেলে শক্ত ধরন। কাঠ-কাম, ইলেকট্রিক ফিটিং, সাধারণ মেরামত সব কাজেই।',
-    badges: ['ফোর্জড স্টিল', '৭ দিনে রিটার্ন'],
+    badges: ['ফোর্জড স্টিল', ],
     imgKey: 'hammer',
     variants: [
       { sku: 'HAMR-8IN', unitName: 'পিস', unitCapacity: 1, price: 290, stockQty: 60, attrs: { size: '8 inch' } },
@@ -175,7 +175,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 520, current: 430, floor: 400, ceiling: 520, soldCount: 57,
     desc: '৬ পিসের স্ক্রু-ড্রাইভার সেট — ফ্ল্যাট আর ফিলিপস দুই টাইপ, ক্রোম-ভ্যানেডিয়াম স্টিল ব্লেড, ইনসুলেটেড হ্যান্ডেল। ইলেকট্রিশিয়ানদের প্রথম পছন্দ।',
-    badges: ['ইনসুলেটেড', '৭ দিনে রিটার্ন'],
+    badges: ['ইনসুলেটেড', ],
     imgKey: 'screwdriver',
     variants: [
       { sku: 'SCRD-6PC', unitName: 'সেট', unitCapacity: 6, price: 430, stockQty: 70, attrs: { pieces: 6 } },
@@ -203,7 +203,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 340, current: 265, floor: 250, ceiling: 340, soldCount: 46,
     desc: '৮ ইঞ্চি কম্বিনেশন প্লায়ার — তার কাটা, বাঁকানো, ধরা — এক টুলেই সব। ১০০০V ইনসুলেটেড হ্যান্ডেল — ইলেকট্রিক কাজে নিরাপদ।',
-    badges: ['১০০০V ইনসুলেটেড', '৭ দিনে রিটার্ন'],
+    badges: ['১০০০V ইনসুলেটেড', ],
     imgKey: 'pliers',
     variants: [
       { sku: 'PLR-8IN', unitName: 'পিস', unitCapacity: 1, price: 265, stockQty: 65, attrs: { size: '8 inch' } },
@@ -217,7 +217,7 @@ const PRODUCTS: DemoProduct[] = [
     stockMode: 'TRACKED',
     retail: 280, current: 215, floor: 200, ceiling: 280, soldCount: 52,
     desc: 'ব্রাস বডির ওয়াটার ট্যাপ — শাইনি ক্রোম ফিনিশ, লিক-প্রুফ সিলিং। বাসন-কলের জন্য দীর্ঘস্থায়ী সমাধান।',
-    badges: ['ব্রাস বডি', '৭ দিনে রিটার্ন'],
+    badges: ['ব্রাস বডি', ],
     imgKey: 'tap',
     variants: [
       { sku: 'TAP-CHRM', unitName: 'পিস', unitCapacity: 1, price: 215, stockQty: 110, attrs: { finish: 'chrome' } },

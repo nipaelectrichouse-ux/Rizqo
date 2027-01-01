@@ -44,3 +44,7 @@ next-env.d.ts
 
 # লোকাল env — কখনো commit হবে না
 .env
+
+# misc
+scripts/node_modules/
+node_modules/

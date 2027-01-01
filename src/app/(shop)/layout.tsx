@@ -26,7 +26,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Suspense fallback={<div className="h-11 border-b border-neutral-200 bg-white" />}>
         <CategoryMegaNav categories={categories} />
       </Suspense>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-20 pt-4 md:px-4 md:pb-8">{children}</main>
+      {/* pb-4 — বটম-নেভ ক্লিয়ারেন্স নিচের spacer দেয়; pb-20 দ্বিতীয়বার দিলে মৃত-ফাঁকা জায়গা হত */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-4 pt-4 md:px-4 md:pb-8">{children}</main>
       <Footer categories={categories} counts={counts} taglines={growth.taglines} />
       <MobileBottomNav />
       <ToastHost />

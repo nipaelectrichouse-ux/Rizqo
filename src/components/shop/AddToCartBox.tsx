@@ -20,7 +20,7 @@ import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/components/shop/Toast'
 import { taka, tokenAmt, dealUnitPrice } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
-import { insertRemote } from '@/lib/sync/outbox'
+import { insertRemote, updateRemote } from '@/lib/sync/outbox'
 import { getDb, type SyncRow } from '@/lib/db'
 import { Countdown } from '@/components/shop/Countdown'
 import type { ProductDetailVM } from '@/lib/catalog'
@@ -123,7 +123,9 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
         const rows = await import('@/lib/db').then(({ getDb }) => getDb().price_watches.toArray())
         const mine = rows.find((w) => String(w.productId) === String(p.id) && w.isActive !== false)
         if (mine) {
-          await insertRemote('price_watches', { ...mine, productId: p.id, isActive: false })
+          // updateRemote (নতুন updatedAt স্ট্যাম্প) — আগে insertRemote-এ পুরনো রো-ই id/updatedAt-সহ
+          // যেত, ফলে সার্ভার LWW-তে 'no_op' দেখে ওয়াচ চালু-ই থাকত (সাইলেন্ট রিভার্ট বাগ)
+          await updateRemote('price_watches', String(mine.id), { ...mine, productId: p.id, isActive: false })
           setWatching(false)
           toast('দাম-জানানো বন্ধ করা হয়েছে')
           return
@@ -165,13 +167,13 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
       {/* ক্লোন-ফর্ম বাছাই — চালু টোকেন-ডিল থাকলে: অরিজিনাল(টাকা) বনাম ক্লোন(টোকেন) */}
       {tokenDeal && (
         <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => setPayWithTokens(false)}
               className={`rounded-lg border-2 px-2.5 py-2 text-left transition ${!payWithTokens ? 'border-orange-500 bg-orange-50' : 'border-neutral-200 bg-white'}`}
             >
-              <p className={`text-[11px] font-extrabold ${!payWithTokens ? 'text-orange-600' : 'text-neutral-500'}`}>💰 অরিজিনাল — টাকায়</p>
+              <p className={`text-xs font-extrabold ${!payWithTokens ? 'text-orange-600' : 'text-neutral-500'}`}>💰 টাকায় কিনুন</p>
               <p className="mt-0.5 text-sm font-bold text-teal-700">{taka(basePrice)}</p>
               <p className="text-[10px] text-neutral-400">স্বাভাবিক দাম (ডিল-ছাড় নেই)</p>
             </button>
@@ -180,7 +182,7 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
               onClick={() => setPayWithTokens(true)}
               className={`rounded-lg border-2 px-2.5 py-2 text-left transition ${payWithTokens ? 'border-teal-600 bg-teal-100/70' : 'border-neutral-200 bg-white'}`}
             >
-              <p className={`text-[11px] font-extrabold ${payWithTokens ? 'text-teal-700' : 'text-neutral-500'}`}>🎟 ক্লোন — টোকেনে</p>
+              <p className={`text-xs font-extrabold ${payWithTokens ? 'text-teal-700' : 'text-neutral-500'}`}>🎟 টোকেনে কিনুন</p>
               <p className="mt-0.5 text-sm font-bold text-teal-700">{tokenAmt(dealUnitPrice(basePrice, tokenDeal) * tokenRate)}</p>
               <p className="text-[10px] text-neutral-400">ডিল-দাম · শুধু টোকেনে</p>
             </button>

@@ -19,7 +19,7 @@ interface WProduct {
 interface LedgerRow { id?: string; type: string; quantity: number; unitName?: string; note?: string; productId?: string; createdAt?: string }
 
 const btn = 'rounded-lg bg-teal-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
-const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm'
+const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-base sm:text-sm'
 const LEDGER_BN: Record<string, string> = {
   STOCK_IN: 'স্টক ইন', SALE: 'বিক্রি', RETURN: 'ফেরত', DAMAGE: 'ক্ষতি', TRANSFER_IN: 'ট্রান্সফার ইন', TRANSFER_OUT: 'ট্রান্সফার আউট', STOCK_COUNT: 'গণনা', ADJUSTMENT: 'সমন্বয়', PURCHASE: 'ক্রয়',
 }

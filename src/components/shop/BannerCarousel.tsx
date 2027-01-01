@@ -11,6 +11,8 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
   const [idx, setIdx] = useState(0)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const hidden = useRef(false)
+  // টাচ-স্বাইপ — মোবাইলে তীর নেই, আঙুলে টেনেই স্লাইড বদলানো যায় (আগে শুধু ডটে চাপা লাগত)
+  const touch = useRef<{ x: number; y: number } | null>(null)
 
   // ট্যাব লুকালে অটো-রোটেট থামে — পাঠকের সাথে স্লাইড লড়াই করে না
   useEffect(() => {
@@ -49,7 +51,20 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
   const prev = (): void => { setIdx((i) => (i - 1 + banners.length) % banners.length); restartTimer() }
 
   return (
-    <div className="relative overflow-hidden rounded-xl">
+    <div
+      className="relative overflow-hidden rounded-xl"
+      onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+      onTouchEnd={(e) => {
+        if (!touch.current || banners.length < 2) return
+        const dx = e.changedTouches[0].clientX - touch.current.x
+        const dy = e.changedTouches[0].clientY - touch.current.y
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) next()
+          else prev()
+        }
+        touch.current = null
+      }}
+    >
       <div className="flex aspect-[21/7] transition-transform duration-500 ease-out" style={{ transform: `translateX(-${idx * 100}%)` }}>
         {banners.map((b) => {
           const inner = b.image ? (
@@ -61,7 +76,11 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
             </div>
           )
           return b.deepLink ? (
-            <Link key={b.id} href={b.deepLink} className="flex w-full flex-none">{inner}</Link>
+            <Link key={b.id} href={b.deepLink} className="relative flex w-full flex-none">
+              {inner}
+              {/* স্লাইডে CTA — ছবি-ব্যানারে কল-টু-অ্যাকশন না থাকলে কেউ চাপত না */}
+              <span className="absolute bottom-10 left-4 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-teal-700 shadow">এখনই কিনুন →</span>
+            </Link>
           ) : (
             <div key={b.id} className="flex w-full flex-none">{inner}</div>
           )

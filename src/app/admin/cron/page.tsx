@@ -232,7 +232,7 @@ export default function CronPanel() {
           <p className="mt-2 text-[11px] text-neutral-400">
             বিকল্প ফ্রি সার্ভিস: UptimeRobot (৫ মিনিট ইন্টারভাল, GET), EasyCron, নিজের GitHub Actions schedule (public রিপো হলে ফ্রি)।
           </p>
-          <div className="mt-3 rounded-lg bg-neutral-900 p-3 font-mono text-[11px] leading-relaxed text-neutral-100">
+          <div className="mt-3 overflow-x-auto rounded-lg bg-neutral-900 p-3 font-mono text-[11px] leading-relaxed text-neutral-100 [&_p]:break-all">
             <p className="text-neutral-400"># GET (কোনো হেডার নেই — সব সার্ভিসে চলে):</p>
             <p>curl &quot;{origin}/api/cron/send-scheduled?key=&lt;CRON_SECRET&gt;&quot;</p>
             <p className="mt-1.5 text-neutral-400"># হেডার (POST — cron-job.org/UptimeRobot-এর advanced সেটিং বা টার্মিনাল):</p>

@@ -169,7 +169,8 @@ export function toDetailVM(p: ProductRow, rating?: { avg: number; count: number 
   return {
     ...toCardVM(p, rating, deal),
     description: p.description,
-    trustBadges: Array.isArray(p.trustBadges) ? (p.trustBadges as string[]).map(String) : [],
+    // রিটার্ন-দাবি ব্যাজ রানটাইমেও বাদ (মালিকের অনুরোধ) — সিড থেকে ফিরে এলেও দেখাবে না
+    trustBadges: Array.isArray(p.trustBadges) ? (p.trustBadges as string[]).map(String).filter((b) => !/রিটার্ন|return/i.test(b)) : [],
     currentPrice: Number(p.currentPrice),
     basePrice: Number(p.basePrice),
     variants: p.variants.map((v) => ({
@@ -264,7 +265,8 @@ async function listProductsCached(
   // আসে না, এজ ক্যাশ থেকে তাত্ক্ষণিক। অ্যাডমিন পরিবর্তনে revalidateTag সাথে সাথে।
   cacheLife({ stale: 60, revalidate: 120, expire: 600 })
 
-  page = Math.max(1, Math.trunc(page))
+  // NaN-সেফ পেজ — ?page=abc পাঠালে আগে Math.max(1, NaN)=NaN → Prisma skip:NaN → 500 ক্র্যাশ
+  page = Number.isFinite(page) ? Math.max(1, Math.trunc(page)) : 1
   pageSize = Math.min(60, Math.max(6, Math.trunc(pageSize)))
   const hasMin = minPrice != null && minPrice >= 0
   const hasMax = maxPrice != null && maxPrice >= 0

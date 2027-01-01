@@ -40,7 +40,8 @@ export function ToastHost(): React.ReactElement | null {
   if (!msg) return null
   return (
     <div className="pointer-events-none fixed left-1/2 top-16 z-[60] -translate-x-1/2 px-4">
-      <p className={`rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-lg ${kind === 'ok' ? 'bg-teal-700' : 'bg-red-600'}`}>
+      {/* max-w — লম্বা টোস্ট (পণ্যের নামসহ) মোবাইলে সরু কলামে ভেঙে পড়ত */}
+      <p className={`max-w-[92vw] break-words rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-lg sm:max-w-md ${kind === 'ok' ? 'bg-teal-700' : 'bg-red-600'}`}>
         {msg}
       </p>
     </div>

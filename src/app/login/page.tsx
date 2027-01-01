@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter, useSearchParams } from 'next/navigation'
 
-const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100'
+const inputCls = 'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 sm:text-sm'
 const btnCls = 'w-full rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-50'
 
 const SEC_QUESTIONS = [

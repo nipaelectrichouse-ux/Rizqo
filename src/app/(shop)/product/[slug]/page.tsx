@@ -128,7 +128,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               {p.saveAmount > 0 && (
                 <>
                   <span className="text-lg text-neutral-400 line-through">{taka(p.retailPrice)}</span>
-                  <span className="rounded-md bg-green-600 px-2 py-0.5 text-sm font-bold text-white">-{p.discountPct.toLocaleString('bn-BD')}%</span>
+                  <span className="rounded-md bg-gradient-to-r from-red-500 to-orange-500 px-2 py-0.5 text-sm font-bold text-white">-{p.discountPct.toLocaleString('bn-BD')}%</span>
                 </>
               )}
             </div>
@@ -141,11 +141,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             {p.deal?.tokenOnly && (
               <div className="mt-2 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2">
                 <p className="text-xs font-bold text-teal-800">
-                  🎟 এই পণ্যের <b>ক্লোন-অফার</b> চলছে — টোকেনে কিনলে মাত্র{' '}
+                  🎟 এই পণ্যের <b>টোকেন-অফার</b> চলছে — টোকেনে কিনলে মাত্র{' '}
                   <b className="text-teal-700">{tokenAmt(dealUnitPrice(p.currentPrice, p.deal) * tokenRate)}</b>{' '}
                   (১৳ = {bnNum(tokenRate)} টোকেন, ডিল-দামে)
                 </p>
-                <p className="mt-0.5 text-[11px] text-teal-600">নিচের বাই-বক্সে &apos;🎟 ক্লোন — টোকেনে&apos; বেছে নিন · ডিল শেষ হলে ক্লোন-অফার অটো-গায়েব</p>
+                <p className="mt-0.5 text-[11px] text-teal-600">নিচের বাই-বক্সে &apos;🎟 টোকেনে কিনুন&apos; বেছে নিন · ডিল শেষ হলে টোকেন-অফার অটো-গায়েব</p>
               </div>
             )}
             {p.lastPriceChange && (
@@ -178,7 +178,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                   <span className="text-green-600">✔</span>
                   <span>
                     {p.deal?.tokenOnly
-                      ? <><b>🎟 {tokenAmt(dealUnitPrice(p.currentPrice, p.deal) * tokenRate)}</b> ক্লোন-অফার টোকেন-দাম — টোকেন ব্যালেন্স থাকলেই ডিল-দামে কেনা যাবে</>
+                      ? <><b>🎟 {tokenAmt(dealUnitPrice(p.currentPrice, p.deal) * tokenRate)}</b> টোকেন-অফার দাম — টোকেন ব্যালেন্স থাকলেই ডিল-দামে কেনা যাবে</>
                       : <><b>{taka(p.price)}</b> পাইকারি দাম{p.saveAmount > 0 ? <> — বাজার দাম {taka(p.retailPrice)} থেকে <b className="text-green-700">{taka(p.saveAmount)} সাশ্রয় ({bnNum(p.discountPct)}%)</b></> : ''}</>}
                   </span>
                 </li>
