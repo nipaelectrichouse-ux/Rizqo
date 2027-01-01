@@ -4,6 +4,7 @@
  * রিজকো — প্রোডাক্ট ইমেজ গ্যালারি (থাম্বনেইল + মেইন)
  */
 import { useState } from 'react'
+import Image from 'next/image'
 import { catColorOf } from '@/lib/format'
 
 export function Gallery({ images, title }: { images: string[]; title: string }) {
@@ -13,8 +14,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
     <div className="flex flex-col gap-2">
       <div className={`relative aspect-square overflow-hidden rounded-xl border border-neutral-200 bg-white ${imgs.length ? '' : `bg-gradient-to-br ${catColorOf(title)}`}`}>
         {imgs.length ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={imgs[active] ?? imgs[0]} alt={title} className="h-full w-full object-cover" />
+          <Image src={imgs[active] ?? imgs[0]} alt={title} fill priority sizes="(max-width: 1024px) 100vw, 420px" className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-white">
             <span className="text-7xl font-extrabold">{title.charAt(0)}</span>
@@ -31,7 +31,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
               aria-label={`ছবি ${i + 1}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt="" className="h-full w-full object-cover" />
+              <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

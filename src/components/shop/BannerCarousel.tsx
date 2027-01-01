@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { catColorOf } from '@/lib/format'
 
 export function BannerCarousel({ banners }: { banners: { id: string; title: string; image: string; deepLink: string | null }[] }) {
@@ -66,10 +67,10 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
       }}
     >
       <div className="flex aspect-[21/7] transition-transform duration-500 ease-out" style={{ transform: `translateX(-${idx * 100}%)` }}>
-        {banners.map((b) => {
+        {banners.map((b, i) => {
           const inner = b.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.image} alt={b.title} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+            // ULTRA-FAST: next/image — ডিভাইস-সাইজ WebP/AVIF; প্রথম ব্যানার priority (LCP)
+            <Image src={b.image} alt={b.title} fill priority={i === 0} sizes="(max-width: 1024px) 100vw, 720px" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
           ) : (
             <div className={`flex h-full w-full items-center justify-center bg-gradient-to-r ${catColorOf(b.id)} text-center`}>
               <p className="px-6 text-xl font-extrabold text-white md:text-2xl">{b.title}</p>
@@ -82,7 +83,7 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
               <span className="absolute bottom-10 left-4 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-teal-700 shadow">এখনই কিনুন →</span>
             </Link>
           ) : (
-            <div key={b.id} className="flex w-full flex-none">{inner}</div>
+            <div key={b.id} className="relative flex w-full flex-none">{inner}</div>
           )
         })}
       </div>

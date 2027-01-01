@@ -8,14 +8,14 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-noto-bengali), var(--font-geist-sans);
+  --font-sans: var(--font-noto-bengali);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-noto-bengali), var(--font-geist-sans), Arial, sans-serif;
+  font-family: var(--font-noto-bengali), Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -47,16 +47,18 @@ a, button {
 button:active:not(:disabled) { transform: scale(0.98); }
 
 /* স্কেলিটন শিমার — লোডিং অবস্থা প্রিমিয়াম লাগে */
-/* প্রাইমারি বোতাম — গ্রেডিয়েন্ট + শ্যাডো (Daraz-ধাঁচ) */
+/* প্রাইমারি বোতাম — গ্রেডিয়েন্ট + শ্যাডো (Daraz-ধাঁচ)
+   কমলা-৬০০→৭০০: সাদা টেক্সটে কনট্রাস্ট ২.৮:১ → ৩.৬:১ — রোদেও পড়া যায় */
 .rzq-btn-primary {
-  background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   color: #fff;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.3);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.35);
   border-radius: 0.75rem;
 }
 .rzq-btn-primary:hover:not(:disabled) {
-  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.45);
   filter: brightness(1.05);
 }
 .rzq-btn-primary:disabled {
@@ -119,3 +121,30 @@ button:active:not(:disabled) { transform: scale(0.98); }
 
 /* iOS Safari landscape-এ বাংলা টেক্সট ইনফ্লেট রোধ + ট্যাপ হাইলাইট নিয়ন্ত্রণ */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* মোবাইলে টপ-স্ক্রলে পুল-টু-রিফ্রেশ রোধ — লম্বা লিস্টে ভুল করে রিফ্রেশ হত */
+html { overscroll-behavior-y: contain; }
+
+/* পেজ-নেভিগেশন ভিউ-ট্রানজিশন — মসৃণ ফিল (সাপোর্ট না থাকলে নিরীহ) */
+@view-transition { navigation: auto; }
+
+/* কার্ট-ব্যাজ পপ — যোগ করলেই চোখে পড়ে (পজিটিভ-রিইনফোর্সমেন্ট) */
+@keyframes rzq-pop {
+  0% { transform: scale(1.6); background-color: #f97316; }
+  100% { transform: scale(1); }
+}
+.rzq-pop { animation: rzq-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+
+/* টোস্ট এন্ট্রি অ্যানিমেশন */
+@keyframes rzq-toast-in {
+  0% { opacity: 0; transform: translateY(-8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.rzq-toast-in { animation: rzq-toast-in 0.18s ease-out; }
+
+/* মোবাইল স্টিকি বাই-বার এন্ট্রি */
+@keyframes rzq-slide-up {
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0); }
+}
+.rzq-slide-up { animation: rzq-slide-up 0.25s ease-out; }

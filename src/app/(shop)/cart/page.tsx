@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCartStore, cartTotals } from '@/stores/cart'
 import { useAuthStore } from '@/stores/auth'
@@ -136,7 +137,26 @@ export default function CartPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+        <>
+          {/* ফ্রি-ডেলিভারি স্টিকি বার — লিস্টের উপরে থাকে, স্ক্রলেও চোখের সামনে (লস-অভার্সন: আর কত কিনলে ফ্রি) */}
+          {!outsideArea && !freeUnlock && bestRemain != null && (
+            <div className="sticky top-[3.55rem] z-20 rounded-xl border border-orange-200 bg-orange-50/95 px-3 py-2.5 shadow-sm backdrop-blur">
+              {bestUnit === 'tk' ? (
+                <p className="text-xs font-bold text-orange-800">
+                  🚚 আর <b className="text-sm">{taka(bestRemain)}</b> কিনলেই ফ্রি ডেলিভারি! <span className="font-medium text-orange-600">— আরেকটা পণ্য যোগ করে ডেলিভারি চার্জ বাঁচান</span>
+                </p>
+              ) : (
+                <p className="text-xs font-bold text-orange-800">
+                  🎟 আর <b className="text-sm">{tokenAmt(bestRemain)}</b> টোকেন-পণ্য কিনলেই ফ্রি ডেলিভারি!
+                </p>
+              )}
+              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-orange-100">
+                <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-teal-500 transition-all duration-500" style={{ width: `${Math.min(100, Math.max(2, bestUnit === 'tk' && tkCandidates.length ? Math.round(((Math.min(...tkCandidates) - bestRemain) / Math.min(...tkCandidates)) * 100) : 0))}%` }} />
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
           {/* আইটেম লিস্ট */}
           <ul className="space-y-2.5">
             {cart.items.map((i) => {
@@ -146,10 +166,9 @@ export default function CartPage() {
               return (
                 <li key={i.id} className="flex gap-3 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
                   {slug ? (
-                    <Link href={`/product/${slug}`} className="h-20 w-20 flex-none overflow-hidden rounded-lg bg-neutral-100">
+                    <Link href={`/product/${slug}`} className="relative h-20 w-20 flex-none overflow-hidden rounded-lg bg-neutral-100">
                       {img ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={img} alt={i.productTitle} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                        <Image src={img} alt={i.productTitle} fill sizes="80px" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
                       ) : (
                         <span className="flex h-full w-full items-center justify-center text-xl font-bold text-neutral-400">{i.productTitle.charAt(0)}</span>
                       )}
@@ -192,8 +211,7 @@ export default function CartPage() {
 
           {/* সামারি */}
           <aside className="h-fit space-y-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm lg:sticky lg:top-36">
-            {/* ফ্রি-ডেলিভারি প্রগ্রেস — আর কত কিনলে ফ্রি (বাস্তব জোন থ্রেশহোল্ড);
-                ঠিকানা জোনের বাইরে হলে বারের বদলে স্পষ্ট নোট */}
+            {/* ঠিকানা জোনের বাইরে হলে নোট (প্রগ্রেস-বার স্টিকি হিসেবে লিস্টের উপরে উঠেছে) */}
             {outsideArea && (
               <div className="rounded-lg bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500">
                 📍 আপনার ডিফল্ট ঠিকানা ডেলিভারি-জোনের বাইরে — চেকআউটে ঠিকানা অনুযায়ী চার্জ দেখা যাবে।
@@ -202,26 +220,6 @@ export default function CartPage() {
             {!outsideArea && freeUnlock && (
               <div className="rounded-lg bg-green-50 px-3 py-2.5 text-xs font-bold text-green-700">
                 🎉 অভিনন্দন! এই অর্ডারে ডেলিভারি ফ্রি আনলক
-              </div>
-            )}
-            {!outsideArea && !freeUnlock && bestRemain != null && (
-              <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2.5">
-                {bestUnit === 'tk' ? (
-                  <p className="text-xs font-bold text-orange-800">
-                    🚚 আর <b className="text-sm">{taka(bestRemain)}</b> কিনলেই ফ্রি ডেলিভারি!
-                  </p>
-                ) : (
-                  <p className="text-xs font-bold text-orange-800">
-                    🎟 আর <b className="text-sm">{tokenAmt(bestRemain)}</b> টোকেন-পণ্য কিনলেই ফ্রি ডেলিভারি!
-                  </p>
-                )}
-                <p className="mt-0.5 text-[11px] text-orange-600">আরেকটা পণ্য যোগ করে ডেলিভারি চার্জ বাঁচান</p>
-                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-orange-100">
-                  <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-teal-500 transition-all duration-500" style={{ width: `${Math.min(100, Math.max(2, bestUnit === 'tk' && tkCandidates.length ? Math.round(((Math.min(...tkCandidates) - bestRemain) / Math.min(...tkCandidates)) * 100) : 0))}%` }} />
-                </div>
-                <p className="mt-1 text-right text-[10px] text-orange-500">
-                  {bestUnit === 'tk' && tkCandidates.length ? `${taka(Math.min(...tkCandidates) - bestRemain)} / ${taka(Math.min(...tkCandidates))}` : `${tokenAmt(tokenFreeAt != null ? tokenFreeAt - bestRemain : 0)} / ${tokenAmt(tokenFreeAt ?? 0)}`}
-                </p>
               </div>
             )}
             <h2 className="text-sm font-bold">অর্ডার সামারি</h2>
@@ -250,6 +248,7 @@ export default function CartPage() {
             <Link href="/products" className="mt-2 block text-center text-xs font-semibold text-teal-700 hover:underline">আরও কিনুন</Link>
           </aside>
         </div>
+        </>
       )}
     </div>
   )

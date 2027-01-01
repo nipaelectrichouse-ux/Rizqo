@@ -92,6 +92,7 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
         dealFreeDelivery: p.deal?.freeDelivery ?? false,
       })
       void enqueueIntent('ADD_TO_CART', p.id)
+      navigator.vibrate?.(15) // হ্যাপটিক নিশ্চিতি — আঙুলেই সাড়া
       toast(`${p.title} কার্টে যোগ হয়েছে${payingWithTokens ? ' (টোকেন-ফর্ম)' : ''}`)
       return true
     } catch {
@@ -161,6 +162,12 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
           {p.deal.note && <p className="mt-0.5 text-[11px] text-neutral-600">📝 {p.deal.note}</p>}
           {p.deal.gift && <p className="mt-0.5 text-[11px] font-semibold text-orange-600">🎁 {p.deal.gift}</p>}
           {p.deal.message && <p className="mt-0.5 text-[11px] text-neutral-700">📣 {p.deal.message}</p>}
+          {/* লস-অভার্সন — ডিল শেষ হলে দাম ফিরে যাবে (কেবল টাকা-ডিলে; টোকেন-ফর্মে দাম-বাড় নেই) */}
+          {!payingWithTokens && basePrice - unitPrice > 0 && (
+            <p className="mt-1.5 rounded-md bg-red-50 px-2 py-1.5 text-[11px] font-bold text-red-700">
+              ⏳ ডিল শেষ হলে দাম {taka(basePrice)} হবে — আজই কিনুন, প্রতি পিসে {taka(basePrice - unitPrice)} সাশ্রয়
+            </p>
+          )}
         </div>
       )}
 
@@ -244,9 +251,9 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
       <div className="flex items-center gap-3">
         <span className="text-sm font-semibold text-neutral-700">পরিমাণ</span>
         <div className="flex items-center overflow-hidden rounded-lg border border-neutral-300">
-          <button onClick={() => setQty((v) => Math.max(1, v - 1))} className="h-9 w-9 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="কমান">−</button>
+          <button onClick={() => setQty((v) => Math.max(1, v - 1))} className="h-11 w-11 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="কমান">−</button>
           <span className="w-10 text-center text-sm font-bold">{qty.toLocaleString('bn-BD')}</span>
-          <button onClick={() => setQty((v) => (stockLeft != null && !p.stockUnlimited ? Math.min(stockLeft, v + 1) : Math.min(999, v + 1)))} className="h-9 w-9 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="বাড়ান">+</button>
+          <button onClick={() => setQty((v) => (stockLeft != null && !p.stockUnlimited ? Math.min(stockLeft, v + 1) : Math.min(999, v + 1)))} className="h-11 w-11 text-lg text-neutral-600 hover:bg-neutral-100" aria-label="বাড়ান">+</button>
         </div>
         {qty > 1 && (
           <span className="text-sm text-neutral-500">
@@ -294,6 +301,34 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
           বাজার দামের তুলনায় এই অর্ডারে সাশ্রয় <b>{taka(save)}</b> — সাশ্রয়টা আপনার প্রোফাইলে জমা হবে
         </p>
       )}
+
+      {/* মোবাইল স্টিকি বাই-বার — স্ক্রলে CTA সবসময় চোখের সামনে (চেকআউটের প্যাটার্ন; lg+ এ লুকায়) */}
+      <div className="rzq-slide-up fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-neutral-200 bg-white/95 p-3 shadow-[0_-6px_16px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-3xl items-center gap-2.5">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-extrabold text-teal-700">
+              {payingWithTokens ? `🎟 ${tokenAmt(tokenCost)}` : taka(unitPrice * qty)}
+            </p>
+            {save > 0 && !payingWithTokens && (
+              <p className="text-[11px] font-semibold text-green-700">সাশ্রয় {taka(save)}</p>
+            )}
+          </div>
+          <button
+            onClick={() => void addToCart()}
+            disabled={outOfStock || adding || tokenShort}
+            className="rounded-lg border-2 border-orange-500 bg-orange-50 px-3 py-2.5 text-xs font-bold text-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            কার্টে
+          </button>
+          <button
+            onClick={() => void buyNow()}
+            disabled={outOfStock || adding || tokenShort}
+            className="rzq-btn-primary px-4 py-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            এখনই কিনুন
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

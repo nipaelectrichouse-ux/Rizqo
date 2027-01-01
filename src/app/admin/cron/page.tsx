@@ -42,7 +42,7 @@ type CronStatus = {
 
 const btn = 'rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
 const btn2 = 'rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-100'
-const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm'
+const input = 'rounded-lg border border-neutral-300 px-2.5 py-1.5 text-base sm:text-sm'
 
 const bnTime = (iso: unknown): string => {
   const t = Date.parse(String(iso ?? ''))

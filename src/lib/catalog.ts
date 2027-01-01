@@ -83,6 +83,24 @@ const PRODUCT_SELECT = {
 
 type ProductRow = Prisma.ProductGetPayload<{ select: typeof PRODUCT_SELECT }>
 
+// ULTRA-FAST: গ্রিড-কুয়েরির জন্য হালকা সিলেক্ট — description (TEXT) ও trustBadges বাদ;
+// কার্ড-VM এগুলো ব্যবহারই করে না। home ফ্ল্যাশ-স্ক্যান take:180 এবার MB-সাইজ ডেসক্রিপশন
+// টানত না — ক্যাশ-পেলোড ও সিরিয়ালাইজেশন দুটোই হালকা।
+const CARD_SELECT = {
+  id: true, slug: true, title: true, titleBn: true, brand: true, soldCount: true,
+  imagesJson: true,
+  basePrice: true, retailPrice: true, currentPrice: true,
+  tokenOnly: true,
+  stockMode: true, stockQty: true,
+  category: { select: { name: true, nameBn: true, slug: true, deliveryGroup: true } },
+  variants: {
+    where: { isActive: true },
+    select: { id: true, sku: true, unitName: true, unitCapacity: true, price: true, stockQty: true, attributesJson: true },
+  },
+} satisfies Prisma.ProductSelect
+
+type CardRow = Prisma.ProductGetPayload<{ select: typeof CARD_SELECT }>
+
 function imagesOf(p: Pick<ProductRow, 'imagesJson'>): string[] {
   const raw = p.imagesJson as unknown
   if (Array.isArray(raw)) return raw.map(String).filter((s) => s.startsWith('http'))
@@ -122,7 +140,7 @@ async function ratingMap(productIds: string[]): Promise<Map<string, { avg: numbe
  *  - p.tokenOnly (প্রোডাক্ট-লেভেল লেগেসি ফ্ল্যাগ) এখন আর কোনো দাম/কেনা-নিয়ম চালায় না —
  *    টোকেন-বিক্রি এখন শুধুই ডিল-স্কোপড।
  */
-export function toCardVM(p: ProductRow, rating?: { avg: number; count: number }, deal?: DealInfo | null, tokenForm = false): ProductCardVM {
+export function toCardVM(p: CardRow, rating?: { avg: number; count: number }, deal?: DealInfo | null, tokenForm = false): ProductCardVM {
   const base = Number(p.currentPrice)
   const dealIsToken = deal?.tokenOnly === true
   // ক্লোন-ফর্ম: ডিল-দাম; অরিজিনাল-ফর্মে টোকেন-ডিলের ছাড় লাগে না (টাকা-ডিলে লাগে)
@@ -297,7 +315,7 @@ async function listProductsCached(
     prisma.product.count({ where }),
     prisma.product.findMany({
       where,
-      select: PRODUCT_SELECT,
+      select: CARD_SELECT,
       orderBy: sortOrderBy(sort),
       // ছাড়/রেটিং সর্ট — কম্পোজিট হিসাব JS-এ (MySQL এক্সপ্রেশন orderBy নেই)
       ...(needsJsSort ? { take: 200 } : {}),
@@ -432,7 +450,7 @@ async function relatedProductsCached(productId: string, categorySlug: string | n
   }
   const rows = await prisma.product.findMany({
     where: { isActive: true, id: { not: productId }, ...(categoryId ? { categoryId } : {}) },
-    select: PRODUCT_SELECT,
+    select: CARD_SELECT,
     orderBy: [{ soldCount: 'desc' }, { createdAt: 'desc' }],
     take: limit,
   })
@@ -451,6 +469,8 @@ export interface HomeData {
   dealSections: FlashDealSection[] // অ্যাডমিন-নির্মিত চালু ডিল (হোমের ফ্ল্যাশ-সেকশনে আগে দেখায়)
   bestSellers: ProductCardVM[]
   newArrivals: ProductCardVM[]
+  /** সোশ্যাল-প্রুফ — সত্যিকার ৪★+ ক্রেতা-রিভিউ (বানানো নয়) */
+  testimonials: { id: string; rating: number; comment: string; authorName: string; isVerifiedPurchase: boolean; productTitle: string | null; productSlug: string | null; createdAt: string }[]
   counts: { products: number; customers: number; orders: number }
 }
 
@@ -484,7 +504,7 @@ async function flashSaleDataCached(): Promise<FlashSaleData> {
   const [rows, activeProducts, sections] = await Promise.all([
     prisma.product.findMany({
       where: { isActive: true, retailPrice: { gt: 0 } },
-      select: PRODUCT_SELECT,
+      select: CARD_SELECT,
       orderBy: { createdAt: 'desc' },
       take: 180,
     }),
@@ -501,7 +521,9 @@ async function flashSaleDataCached(): Promise<FlashSaleData> {
   return { deals, activeProducts, sections }
 }
 
-/** অ্যাডমিন-নির্মিত চালু ফ্ল্যাশ ডিল-সেকশন — প্রতিটাতে নিজের অফার/নোট/গিফট/কাউন্টডাউন */
+/** অ্যাডমিন-নির্মিত চালু ফ্ল্যাশ ডিল-সেকশন — প্রতিটাতে নিজের অফার/নোট/গিফট/কাউন্টডাউন
+ *  ULTRA-FAST: আগে প্রতি-ডিলে ২টি করে সিকুয়েন্সিয়াল কুয়েরি (N+1) হত — এখন সব ডিলের
+ *  পণ্য এক findMany-তে + এক ratingMap; প্রতি-ডিল N RTT → মোট ২ RTT। */
 async function buildFlashSections(): Promise<FlashDealSection[]> {
   const deals = await prisma.flashDeal.findMany({
     where: { isActive: true },
@@ -509,18 +531,21 @@ async function buildFlashSections(): Promise<FlashDealSection[]> {
     orderBy: { updatedAt: 'desc' },
   })
   const now = new Date()
+  const active = deals.filter((d) => dealAppliesNow(d, now)).slice(0, 10)
+  if (!active.length) return []
+  // সব ডিলের প্রোডাক্ট-আইডি একত্রে — এক findMany
+  const idsByDeal = active.map((d) => ({ deal: d, ids: d.items.map((i) => i.productId).slice(0, 48) }))
+  const allIds = Array.from(new Set(idsByDeal.flatMap((g) => g.ids)))
+  if (!allIds.length) return []
+  const [rows, ratings] = await Promise.all([
+    prisma.product.findMany({ where: { id: { in: allIds }, isActive: true }, select: CARD_SELECT }),
+    ratingMap(allIds),
+  ])
+  const rowById = new Map(rows.map((r) => [r.id, r]))
   const sections: FlashDealSection[] = []
-  for (const d of deals) {
-    if (!dealAppliesNow(d, now)) continue
-    const ids = d.items.map((i) => i.productId).slice(0, 48)
-    if (!ids.length) continue
-    const rows = await prisma.product.findMany({
-      where: { id: { in: ids }, isActive: true },
-      select: PRODUCT_SELECT,
-    })
-    // অ্যাডমিন নির্বাচনের ক্রম ধরে রাখি
-    rows.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
-    const ratings = await ratingMap(rows.map((r) => r.id))
+  for (const { deal: d, ids } of idsByDeal) {
+    const dealRows = ids.map((id) => rowById.get(id)).filter((r): r is CardRow => r != null) // অ্যাডমিন নির্বাচনের ক্রম ধরে রাখি
+    if (!dealRows.length) continue
     const info: DealInfo = {
       id: d.id,
       title: d.title,
@@ -537,7 +562,7 @@ async function buildFlashSections(): Promise<FlashDealSection[]> {
     }
     // ডিল-এরিয়ায় শুধু ক্লোন-ফর্ম — টোকেন-ডিলের পণ্য এখানে টোকেন-দামে (ক্লোন),
     // টাকা-ডিলে ডিল-দামে (টাকায়) — অরিজিনাল সবসময় স্বাভাবিক লিস্টিংয়ে থাকে
-    sections.push({ ...info, products: rows.map((r) => toCardVM(r, ratings.get(r.id), info, info.tokenOnly)) })
+    sections.push({ ...info, products: dealRows.map((r) => toCardVM(r, ratings.get(r.id), info, info.tokenOnly)) })
   }
   return sections.slice(0, 10)
 }
@@ -549,7 +574,7 @@ async function homeDataCached(): Promise<HomeData> {
 
   const now = new Date()
 
-  const [banners, offers, cats, flashRows, bestRows, newRows, productCount, customerCount, orderCount] = await Promise.all([
+  const [banners, offers, cats, flashRows, bestRows, newRows, testimonialRows, productCount, customerCount, orderCount] = await Promise.all([
     prisma.banner.findMany({
       where: {
         isActive: true,
@@ -578,21 +603,28 @@ async function homeDataCached(): Promise<HomeData> {
     }),
     prisma.product.findMany({
       where: { isActive: true, retailPrice: { gt: 0 } },
-      select: PRODUCT_SELECT,
+      select: CARD_SELECT,
       orderBy: { createdAt: 'desc' },
       take: 180,
     }),
     prisma.product.findMany({
       where: { isActive: true },
-      select: PRODUCT_SELECT,
+      select: CARD_SELECT,
       orderBy: { soldCount: 'desc' },
       take: 12,
     }),
     prisma.product.findMany({
       where: { isActive: true },
-      select: PRODUCT_SELECT,
+      select: CARD_SELECT,
       orderBy: { createdAt: 'desc' },
       take: 12,
+    }),
+    // টেস্টিমোনিয়াল — সত্যিকারের ৪★+ রিভিউ (সোশ্যাল-প্রুফ স্ট্রিপ; বানানো নয়)
+    prisma.review.findMany({
+      where: { isActive: true, rating: { gte: 4 }, comment: { not: null } },
+      orderBy: [{ isVerifiedPurchase: 'desc' }, { createdAt: 'desc' }],
+      take: 8,
+      select: { id: true, rating: true, comment: true, isVerifiedPurchase: true, createdAt: true, user: { select: { name: true, phone: true } }, product: { select: { title: true, slug: true } } },
     }),
     // স্টক-সচেতন গোনা — TRACKED কিন্তু stockQty ০ এমন পণ্য 'স্টকে আছে' গোনা হয় না
     prisma.product.count({ where: { isActive: true, OR: [{ stockMode: { not: 'TRACKED' } }, { stockQty: { gt: 0 } }] } }),
@@ -634,6 +666,16 @@ async function homeDataCached(): Promise<HomeData> {
     dealSections,
     bestSellers: bestRows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
     newArrivals: newRows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
+    testimonials: testimonialRows.map((t) => ({
+      id: t.id,
+      rating: t.rating,
+      comment: String(t.comment ?? ''),
+      authorName: t.user?.name?.trim() || maskPhone(t.user?.phone ?? ''),
+      isVerifiedPurchase: t.isVerifiedPurchase,
+      productTitle: t.product?.title ?? null,
+      productSlug: t.product?.slug ?? null,
+      createdAt: t.createdAt.toISOString(),
+    })),
     counts: { products: productCount, customers: customerCount, orders: orderCount },
   }
 }
@@ -715,6 +757,28 @@ export interface ReviewVM {
  *    অন্য কাস্টমার/অতিথি দেখবে না। রেটিং সামারিতেও লুকানোটা গোনা হয় না।
  */
 export async function productReviews(productId: string, page = 1, pageSize = 10, viewerId?: string): Promise<{
+  items: ReviewVM[]
+  total: number
+  avg: number
+  stars: Record<1 | 2 | 3 | 4 | 5, number>
+}> {
+  // ULTRA-FAST: গেস্ট-পাথ (প্রোডাক্ট পেজ-এর SSR) ক্যাশড — প্রতি ভিজিটে ৪-৫টি TiDB
+  // রাউন্ড-ট্রিপ না হয়ে এজ-ক্যাশ থেকে তাত্ক্ষণিক (রিভিউ লিখলে revalidateTag ফ্রেশ করে)।
+  // লগইন-ভিউয়ার-পাথ (নিজের লুকানো রিভিউ) ক্যাশ-বহির্ভূত — ব্যক্তিগত।
+  if (!viewerId) return productReviewsCached(productId, page, pageSize)
+  return productReviewsUncached(productId, page, pageSize, viewerId)
+}
+
+async function productReviewsCached(productId: string, page: number, pageSize: number): Promise<{
+  items: ReviewVM[]; total: number; avg: number; stars: Record<1 | 2 | 3 | 4 | 5, number>
+}> {
+  'use cache'
+  cacheTag('catalog-list')
+  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+  return productReviewsUncached(productId, page, pageSize)
+}
+
+async function productReviewsUncached(productId: string, page = 1, pageSize = 10, viewerId?: string): Promise<{
   items: ReviewVM[]
   total: number
   avg: number
@@ -854,6 +918,19 @@ export interface QuestionVM {
  *  - isActive=false → শুধু প্রশ্নকর্তা (viewerId) দেখে — লুকানো ব্যাজসহ
  */
 export async function productQuestions(productId: string, viewerId?: string, limit = 50): Promise<QuestionVM[]> {
+  // ULTRA-FAST: গেস্ট-পাথ ক্যাশড (রিভিউর মতোই) — লগইন-ভিউয়ার ব্যক্তিগত লুকানো প্রশ্ন দেখে
+  if (!viewerId) return productQuestionsCached(productId, limit)
+  return productQuestionsUncached(productId, viewerId, limit)
+}
+
+async function productQuestionsCached(productId: string, limit: number): Promise<QuestionVM[]> {
+  'use cache'
+  cacheTag('catalog-list')
+  cacheLife({ stale: 30, revalidate: 120, expire: 600 })
+  return productQuestionsUncached(productId, undefined, limit)
+}
+
+async function productQuestionsUncached(productId: string, viewerId?: string, limit = 50): Promise<QuestionVM[]> {
   const rows = await prisma.productQuestion.findMany({
     where: { productId, OR: [{ isActive: true }, ...(viewerId ? [{ isActive: false, userId: viewerId }] : [])] },
     orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],

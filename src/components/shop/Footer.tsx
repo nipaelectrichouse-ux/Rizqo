@@ -6,6 +6,7 @@
 import Link from 'next/link'
 import type { CategoryNode } from '@/lib/catalog'
 import { getGrowth } from '@/lib/growth'
+import { CurrentYear } from '@/components/shop/CurrentYear'
 
 export async function Footer({ categories, counts, taglines }: { categories: CategoryNode[]; counts: { products: number; customers: number; orders: number }; taglines?: { primary: string; secondary: string } }) {
   const growth = await getGrowth()
@@ -72,7 +73,7 @@ export async function Footer({ categories, counts, taglines }: { categories: Cat
       </div>
       <div className="border-t border-neutral-800">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-neutral-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} রিজকো — সর্বস্বত্ব সংরক্ষিত</p>
+          <p>© <CurrentYear /> রিজকো — সর্বস্বত্ব সংরক্ষিত</p>
           <p>Next.js · TiDB · Vercel দিয়ে তৈরি</p>
         </div>
       </div>

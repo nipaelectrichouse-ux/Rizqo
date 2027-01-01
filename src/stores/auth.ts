@@ -57,16 +57,25 @@ interface AuthState {
 
 function localLogout(): void {
   void (async () => {
-    const db = getDb()
-    await delMeta('session_token')
-    await delMeta('session_user')
-    for (const t of PERSONAL_TABLES) await db.table(t).clear()
-    await db.meta.delete('last_pull_cursor')
-    // কার্ট ডিভাইস-লোকাল (PERSONAL_TABLES-এ নেই) — কিন্তু লগআউটে না-মুছলে
-    // শেয়ার্ড-ডিভাইসে পরের ইউজার আগের ইউজারের কার্ট দেখে/অর্ডার করে
-    await db.cart.clear()
-    const { useCartStore } = await import('@/stores/cart')
-    useCartStore.setState({ items: [], loaded: false })
+    try {
+      const db = getDb()
+      await delMeta('session_token')
+      await delMeta('session_user')
+      // স্টোর-সংরক্ষণ: পুরনো ইনস্টলে বাদ-পড়া Dexie স্টোর থাকলে db.table() এর InvalidTable
+      // ছুঁড়ত — পুরো ক্লিনআপ মাঝপথে মরত (কার্ট/সেশন লিক)। আছে-শর্তে মুছি।
+      for (const t of PERSONAL_TABLES) {
+        if (!db.tables.some((x) => x.name === t)) continue
+        await db.table(t).clear()
+      }
+      await db.meta.delete('last_pull_cursor')
+      // কার্ট ডিভাইস-লোকাল (PERSONAL_TABLES-এ নেই) — কিন্তু লগআউটে না-মুছলে
+      // শেয়ার্ড-ডিভাইসে পরের ইউজার আগের ইউজারের কার্ট দেখে/অর্ডার করে
+      await db.cart.clear()
+      const { useCartStore } = await import('@/stores/cart')
+      useCartStore.setState({ items: [], loaded: false })
+    } catch {
+      /* ক্লিনআপ আংশিক হলেও সেশন-স্টেট গেস্ট হবে — পরের লগইনে আবার চেষ্টা */
+    }
   })()
 }
 

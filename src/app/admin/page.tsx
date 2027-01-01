@@ -886,7 +886,7 @@ export default function AdminPanel() {
       <nav className="mb-4 flex flex-nowrap gap-1 overflow-x-auto rounded-lg bg-neutral-100 p-1 md:flex-wrap">
         {/* প্রতি ট্যাবের নিজস্ব রঙ — দ্রুত চেনা যায় কোন সেকশনে আছি (ব্যবহারকারীর 'বোঝা সহজ করো' অনুরোধ) */}
         {([['orders', '📦 অর্ডার', 'bg-blue-600 text-white'], ['products', '🛒 প্রোডাক্ট', 'bg-teal-600 text-white'], ['deals', '⚡ ফ্ল্যাশ ডিল', 'bg-orange-500 text-white'], ['reviews', '⭐ রিভিউ', 'bg-amber-500 text-white'], ['categories', '🗂️ ক্যাটাগরি', 'bg-violet-600 text-white'], ['users', '👥 ইউজার', 'bg-indigo-600 text-white'], ['zones', '📍 জোন', 'bg-cyan-600 text-white'], ['coupons', '🎟️ কুপন', 'bg-rose-600 text-white'], ['banners', '🖼️ ব্যানার', 'bg-pink-600 text-white'], ['growth', '📈 গ্রোথ', 'bg-emerald-600 text-white'], ['reports', '📊 রিপোর্ট', 'bg-slate-600 text-white'], ['demand', '🔥 চাহিদা', 'bg-fuchsia-600 text-white'], ['push', '🔔 পুশ', 'bg-sky-600 text-white'], ['audit', '🧾 অডিট', 'bg-stone-600 text-white']] as const).map(([k, l, c]) => (
-          <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-bold transition ${tab === k ? `${c} shadow` : 'text-neutral-500 hover:bg-white/70'}`}>{l}</button>
+          <button key={k} onClick={() => { setTab(k); if (k === 'audit') void loadAudit(); tabLoader[k]?.() }} className={`whitespace-nowrap rounded-md px-3 py-2.5 text-sm font-bold transition ${tab === k ? `${c} shadow` : 'text-neutral-500 hover:bg-white/70'}`}>{l}</button>
         ))}
       </nav>
 
@@ -1159,7 +1159,7 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">সিলিং (সর্বোচ্চ)<input className={`${input} mt-0.5 w-full`} inputMode="numeric" value={editProdForm.ceilingPrice} onChange={(e) => setEditProdForm({ ...editProdForm, ceilingPrice: e.target.value })} /></label>
                   <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">বর্ণনা<textarea className={`${input} mt-0.5 w-full`} rows={3} value={editProdForm.description} onChange={(e) => setEditProdForm({ ...editProdForm, description: e.target.value })} /></label>
                 </div>
-                <p className="mt-2 rounded-lg bg-teal-50/60 px-2.5 py-2 text-[11px] text-teal-700">🎟 টোকেনে-বিক্রি এখন ডিল-স্কোপড — &apos;ফ্ল্যাশ ডিল&apos; ট্যাবে ডিল বানিয়ে <b>টোকেন-ডিল</b> টগল করলেই নির্বাচিত পণ্যের ক্লোন টোকেন-দামে চলবে (ডিল শেষ হলে ক্লোন অটো-গায়েব)।</p>
+                <p className="mt-2 rounded-lg bg-teal-50/60 px-2.5 py-2 text-[11px] text-teal-700">🎟 টোকেনে-বিক্রি এখন ডিল-স্কোপড — &apos;ফ্ল্যাশ ডিল&apos; ট্যাবে ডিল বানিয়ে <b>টোকেন-ডিল</b> টগল করলেই নির্বাচিত পণ্যের টোকেন-ফর্ম টোকেন-দামে চলবে (ডিল শেষ হলে টোকেন-ফর্ম অটো-গায়েব)।</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className={btn} disabled={busy || !editProdForm.title || !editProdForm.currentPrice} onClick={() => void saveEditProd()}>সেভ করুন</button>
                   <button className={btn2} onClick={() => setEditProd(null)}>বাতিল</button>
@@ -1178,7 +1178,7 @@ export default function AdminPanel() {
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700" role="alert">⚠ {dealLoadErr} — ডিল তৈরি হলেও লিস্ট না-দেখালে এটাই কারণ হতে পারে</p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-neutral-500">ফ্ল্যাশ ডিল ক্যাম্পেইন — নির্বাচিত পণ্যে ছাড়/ফ্রি-ডেলিভারি অফার; টোকেন-ডিল চালু করলে পণ্যের <b>ক্লোন</b> টোকেন-দামে ডিল-পেজে চলবে (অরিজিনাল স্বাভাবিক টাকায়-দামে সাইটেই থাকবে)।</p>
+            <p className="text-sm text-neutral-500">ফ্ল্যাশ ডিল ক্যাম্পেইন — নির্বাচিত পণ্যে ছাড়/ফ্রি-ডেলিভারি অফার; টোকেন-ডিল চালু করলে পণ্যের <b>টোকেন-ফর্ম</b> টোকেন-দামে ডিল-পেজে চলবে (অরিজিনাল স্বাভাবিক টাকায়-দামে সাইটেই থাকবে)।</p>
             <button className={btn} onClick={() => { if (!showDealForm) { resetDealForm(); setDealMsg(null) } setShowDealForm(!showDealForm) }}>{showDealForm ? 'ফর্ম বন্ধ' : '+ নতুন ডিল'}</button>
           </div>
 
@@ -1206,8 +1206,8 @@ export default function AdminPanel() {
               </div>
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-neutral-700">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={dealForm.freeDelivery} onChange={(e) => setDealForm((f) => ({ ...f, freeDelivery: e.target.checked }))} className="h-4 w-4 accent-teal-600" /> 🚚 ফ্রি ডেলিভারি (ডিলের পণ্যে)</label>
-                <label className="flex items-center gap-1.5" title="নির্বাচিত পণ্যের ক্লোন টোকেন-দামে ডিল-এরিয়ায় চলবে; শুধু টোকেনে কেনা যাবে; অরিজিনাল টাকায়-দামে স্বাভাবিক লিস্টিংয়ে থাকবে; ডিল শেষ হলে ক্লোন গায়েব">
-                  <input type="checkbox" checked={dealForm.tokenOnly} onChange={(e) => setDealForm((f) => ({ ...f, tokenOnly: e.target.checked }))} className="h-4 w-4 accent-amber-600" /> 🎟 টোকেন-ডিল (ক্লোন) — নির্বাচিত পণ্যের ক্লোন শুধু টোকেনে কেনা যাবে</label>
+                <label className="flex items-center gap-1.5" title="নির্বাচিত পণ্যের টোকেন-ফর্ম টোকেন-দামে ডিল-এরিয়ায় চলবে; শুধু টোকেনে কেনা যাবে; অরিজিনাল টাকায়-দামে স্বাভাবিক লিস্টিংয়ে থাকবে; ডিল শেষ হলে টোকেন-ফর্ম গায়েব">
+                  <input type="checkbox" checked={dealForm.tokenOnly} onChange={(e) => setDealForm((f) => ({ ...f, tokenOnly: e.target.checked }))} className="h-4 w-4 accent-amber-600" /> 🎟 টোকেন-ডিল — নির্বাচিত পণ্যের টোকেন-ফর্ম শুধু টোকেনে কেনা যাবে</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={dealForm.isActive} onChange={(e) => setDealForm((f) => ({ ...f, isActive: e.target.checked }))} className="h-4 w-4 accent-green-600" /> সাথে সাথে চালু</label>
               </div>
 
@@ -2111,7 +2111,7 @@ export default function AdminPanel() {
                   <label className="text-xs font-semibold text-neutral-600">জোনের বাইরে সর্বনিম্ন অর্ডার (৳) — ০ = নেই<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.outsideMinOrder} onChange={(e) => setGrow('delivery', 'outsideMinOrder', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
                   <label className="text-xs font-semibold text-neutral-600">লেবেল (যেমন: ঢাকার বাইরে)<input className={`${input} mt-0.5 w-full`} value={growth.delivery.outsideLabel} onChange={(e) => setGrow('delivery', 'outsideLabel', e.target.value.slice(0, 60))} /></label>
                   <label className="text-xs font-semibold text-neutral-600">ফ্রি ডেলিভারি সর্বনিম্ন কেনাকাটা (৳) — ০ = বন্ধ<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.freeDeliveryMinTk} onChange={(e) => setGrow('delivery', 'freeDeliveryMinTk', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
-                  <label className="text-xs font-semibold text-neutral-600">ফ্রি ডেলিভারি সর্বনিম্ন টোকেন (টোকেন সংখ্যা — ক্লোন-পণ্যে কাটা টোকেন এত হলেই ফ্রি) — ০ = বন্ধ<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.freeDeliveryMinTokens} onChange={(e) => setGrow('delivery', 'freeDeliveryMinTokens', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
+                  <label className="text-xs font-semibold text-neutral-600">ফ্রি ডেলিভারি সর্বনিম্ন টোকেন (টোকেন সংখ্যা — টোকেন-পণ্যে কাটা টোকেন এত হলেই ফ্রি) — ০ = বন্ধ<input type="number" min={0} className={`${input} mt-0.5 w-full`} value={growth.delivery.freeDeliveryMinTokens} onChange={(e) => setGrow('delivery', 'freeDeliveryMinTokens', Math.max(0, Math.trunc(Number(e.target.value) || 0)))} /></label>
                 </div>
               </section>
 

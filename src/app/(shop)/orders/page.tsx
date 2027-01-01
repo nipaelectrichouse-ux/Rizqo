@@ -96,11 +96,9 @@ export default function OrdersPage() {
   // লাইভ — সিঙ্কে বদলানো ডেটা এলেই অটো-রিফ্রেশ (স্ট্যাটাস/OTP অটো আসে)
   useLiveSync(() => { void reload() }, 4000, [reload])
 
-  useEffect(() => {
-    // হালকা ব্যাকআপ পোলিং — ডেক্সি রিড সস্তা
-    const t = setInterval(() => { void reload() }, 6000)
-    return () => clearInterval(t)
-  }, [reload])
+  // ULTRA-FAST: ৬-সেকেন্ড ফুল-Dexie রি-রিড টাইমার বাদ — useLiveSync সাবস্ক্রিপশনই
+  // যথেষ্ট (পুলে আসল পরিবর্তন এলেই ফায়ার হয়; pull-interval ৪৫সে)। প্রতি ৬সে পাঁচ-টেবিল
+  // toArray() CPU/মেমরি খেত — ডিভাইসে জরাজর হিস্ট্রিতে স্লো লাগত।
 
   if (status !== 'authenticated') {
     return <p className="animate-pulse py-16 text-center text-sm text-neutral-500">লোড হচ্ছে…</p>

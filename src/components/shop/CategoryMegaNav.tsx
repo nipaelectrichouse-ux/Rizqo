@@ -53,11 +53,11 @@ export function CategoryMegaNav({ categories }: { categories: CategoryNode[] }) 
         </div>
       </div>
 
-      {/* মোবাইল — অনুভূমিক চিপ */}
+      {/* মোবাইল — অনুভূমিক চিপ (৪৪px+ টাচ-টার্গেট) */}
       <div className="flex gap-2 overflow-x-auto px-3 py-2 md:hidden">
-        <Link href="/products" className="flex-none rounded-full bg-teal-600 px-3.5 py-1.5 text-xs font-semibold text-white">সব</Link>
+        <Link href="/products" className="flex-none rounded-full bg-teal-600 px-4 py-2.5 text-[13px] font-semibold text-white">সব</Link>
         {categories.map((c) => (
-          <Link key={c.id} href={`/category/${c.slug}`} className="flex-none rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-600">
+          <Link key={c.id} href={`/category/${c.slug}`} className="flex-none rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-neutral-600">
             {c.name}
           </Link>
         ))}

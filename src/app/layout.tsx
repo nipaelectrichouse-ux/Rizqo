@@ -1,24 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
+import { Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 import PushInit from "@/components/PushInit";
 import { getGrowth } from "@/lib/growth";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
+// ULTRA-FAST: Geist Sans বাদ — বডি শুধু Noto Sans Bengali ব্যবহার করত (Bengali subset-এ
+// Latin গ্লিফও আছে), তাই Geist শুধু preload-বোঝাই ছিল। Geist_Mono থাকছে (কাউন্টডাউন/OTP)।
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 // বাংলা-প্রথম অ্যাপ — বাংলা টেক্সটের জন্য Noto Sans Bengali প্রাইমারি
 const notoBengali = Noto_Sans_Bengali({
   variable: "--font-noto-bengali",
   subsets: ["bengali"],
-  weight: ["400", "500", "600", "700"],
+  // ULTRA-FAST: ৪ ওজন → ৩ ওজন (৫০০ বাদ — Tailwind font-medium কে ৪০০-ই রেন্ডার করবে,
+  // বাংলা-সাবসেট woff2 বড়, প্রতি ওজন এক ফাইল কম = ক্রিটিক্যাল পাথ হালকা)
+  weight: ["400", "600", "700"],
+  display: "swap",
 });
 
 // SEO স্লোগান ERP (GrowthSetting.taglines) থেকে — অ্যাডমিন বদলালে মেটাডেটাও বদলায়
@@ -69,7 +70,7 @@ export default function RootLayout({
   return (
     <html
       lang="bn"
-      className={`${notoBengali.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${notoBengali.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-neutral-50 text-neutral-900 font-[family-name:var(--font-noto-bengali)]">
         {children}

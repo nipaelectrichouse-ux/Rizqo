@@ -11,6 +11,7 @@
  *    টোকেন-ডিল থাকলে (p.tokenOffer) '🎟 টোকেনেও পাওয়া যায়' চিপ — টাকায়-কেনায় প্রভাব নেই।
  */
 import Link from 'next/link'
+import Image from 'next/image'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { toast } from '@/components/shop/Toast'
@@ -43,6 +44,8 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
         dealFreeDelivery: p.deal?.freeDelivery ?? false,
       })
       void enqueueIntent('ADD_TO_CART', p.id)
+      // হ্যাপটিক — মোবাইলে যোগ-নিশ্চিতি আঙুলেই অনুভব হয় (পজিটিভ-রিইনফোর্সমেন্ট)
+      navigator.vibrate?.(15)
       toast(`${p.title} কার্টে যোগ হয়েছে`)
     } catch {
       toast('কার্টে যোগ ব্যর্থ', 'err')
@@ -65,11 +68,17 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
       href={`/product/${p.slug}`}
       className="group relative flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-teal-200 hover:shadow-lg"
     >
-      {/* ছবি */}
+      {/* ছবি — next/image: ফুল-রেজোলিউশন ImgBB অরিজিনালের বদলে ডিভাইস-সাইজ WebP/AVIF */}
       <div className={`relative aspect-square ${p.image ? '' : `bg-gradient-to-br ${catColorOf(p.slug)}`}`}>
         {p.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.image} alt={p.title} className="h-full w-full object-cover transition group-hover:scale-105" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+          <Image
+            src={p.image}
+            alt={p.title}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className="h-full w-full object-cover transition group-hover:scale-105"
+            onError={(e) => { e.currentTarget.style.display = 'none' }}
+          />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center text-white">
             <span className="text-4xl font-extrabold opacity-95">{p.title.charAt(0)}</span>
@@ -86,9 +95,9 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
         <button
           onClick={toggleWish}
           aria-label="পছন্দের তালিকা"
-          className={`absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow transition hover:scale-110 ${wish.ids.has(p.id) ? 'text-red-500' : 'text-neutral-400'}`}
+          className={`absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 shadow transition hover:scale-110 ${wish.ids.has(p.id) ? 'text-red-500' : 'text-neutral-400'}`}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill={wish.ids.has(p.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill={wish.ids.has(p.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
         </button>
@@ -119,11 +128,12 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
         <div className="mt-1 flex items-baseline gap-1.5">
           {isClone ? (
             // ক্লোন-ফর্ম — টাকা লুকায় (unitPrice টাকায়, রেট দিয়ে টোকেনে; সার্ভার অর্ডারে রূপান্তর করে)
-            <span className="text-[15px] font-bold text-teal-700">🎟 {tokenAmt(p.price * tokenRate)}</span>
+            <span className="text-base font-bold text-teal-700">🎟 {tokenAmt(p.price * tokenRate)}</span>
           ) : (
             <>
-              <span className="text-[15px] font-bold text-teal-700">{taka(p.price)}</span>
-              {p.saveAmount > 0 && <span className="text-xs text-neutral-400 line-through">{taka(p.retailPrice)}</span>}
+              {/* অ্যাঙ্করিং — আজকের দাম বড়+গাঢ়, কাটা-দাম ছোট+হালকা (Daraz-স্টাইল) */}
+              <span className="text-base font-bold text-teal-700">{taka(p.price)}</span>
+              {p.saveAmount > 0 && <span className="text-[13px] font-medium text-neutral-500 line-through">{taka(p.retailPrice)}</span>}
             </>
           )}
         </div>
@@ -131,15 +141,15 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
           {p.reviewCount > 0 ? (
             <StarRating rating={p.rating} size={11} count={p.reviewCount} />
           ) : (
-            <span className="text-[10px] text-neutral-400">নতুন</span>
+            <span className="text-[11px] text-neutral-400">নতুন</span>
           )}
         </div>
         <div className="mt-0.5 flex items-center justify-between">
           {!isClone && p.saveAmount > 0 ? (
-            <p className="text-[11px] font-semibold text-green-700">সাশ্রয় {taka(p.saveAmount)}</p>
+            <p className="text-xs font-semibold text-green-700">সাশ্রয় {taka(p.saveAmount)}</p>
           ) : <span />}
           {soldLabel(p.soldCount) && (
-            <span className={`text-[11px] font-semibold ${(p.soldCount ?? 0) >= 100 ? 'text-orange-600' : 'text-neutral-500'}`}>
+            <span className={`text-xs font-semibold ${(p.soldCount ?? 0) >= 100 ? 'text-orange-600' : 'text-neutral-500'}`}>
               {(p.soldCount ?? 0) >= 100 ? '🔥 ' : ''}{soldLabel(p.soldCount)}
             </span>
           )}

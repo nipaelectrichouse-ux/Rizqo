@@ -27,6 +27,11 @@ async function run() {
     select: { id: true, title: true, endsAt: true },
   })
   if (expired.length > 0) {
+    // মেয়াদোত্তীর্ণ ডিল isActive:false — টেবিল পরিষ্কার থাকে, কুয়েরি-টাইম লেজি-চেকের বোঝাও কমে
+    await prisma.flashDeal.updateMany({
+      where: { id: { in: expired.map((d) => d.id) } },
+      data: { isActive: false, updatedAt: now },
+    }).catch(() => undefined)
     // revalidateTag ভিত্তিক — idempotent, বারবার ডাকলেও ক্ষতি নেই
     revalidateCatalog()
   }

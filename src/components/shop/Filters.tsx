@@ -134,7 +134,7 @@ export function FilterSidebar({ brands, priceBounds, categories, activeCategory 
       {/* মোবাইল টগল */}
       <button
         onClick={() => setMobileOpen((v) => !v)}
-        className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-300 py-2 text-sm font-semibold text-neutral-700 lg:hidden"
+        className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-300 py-2.5 text-sm font-semibold text-neutral-700 lg:hidden"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></svg>
         ফিল্টার {activeBrand ? `(ব্র্যান্ড: ${activeBrand})` : ''}
@@ -195,7 +195,7 @@ export function SortBar({ current }: { current: string }) {
         <button
           key={s.key}
           onClick={() => setSort(s.key)}
-          className={`flex-none rounded-full px-3 py-1.5 text-xs font-semibold ${current === s.key ? 'bg-teal-600 text-white' : 'border border-neutral-200 bg-white text-neutral-600 hover:border-teal-400'}`}
+          className={`flex-none rounded-full px-3.5 py-2.5 text-[13px] font-semibold ${current === s.key ? 'bg-teal-600 text-white' : 'border border-neutral-200 bg-white text-neutral-600 hover:border-teal-400'}`}
         >
           {s.label}
         </button>

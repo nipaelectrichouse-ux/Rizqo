@@ -8,6 +8,19 @@ import { resolve } from "node:path";
 dotenvConfig({ override: true, path: resolve(__dirname, ".env") });
 
 const nextConfig: NextConfig = {
+  // ULTRA-FAST: next/image অপটিমাইজার — ImgBB (i.ibb.co) থেকে ফুল-রেজোলিউশন অরিজিনাল
+  // (১-৪MB) না এনে ডিভাইস-সাইজ WebP/AVIF জেনারেট হয় — ৪জি-তে ইমেজ-বাইট ~৯০% কম
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'i.ibb.co' },
+      { protocol: 'https', hostname: '**' }, // অ্যাডমিন-আপলোড অন্য হোস্ট হলেও চলবে
+    ],
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [360, 420, 640, 828, 1080, 1200],
+    imageSizes: [48, 64, 96, 128, 192, 256, 384],
+    minimumCacheTTL: 86400,
+  },
+  poweredByHeader: false,
   async headers() {
     return [
       {

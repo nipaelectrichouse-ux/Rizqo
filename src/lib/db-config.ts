@@ -61,6 +61,8 @@ export function mariadbConfigFromUrl(url: string): PoolConfig {
     connectTimeout: 15_000,
     acquireTimeout: 15_000,
     connectionLimit: 10,
-    prepareCacheLength: 0, // Prisma adapter-এর ডিফল্ট
+    // ULTRA-FAST: প্রস্তুত-স্টেটমেন্ট ক্যাশ — আগে ০ ছিল (প্রতি কুয়েরি re-prepare = বাড়তি RTT-কাজ);
+    // TiDB সার্ভার-সাইড prepared statement সাপোর্ট করে
+    prepareCacheLength: 64,
   }
 }

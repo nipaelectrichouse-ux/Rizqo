@@ -30,13 +30,13 @@ export function MobileBottomNav() {
       {TABS.map((t) => {
         const active = t.href === '/' ? pathname === '/' : pathname.startsWith(t.href)
         return (
-          <Link key={t.href} href={t.href} prefetch={true} className={`relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-bold transition-colors ${active ? `${t.on}` : 'text-neutral-400'}`}>
+          <Link key={t.href} href={t.href} prefetch={true} className={`relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold transition-colors ${active ? `${t.on}` : 'text-neutral-600'}`}>
             <span className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${active ? t.chip : ''}`}>
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={t.icon} /></svg>
             </span>
             {t.label}
             {t.href === '/cart' && count > 0 && (
-              <span className="absolute right-[12%] top-0.5 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{count.toLocaleString('bn-BD')}</span>
+              <span key={count} className="rzq-pop absolute right-[12%] top-0.5 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{count.toLocaleString('bn-BD')}</span>
             )}
             {t.href === '/account' && status === 'guest' && (
               <span className="absolute right-[22%] top-1 h-2 w-2 rounded-full bg-orange-500" />

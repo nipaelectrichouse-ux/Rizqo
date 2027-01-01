@@ -119,7 +119,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
       // ─── DELIVERED: OTP প্রুফ + রেফারেল আনলক ───────────────────────────────
       if (to === 'DELIVERED') {
-        const otp = str(body.otp, { field: 'ডেলিভারি OTP', min: 6, max: 6 })
+        // B3-ফিক্স — ভুল-দৈর্ঘ্য OTP-ও 'ভুল OTP' গণনায় পড়বে (আগে str() ৬-অক্ষর
+        // না-মিললে VALIDATION ছুঁড়ত — attempt না-বাড়ত, লকআউট বাইপাস হত)
+        const otp = typeof body.otp === 'string' ? body.otp.trim() : ''
         // ব্রুট-ফোর্স বন্ধ — ভুল ৫ বারের পরে অ্যাডমিন ছাড়া আর মেলানো যাবে না
         if ((order.otpAttempts ?? 0) >= MAX_OTP_ATTEMPTS) {
           throw new AppError(429, 'OTP_LOCKED', 'ভুল OTP অনেকবার — অ্যাডমিন প্যানেলে যোগাযোগ করুন')

@@ -20,11 +20,11 @@ const BATCH_SIZE = 25
 const MAX_ATTEMPTS = 8
 
 // Real-time (§লাইভ): স্ট্যাটাস বদল ক্লায়েন্টে অটো দেখাতে হবে — রিফ্রেশ নয়।
-// Vercel serverless-এ WebSocket ভরসাঅযোগ্য নয়, তাই স্মার্ট ফাস্ট-পোলিং:
-//   দৃশ্যমান ট্যাবে ৮ সেকেন্ড, লুকানো ট্যাবে ৬০ সেকেন্ড, ব্যর্থতায় ব্যাকঅফ।
-// pull ডেল্টা-কার্সর ভিত্তিক — খালি ট্যাবেলে পেলোড কয়েকশ বাইট, তাই সস্তা।
-const PULL_INTERVAL_MS = 8_000
-const PULL_INTERVAL_HIDDEN_MS = 60_000
+// ULTRA-FAST (২০২৭-০১): ৮সে পোল = প্রতি লগইন-ইউজার মিনিটে ~২০টি TiDB রাউন্ড-ট্রিপ —
+// সাইট ধীর করত। ডেল্টা-কার্সর পোল ৪৫সে/১২০সে-তে নামানো হলো; তাৎক্ষণিকতা আসে
+// mutation-পরবর্তী scheduleSync(০), visibilitychange-রিসিঙ্ক আর অ্যান্ড্রয়েড-অ্যাপের FCM পুশ থেকে।
+const PULL_INTERVAL_MS = 45_000
+const PULL_INTERVAL_HIDDEN_MS = 120_000
 const BACKOFF_STEP_MS = 8_000
 const BACKOFF_MAX_MS = 60_000
 const DEBOUNCE_MS = 1_500

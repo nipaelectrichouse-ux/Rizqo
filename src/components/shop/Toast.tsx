@@ -39,10 +39,10 @@ export function ToastHost(): React.ReactElement | null {
   }, [msg, nonce])
   if (!msg) return null
   return (
-    <div className="pointer-events-none fixed left-1/2 top-16 z-[60] -translate-x-1/2 px-4">
-      {/* max-w — লম্বা টোস্ট (পণ্যের নামসহ) মোবাইলে সরু কলামে ভেঙে পড়ত */}
-      <p className={`max-w-[92vw] break-words rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-lg sm:max-w-md ${kind === 'ok' ? 'bg-teal-700' : 'bg-red-600'}`}>
-        {msg}
+    <div className="pointer-events-none fixed left-1/2 top-[calc(env(safe-area-inset-top)+3.5rem)] z-[60] -translate-x-1/2 px-4">
+      {/* max-w — লম্বা টোস্ট (পণ্যের নামসহ) মোবাইলে সরু কলামে ভেঙে পড়ত; rzq-toast-in — মসৃণ এন্ট্রি */}
+      <p className={`rzq-toast-in max-w-[92vw] break-words rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-lg sm:max-w-md ${kind === 'ok' ? 'bg-teal-700' : 'bg-red-600'}`}>
+        {kind === 'ok' ? '✔ ' : '⚠ '}{msg}
       </p>
     </div>
   )

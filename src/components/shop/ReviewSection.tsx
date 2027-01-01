@@ -210,7 +210,7 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
                   <img src={u} alt="রিভিউ ছবি" className="h-14 w-14 rounded-lg border border-neutral-300 object-cover" />
                   <button
                     onClick={() => setPhotos((p) => p.filter((x) => x !== u))}
-                    className="absolute -right-1.5 -top-1.5 flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white"
+                    className="absolute -right-1.5 -top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white"
                     aria-label="ছবি সরান"
                   >✕</button>
                 </span>
@@ -290,14 +290,14 @@ export function ReviewSection({ productId, initial }: { productId: string; initi
           <button
             onClick={() => void fetchPage(Math.max(1, page - 1))}
             disabled={page <= 1 || loading}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600 disabled:opacity-40"
+            className="rounded-lg border border-neutral-300 px-3.5 py-2.5 text-[13px] font-semibold text-neutral-600 disabled:opacity-40"
           >← আগের</button>
           <span className="text-xs text-neutral-500">পৃষ্ঠা {bnNum(page)}</span>
           <button
             onClick={() => void fetchPage(page + 1)}
             // আগে items.length < 10 ছিল — ঠিক ১০-র শেষ পেজে 'পরের' ভুলভাবে চালু থাকত
             disabled={page * 10 >= data.total || loading}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600 disabled:opacity-40"
+            className="rounded-lg border border-neutral-300 px-3.5 py-2.5 text-[13px] font-semibold text-neutral-600 disabled:opacity-40"
           >পরের →</button>
         </div>
       )}

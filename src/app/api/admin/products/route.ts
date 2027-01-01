@@ -67,6 +67,15 @@ export const POST = withUser(async ({ req, user }) => {
     const retailPrice = Number(body.retailPrice ?? 0)
     const currentPrice = Number(body.currentPrice ?? body.basePrice ?? retailPrice)
     if (!(retailPrice >= 0) || !(currentPrice >= 0)) throw new AppError(400, 'VALIDATION', 'দাম অবৈধ')
+    // floor/ceiling — update-রুটের সাথে একই নিয়ম (আগে POST যেকোনো মান নিত — নেগেটিভ দামও)
+    const basePrice = Number(body.basePrice ?? currentPrice)
+    if (!(basePrice >= 0)) throw new AppError(400, 'VALIDATION', 'বেস দাম অবৈধ')
+    const floorPrice = body.floorPrice != null ? Number(body.floorPrice) : null
+    const ceilingPrice = body.ceilingPrice != null ? Number(body.ceilingPrice) : null
+    if (floorPrice != null && !(floorPrice >= 0)) throw new AppError(400, 'VALIDATION', 'ফ্লোর-দাম অবৈধ')
+    if (ceilingPrice != null && !(ceilingPrice >= 0)) throw new AppError(400, 'VALIDATION', 'সিলিং-দাম অবৈধ')
+    if (floorPrice != null && currentPrice < floorPrice) throw new AppError(400, 'VALIDATION', `বর্তমান দাম ফ্লোর (${floorPrice})-এর নিচে যাবে না`)
+    if (ceilingPrice != null && currentPrice > ceilingPrice) throw new AppError(400, 'VALIDATION', `বর্তমান দাম সিলিং (${ceilingPrice})-এর উপরে যাবে না`)
 
     const slugBase = title
       .toLowerCase()
@@ -90,9 +99,9 @@ export const POST = withUser(async ({ req, user }) => {
         categoryId,
         stockMode: stockMode as never,
         brand: str(body.brand, { field: 'ব্র্যান্ড', max: 60 }) ?? null,
-        basePrice: Number(body.basePrice ?? currentPrice),
-        floorPrice: body.floorPrice != null ? Number(body.floorPrice) : null,
-        ceilingPrice: body.ceilingPrice != null ? Number(body.ceilingPrice) : null,
+        basePrice,
+        floorPrice,
+        ceilingPrice,
         retailPrice,
         currentPrice,
         description: str(body.description, { field: 'বর্ণনা', max: 5000 }) ?? null,
@@ -113,6 +122,11 @@ export const POST = withUser(async ({ req, user }) => {
     for (const v of variants) {
       const sku = str(v.sku, { field: 'SKU', min: 3, max: 40, required: true })!
       const unitName = str(v.unitName, { field: 'ইউনিট', min: 1, max: 40, required: true })!
+      // B2-ফিক্স — ভ্যারিয়েন্ট দাম/স্টক যাচাই: নেগেটিভ দাম বা NaN স্টক আর 500-ক্র্যাশ/নেগেটিভ-মোট বানাবে না
+      const vPrice = Number(v.price ?? currentPrice)
+      if (!Number.isFinite(vPrice) || vPrice < 0) throw new AppError(400, 'VALIDATION', `ভ্যারিয়েন্ট "${unitName}"-এর দাম অবৈধ (০ বা তার বেশি হতে হবে)`)
+      const vStock = Math.trunc(Number(v.stockQty ?? 0))
+      if (!Number.isFinite(Number(v.stockQty ?? 0)) || vStock < 0) throw new AppError(400, 'VALIDATION', `ভ্যারিয়েন্ট "${unitName}"-এর স্টক অবৈধ (শূন্য বা তার বেশি পূর্ণসংখ্যা)`)
       await prisma.productVariant.create({
         data: {
           id: newId(),
@@ -121,8 +135,8 @@ export const POST = withUser(async ({ req, user }) => {
           unitName,
           unitCapacity: v.unitCapacity != null ? Number(v.unitCapacity) : null,
           attributesJson: (v.attributesJson ?? null) as never,
-          price: Number(v.price ?? currentPrice),
-          stockQty: Math.trunc(Number(v.stockQty ?? 0)),
+          price: vPrice,
+          stockQty: vStock,
           createdAt: now,
           updatedAt: now,
         },

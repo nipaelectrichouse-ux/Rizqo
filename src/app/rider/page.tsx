@@ -37,7 +37,7 @@ function orderAddr(o: RiderOrder): { address: string | null; lat: number | null;
 
 const btn = 'rounded-lg bg-teal-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-40'
 const btn2 = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium hover:bg-neutral-100'
-const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-sm'
+const input = 'rounded-lg border border-neutral-300 px-3 py-2 text-base sm:text-sm'
 
 export default function RiderApp() {
   const router = useRouter()
@@ -279,7 +279,7 @@ export default function RiderApp() {
               {o.status === 'ON_THE_WAY' && (
                 otpFor === o.id ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <input className={`${input} w-28 tracking-widest`} placeholder="৬ ডিজিট OTP" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
+                    <input className={`${input} w-32 tracking-widest`} placeholder="৬ ডিজিট OTP" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value)} maxLength={6} />
                     <button className={btn} disabled={busy || otp.length !== 6} onClick={() => void transition(o.id, 'DELIVERED', otp)}>ডেলিভারি সম্পন্ন</button>
                     <button className={btn2} onClick={() => setOtpFor(null)}>বাতিল</button>
                   </div>

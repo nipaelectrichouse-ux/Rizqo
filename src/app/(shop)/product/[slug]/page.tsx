@@ -16,6 +16,7 @@ import { StarRating } from '@/components/shop/StarRating'
 import { ReviewSection } from '@/components/shop/ReviewSection'
 import { QuestionSection } from '@/components/shop/QuestionSection'
 import { ProductRow } from '@/components/shop/ProductCard'
+import { RecentlyViewed } from '@/components/shop/RecentlyViewed'
 import { taka, soldLabel, bnNum, tokenAmt, dealUnitPrice } from '@/lib/format'
 import { BnTime } from '@/components/shop/BnTime'
 
@@ -233,6 +234,22 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
       {/* রিভিউ */}
       <ReviewSection productId={p.id} initial={reviews} />
+
+      {/* সম্প্রতি দেখা — এই পণ্যটা তালিকায় জমা হয়, রোতে অন্যগুলো দেখায় */}
+      <RecentlyViewed
+        tokenRate={tokenRate}
+        current={{
+          id: p.id,
+          slug: p.slug,
+          title: p.title,
+          image: p.images[0] ?? null,
+          price: p.price,
+          retailPrice: p.retailPrice,
+          soldCount: p.soldCount,
+          rating: p.rating,
+          reviewCount: p.reviewCount,
+        }}
+      />
 
       {/* সম্পর্কিত পণ্য */}
       <ProductRow title="সম্পর্কিত পণ্য" subtitle="এগুলোও দেখুন" items={related} href={p.categorySlug ? `/category/${p.categorySlug}` : '/products'} accent="bg-neutral-50" tokenRate={tokenRate} />

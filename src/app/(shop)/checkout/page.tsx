@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore, cartTotals, type CartItem } from '@/stores/cart'
@@ -221,7 +222,7 @@ export default function CheckoutPage() {
   const applyCoupon = async (): Promise<void> => {
     if (!couponInput.trim()) return
     try {
-      const res = await apiFetch<{ valid: boolean; message: string; discount: number; freeDelivery: boolean; code: string }>('/api/coupons/validate', { body: { code: couponInput.trim(), subtotal } })
+      const res = await apiFetch<{ valid: boolean; message: string; discount: number; freeDelivery: boolean; code: string }>('/api/coupons/validate', { body: { code: couponInput.trim(), subtotal: effectiveSpend } })
       setCouponInfo(res.valid
         ? { code: res.code, discount: res.discount, freeDelivery: res.freeDelivery, message: res.message, valid: true }
         : { code: '', discount: 0, freeDelivery: false, message: res.message, valid: false })
@@ -286,7 +287,7 @@ export default function CheckoutPage() {
       let couponCode = couponInfo?.valid && couponInfo.code ? couponInfo.code : null
       if (couponCode && typeof navigator !== 'undefined' && navigator.onLine !== false) {
         try {
-          const res = await apiFetch<{ valid: boolean; message: string }>('/api/coupons/validate', { body: { code: couponCode, subtotal } })
+          const res = await apiFetch<{ valid: boolean; message: string }>('/api/coupons/validate', { body: { code: couponCode, subtotal: effectiveSpend } })
           if (!res.valid) { couponCode = null; toast(`কুপন আর চলছে না (${res.message}) — ছাড়া অর্ডার হবে`, 'err') }
         } catch { /* অফলাইন — সার্ভার যাইহোক যাচাই করবে */ }
       }
@@ -450,10 +451,9 @@ export default function CheckoutPage() {
                 const imgs = Array.isArray(p?.imagesJson) ? (p?.imagesJson as string[]) : []
                 return (
                   <li key={i.id} className="flex items-center gap-3 py-2">
-                    <span className="flex h-12 w-12 flex-none items-center justify-center overflow-hidden rounded-lg bg-neutral-100">
+                    <span className="relative h-12 w-12 flex-none items-center justify-center overflow-hidden rounded-lg bg-neutral-100 flex">
                       {imgs[0] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={imgs[0]} alt="" className="h-full w-full object-cover" />
+                        <Image src={imgs[0]} alt="" fill sizes="48px" className="h-full w-full object-cover" />
                       ) : <b className="text-neutral-400">{i.productTitle.charAt(0)}</b>}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -621,13 +621,13 @@ export default function CheckoutPage() {
               {moneySubtotal > 0 && pointsBalance >= minRedeem && (
                 <div className="mt-1.5 flex gap-1.5">
                   <input
-                    className={`${inputCls} min-w-0 flex-1 py-1.5 text-xs`}
+                    className={`${inputCls} min-w-0 flex-1 py-2`}
                     placeholder={`যত টোকেন বদলাতে চান (যেমন ${minRedeem.toLocaleString('bn-BD')})`}
                     inputMode="numeric"
                     value={redeemInput}
                     onChange={(e) => setRedeemInput(e.target.value.replace(/[^\d]/g, ''))}
                   />
-                  <button type="button" className="shrink-0 rounded-lg border border-teal-600 px-2.5 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-600 hover:text-white" onClick={() => setRedeemInput(String(Math.min(pointsBalance, Math.max(minRedeem, Math.floor((subtotal * redeemCapPct / 100) * redeemRate)))))}>
+                  <button type="button" className="shrink-0 rounded-lg border border-teal-600 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-600 hover:text-white" onClick={() => setRedeemInput(String(Math.min(pointsBalance, Math.max(minRedeem, Math.floor((subtotal * redeemCapPct / 100) * redeemRate)))))}>
                     সব বদলান
                   </button>
                 </div>

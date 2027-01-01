@@ -163,18 +163,17 @@ export async function getDeviceId(): Promise<string> {
   return id
 }
 
-/** লগআউটে পার্সোনাল ডাটা মোছা হয় — ক্যাটালগ ও আউটবক্স (অসিন্কড অর্ডার!) থাকে */
+/** লগআউটে পার্সোনাল ডাটা মোছা হয় — ক্যাটালগ ও আউটবক্স (অসিন্কড অর্ডার!) থাকে।
+ *  v4-এ wallet_accounts/wallet_txns/due_ledgers স্টোর বাদ দেওয়া হয়েছে — তালিকায়
+ *  রাখলে db.table() InvalidTable ছুঁড়ত আর লগআউট মাঝপথে ক্র্যাশ করত (কার্ট লিক) */
 export const PERSONAL_TABLES = [
   'customer_locations',
   'price_watches',
   'orders',
   'order_items',
   'order_timelines',
-  'wallet_accounts',
-  'wallet_txns',
   'savings_logs',
   'point_txns',
   'referrals',
-  'due_ledgers',
   'notifications',
 ] as const

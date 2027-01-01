@@ -15,6 +15,8 @@ import { getGrowth } from '@/lib/growth'
 import { BannerCarousel } from '@/components/shop/BannerCarousel'
 import { ProductCard, ProductRow } from '@/components/shop/ProductCard'
 import { Countdown } from '@/components/shop/Countdown'
+import { RecentlyViewed } from '@/components/shop/RecentlyViewed'
+import { StarRating } from '@/components/shop/StarRating'
 import { bnNum, taka } from '@/lib/format'
 import { EndsIn } from '@/components/shop/BnTime'
 
@@ -56,10 +58,16 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-5">
-      {/* ট্যাগলাইন — ব্র্যান্ডের দুটি প্রধান স্লোগান (ERP হরমোজি-ট্যাব থেকে বদলানো যায়) */}
+      {/* ট্যাগলাইন + সোশ্যাল-প্রুফ — সত্যিকার গ্রাহক/অর্ডার সংখ্যা (storeCounts ক্যাশড) */}
       <div className="rounded-xl bg-gradient-to-r from-teal-700 via-emerald-600 to-teal-700 px-4 py-3 text-center text-white shadow-sm">
         <h1 className="text-sm font-extrabold sm:text-base">{growth.taglines.primary}</h1>
         <p className="mt-0.5 text-xs text-teal-100 sm:text-sm">{growth.taglines.secondary}</p>
+        {(data.counts.customers > 0 || data.counts.orders > 0) && (
+          <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-semibold text-teal-50/95">
+            {data.counts.customers > 0 && <span>👥 {bnNum(data.counts.customers)}+ খুশি গ্রাহক</span>}
+            {data.counts.orders > 0 && <span>📦 {bnNum(data.counts.orders)}+ অর্ডার ডেলিভারি</span>}
+          </p>
+        )}
       </div>
 
       {/* ব্যানার + সাইড কার্ড (ডেস্কটপ) */}
@@ -99,28 +107,6 @@ export default async function HomePage() {
           )}
         </div>
       )}
-
-      {/* 🎟 টোকেন ক্লাব — টোকেন কীভাবে অর্জিত+ব্যবহার হয় প্রথম চোখেই বোঝায় */}
-      <section className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/90 to-emerald-50/70 px-4 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-extrabold text-teal-800">🎟 রিজকো টোকেন ক্লাব — ১৳ = {bnNum(tokenRate)} টোকেন</h2>
-          <Link href="/account" className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">ব্যালেন্স দেখুন →</Link>
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
-            <p className="text-xs font-bold text-teal-700">🎁 বন্ধুর কোড দিয়ে জয়েন</p>
-            <p className="mt-0.5 text-xs text-neutral-600">সাথে সাথে {bnNum(growth.signup.welcomeGiftPoints)} টোকেন উপহার — রেফারারও {bnNum(growth.signup.referrerBonusPoints)} টোকেন পান</p>
-          </div>
-          <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
-            <p className="text-xs font-bold text-teal-700">📦 প্রতি অর্ডারে টোকেন</p>
-            <p className="mt-0.5 text-xs text-neutral-600">+{bnNum(growth.points.perOrderPoints)} টোকেন সাথে সাথে, প্রতি ১০০৳-এ আরও {bnNum(growth.points.per100TkPoints)} টোকেন</p>
-          </div>
-          <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
-            <p className="text-xs font-bold text-teal-700">🛍️ টোকেনে কেনাকাটা</p>
-            <p className="mt-0.5 text-xs text-neutral-600">টোকেন-ডিলের পণ্য টোকেন দিয়েই কিনুন — টাকা লাগবে না ({bnNum(growth.points.minRedeemPoints)}+ টোকেন বদলানো যায়)</p>
-          </div>
-        </div>
-      </section>
 
       {/* ক্যাটাগরি টাইল */}
       {data.categories.length > 0 && (
@@ -230,6 +216,31 @@ export default async function HomePage() {
         tokenRate={tokenRate}
       />
 
+      {/* সম্প্রতি দেখা — রিকগনিশন-ট্রিগার (লোকাল; খালি থাকলে কিছুই দেখায় না) */}
+      <RecentlyViewed tokenRate={tokenRate} />
+
+      {/* 🎟 টোকেন ক্লাব — বাণিজ্য-সেকশনের পরে (মোবাইল-ফোল্ডে আগে বাণিজ্য, পরে লয়ালটি-শিক্ষা) */}
+      <section className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/90 to-emerald-50/70 px-4 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-extrabold text-teal-800">🎟 রিজকো টোকেন ক্লাব — ১৳ = {bnNum(tokenRate)} টোকেন</h2>
+          <Link href="/account" className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">ব্যালেন্স দেখুন →</Link>
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
+            <p className="text-xs font-bold text-teal-700">🎁 বন্ধুর কোড দিয়ে জয়েন</p>
+            <p className="mt-0.5 text-xs text-neutral-600">সাথে সাথে {bnNum(growth.signup.welcomeGiftPoints)} টোকেন উপহার — রেফারারও {bnNum(growth.signup.referrerBonusPoints)} টোকেন পান</p>
+          </div>
+          <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
+            <p className="text-xs font-bold text-teal-700">📦 প্রতি অর্ডারে টোকেন</p>
+            <p className="mt-0.5 text-xs text-neutral-600">+{bnNum(growth.points.perOrderPoints)} টোকেন সাথে সাথে, প্রতি ১০০৳-এ আরও {bnNum(growth.points.per100TkPoints)} টোকেন</p>
+          </div>
+          <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
+            <p className="text-xs font-bold text-teal-700">🛍️ টোকেনে কেনাকাটা</p>
+            <p className="mt-0.5 text-xs text-neutral-600">টোকেন-ডিলের পণ্য টোকেন দিয়েই কিনুন — টাকা লাগবে না ({bnNum(growth.points.minRedeemPoints)}+ টোকেন বদলানো যায়)</p>
+          </div>
+        </div>
+      </section>
+
       {/* ট্রাস্ট ব্যাজ — Hormozi রিস্ক-রিভার্সাল স্ট্রিপ (ERP থেকে টগল+আইটেম) */}
       {growth.trustBadges.enabled && (
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -245,6 +256,31 @@ export default async function HomePage() {
               <p className="text-xs text-neutral-500">{t.desc}</p>
             </div>
           ))}
+        </section>
+      )}
+
+      {/* টেস্টিমোনিয়াল — সত্যিকার ক্রেতা-রিভিউ (সোশ্যাল-প্রুফ; বানানো নয়) */}
+      {data.testimonials.length > 0 && (
+        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-bold">ক্রেতারা যা বলছেন</h2>
+            <span className="rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700">✔ যাচাইকৃত রিভিউ</span>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
+            {data.testimonials.slice(0, 8).map((t) => (
+              <div key={t.id} className="w-64 flex-none snap-start rounded-xl border border-neutral-100 bg-neutral-50/60 p-3.5 sm:w-72">
+                <StarRating rating={t.rating} size={13} showValue />
+                <p className="mt-1.5 line-clamp-4 text-sm leading-relaxed text-neutral-600">“{t.comment}”</p>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold text-neutral-700">{t.authorName}</p>
+                  {t.isVerifiedPurchase && <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700">✔ ক্রেতা</span>}
+                </div>
+                {t.productSlug && (
+                  <Link href={`/product/${t.productSlug}`} className="mt-1 line-clamp-1 text-[11px] text-teal-700 hover:underline">{t.productTitle}</Link>
+                )}
+              </div>
+            ))}
+          </div>
         </section>
       )}
     </div>

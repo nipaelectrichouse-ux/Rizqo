@@ -4,7 +4,6 @@
  * admin/rider/warehouse/login এই গ্রুপের বাইরে — তাদের নিজস্ব লেআউট।
  */
 import { Suspense } from 'react'
-import { connection } from 'next/server'
 import { Header } from '@/components/shop/Header'
 import { CategoryMegaNav } from '@/components/shop/CategoryMegaNav'
 import { Footer } from '@/components/shop/Footer'
@@ -13,11 +12,11 @@ import { ToastHost } from '@/components/shop/Toast'
 import { categoryTree, storeCounts } from '@/lib/catalog'
 import { getGrowth } from '@/lib/growth'
 
-// লাইভ দাম/স্টক/ক্যাটালগ — সব শপ-পেজ ব্লকিং-ডাইনামিক (cacheComponents-এর instant prerender বন্ধ)
-export const instant = false
-
+// ULTRA-FAST: layout আর ব্লকিং-ডাইনামিক নয় — connection() বাদ। ক্যাটালগ/কাউন্ট/গ্রোথ
+// সবাই 'use cache'-কভার (stale ৩০-৬০সে), তাই শপ-শেল এখন প্রিরেন্ডার/এজ-ক্যাশ হয় —
+// প্রতি ভিজিটে সার্ভার-ইনভোক + ফুল SSR-এর বিলম্ব নেই। ডাইনামিক অংশ (সার্চ-প্যারাম গ্রিড,
+// রিভিউ) পেজের নিজের Suspense-এ স্ট্রিম হয়।
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  await connection() // প্রতি রিকুয়েস্টে — লাইভ দাম/স্টক
   const [categories, counts, growth] = await Promise.all([categoryTree(), storeCounts(), getGrowth()])
 
   return (
@@ -29,7 +28,10 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       {/* pb-4 — বটম-নেভ ক্লিয়ারেন্স নিচের spacer দেয়; pb-20 দ্বিতীয়বার দিলে মৃত-ফাঁকা জায়গা হত */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-4 pt-4 md:px-4 md:pb-8">{children}</main>
       <Footer categories={categories} counts={counts} taglines={growth.taglines} />
-      <MobileBottomNav />
+      {/* usePathname রানটাইম-মান — Suspense-এ মোড়া, প্রিরেন্ডার-শেল আটকায় না */}
+      <Suspense fallback={null}>
+        <MobileBottomNav />
+      </Suspense>
       <ToastHost />
       {/* বটম-নেভের উচ্চতা মোবাইলে */}
       <div className="h-[calc(3.5rem+env(safe-area-inset-bottom))] md:hidden" />
