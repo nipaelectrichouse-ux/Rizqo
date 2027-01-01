@@ -127,13 +127,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
           throw new AppError(429, 'OTP_LOCKED', 'ভুল OTP অনেকবার — অ্যাডমিন প্যানেলে যোগাযোগ করুন')
         }
         if (!otp || !otpMatches(otp, order.deliveryOtp)) {
-          await prisma.order.update({
-            where: { id },
+          // অ্যাটমিক লকআউট — আগে read-তারপর-write ছিল; কনকারেন্ট OTP-গেস সবাই check-পাস
+          // করে ফেলত (রেস বাইপাস)। এখন guarded updateMany — count=0 মানে লক আগেই ভরে গেছে
+          const bump = await prisma.order.updateMany({
+            where: { id, otpAttempts: { lt: MAX_OTP_ATTEMPTS } },
             // updatedAt-ও বাড়াতে হয় — sync-pull ও অ্যাডমিন-ডেল্টা উভয়েই updatedAt-কার্সরে
             // চলে; না-বাড়ালে 'OTP ভুল ×N — রিসেট' চিপ অ্যাডমিনের চোখেই পড়ে না
             data: { otpAttempts: { increment: 1 }, updatedAt: new Date() },
           })
-          audit({ action: 'OTP_VERIFY_FAIL', actorId: user.id, entityType: 'Order', entityId: id, meta: { attempt: (order.otpAttempts ?? 0) + 1 } })
+          const attemptNo = (order.otpAttempts ?? 0) + 1
+          audit({ action: 'OTP_VERIFY_FAIL', actorId: user.id, entityType: 'Order', entityId: id, meta: { attempt: attemptNo } })
+          if (bump.count === 0 || attemptNo > MAX_OTP_ATTEMPTS) {
+            throw new AppError(429, 'OTP_LOCKED', 'ভুল OTP অনেকবার — অ্যাডমিন প্যানেলে যোগাযোগ করুন')
+          }
           throw new AppError(400, 'OTP_MISMATCH', 'ভুল OTP — কাস্টমারকে জিজ্ঞেস করুন')
         }
         data.otpVerifiedAt = now
@@ -238,22 +244,27 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         const earned = Math.trunc(Number(order.pointsEarned ?? 0))
         if (earned > 0) {
           await prisma.$transaction(async (tx) => {
-            await tx.pointTxn.create({
-              data: {
-                id: newId(),
-                userId: order.customerId,
-                orderId: order.id,
-                type: 'ADJUST',
-                points: -earned,
-                idempotencyKey: `ptn-reverse:${order.id}`,
-                note: to === 'CANCELLED' ? 'বাতিল অর্ডারের টোকেন কাটা' : 'রিটার্ন অর্ডারের টোকেন কাটা',
-                createdAt: now,
-              },
-            })
-            await tx.user.updateMany({
+            // লেজার-মিল — আগে PointTxn শর্তহীন লেখা হত কিন্তু decrement শর্তসাপেক্ষ ছিল:
+            // ব্যালেন্স কম থাকলে decrement চুপচাপ no-op হত, লেজারে ভুয়া −earned থেকে যেত।
+            // এখন আগে guarded decrement — সত্যিই কাটা গেলে তবেই লেজার-এন্ট্রি
+            const cut = await tx.user.updateMany({
               where: { id: order.customerId, pointsBalance: { gte: earned } },
               data: { pointsBalance: { decrement: earned }, updatedAt: now },
             })
+            if (cut.count > 0) {
+              await tx.pointTxn.create({
+                data: {
+                  id: newId(),
+                  userId: order.customerId,
+                  orderId: order.id,
+                  type: 'ADJUST',
+                  points: -earned,
+                  idempotencyKey: `ptn-reverse:${order.id}`,
+                  note: to === 'CANCELLED' ? 'বাতিল অর্ডারের টোকেন কাটা' : 'রিটার্ন অর্ডারের টোকেন কাটা',
+                  createdAt: now,
+                },
+              })
+            }
           }, { timeout: 30_000, maxWait: 10_000 })
         }
       }
@@ -322,22 +333,26 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
           await prisma.$transaction(async (tx) => {
             await tx.referral.update({ where: { id: ref.id }, data: { status: 'PENDING', unlockOrderId: null, updatedAt: now } })
             for (const who of ['referrer', 'referred'] as const) {
-              await tx.pointTxn.create({
-                data: {
-                  id: newId(),
-                  userId: who === 'referrer' ? ref.referrerId : ref.referredId,
-                  orderId: order.id,
-                  type: 'ADJUST',
-                  points: -bonus,
-                  idempotencyKey: `refbonus-reverse:${ref.id}:${who}`,
-                  note: 'রিটার্ন অর্ডারে রেফারেল বোনাস ফেরত',
-                  createdAt: now,
-                },
-              })
-              await tx.user.updateMany({
+              // লেজার-মিল — ব্যালেন্স আসলেই কাটা গেলে তবেই −bonus লেজার-এন্ট্রি (আগে
+              // ভুয়া −bonus লেজার থেকে যেত যখন ব্যালেন্স ইতিমধ্যে খরচ হয়ে গেছিল)
+              const cut = await tx.user.updateMany({
                 where: { id: who === 'referrer' ? ref.referrerId : ref.referredId, pointsBalance: { gte: bonus } },
                 data: { pointsBalance: { decrement: bonus }, updatedAt: now },
               })
+              if (cut.count > 0) {
+                await tx.pointTxn.create({
+                  data: {
+                    id: newId(),
+                    userId: who === 'referrer' ? ref.referrerId : ref.referredId,
+                    orderId: order.id,
+                    type: 'ADJUST',
+                    points: -bonus,
+                    idempotencyKey: `refbonus-reverse:${ref.id}:${who}`,
+                    note: 'রিটার্ন অর্ডারে রেফারেল বোনাস ফেরত',
+                    createdAt: now,
+                  },
+                })
+              }
             }
           }, { timeout: 30_000, maxWait: 10_000 }).catch(() => {}) // ক্ল-ব্যাক ব্যর্থ হলেও রিটার্ন আটকায় না
         }

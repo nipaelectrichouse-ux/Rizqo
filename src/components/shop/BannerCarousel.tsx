@@ -2,6 +2,8 @@
 
 /**
  * রিজকো — হোম ব্যানার ক্যারোসেল (অটো-রোটেট + ডট + তীর)
+ * ULTRA-FAST: IntersectionObserver — ভিউপোর্টের বাইরে গেলে অটো-রোটেট থেমে যায়
+ * (আগে পেজের যেকোনো জায়গায় স্ক্রল করলেও ৪s-টাইমার চলত → রি-রেন্ডার খরচ)।
  */
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -12,6 +14,8 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
   const [idx, setIdx] = useState(0)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   const hidden = useRef(false)
+  const offscreen = useRef(false)
+  const rootRef = useRef<HTMLDivElement | null>(null)
   // টাচ-স্বাইপ — মোবাইলে তীর নেই, আঙুলে টেনেই স্লাইড বদলানো যায় (আগে শুধু ডটে চাপা লাগত)
   const touch = useRef<{ x: number; y: number } | null>(null)
 
@@ -22,10 +26,22 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
 
+  // স্ক্রলে ভিউপোর্টের বাইরে গেলে টাইমার বন্ধ — অদৃশ্য ক্যারোসেল আর রি-রেন্ডার করে না
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      (entries) => { offscreen.current = !entries[0]?.isIntersecting },
+      { threshold: 0.15 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   const restartTimer = (): void => {
     if (timer.current) clearInterval(timer.current)
     timer.current = setInterval(() => {
-      if (!hidden.current) setIdx((i) => (i + 1) % banners.length)
+      if (!hidden.current && !offscreen.current) setIdx((i) => (i + 1) % banners.length)
     }, 4000)
   }
 
@@ -53,6 +69,7 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
 
   return (
     <div
+      ref={rootRef}
       className="relative overflow-hidden rounded-xl"
       onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
       onTouchEnd={(e) => {
@@ -66,11 +83,12 @@ export function BannerCarousel({ banners }: { banners: { id: string; title: stri
         touch.current = null
       }}
     >
-      <div className="flex aspect-[21/7] transition-transform duration-500 ease-out" style={{ transform: `translateX(-${idx * 100}%)` }}>
+      {/* মোবাইলে ২:১ (Daraz-স্টাইল — ৩:১ ব্যানার ফোনে মাত্র ~১২৫px হয়ে ছোট লাগত), ডেস্কটপে ৩:১ */}
+      <div className="flex aspect-[2/1] transition-transform duration-500 ease-out sm:aspect-[21/7]" style={{ transform: `translateX(-${idx * 100}%)` }}>
         {banners.map((b, i) => {
           const inner = b.image ? (
             // ULTRA-FAST: next/image — ডিভাইস-সাইজ WebP/AVIF; প্রথম ব্যানার priority (LCP)
-            <Image src={b.image} alt={b.title} fill priority={i === 0} sizes="(max-width: 1024px) 100vw, 720px" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+            <Image src={b.image} alt={b.title} fill priority={i === 0} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 720px" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />
           ) : (
             <div className={`flex h-full w-full items-center justify-center bg-gradient-to-r ${catColorOf(b.id)} text-center`}>
               <p className="px-6 text-xl font-extrabold text-white md:text-2xl">{b.title}</p>

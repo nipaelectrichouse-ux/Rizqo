@@ -469,6 +469,8 @@ export interface HomeData {
   dealSections: FlashDealSection[] // অ্যাডমিন-নির্মিত চালু ডিল (হোমের ফ্ল্যাশ-সেকশনে আগে দেখায়)
   bestSellers: ProductCardVM[]
   newArrivals: ProductCardVM[]
+  /** চালু পাবলিক কুপন — Daraz-স্টাইল 'কুপন সংগ্রহ করুন' স্ট্রিপ (কোড-কপি করে চেকআউটে বসানো যায়) */
+  coupons: { code: string; type: 'PERCENT' | 'FLAT' | 'FREE_DELIVERY'; value: number; minOrder: number; maxDiscount: number | null }[]
   /** সোশ্যাল-প্রুফ — সত্যিকার ৪★+ ক্রেতা-রিভিউ (বানানো নয়) */
   testimonials: { id: string; rating: number; comment: string; authorName: string; isVerifiedPurchase: boolean; productTitle: string | null; productSlug: string | null; createdAt: string }[]
   counts: { products: number; customers: number; orders: number }
@@ -574,7 +576,7 @@ async function homeDataCached(): Promise<HomeData> {
 
   const now = new Date()
 
-  const [banners, offers, cats, flashRows, bestRows, newRows, testimonialRows, productCount, customerCount, orderCount] = await Promise.all([
+  const [banners, offers, cats, flashRows, bestRows, newRows, testimonialRows, productCount, customerCount, orderCount, couponRows] = await Promise.all([
     prisma.banner.findMany({
       where: {
         isActive: true,
@@ -630,6 +632,13 @@ async function homeDataCached(): Promise<HomeData> {
     prisma.product.count({ where: { isActive: true, OR: [{ stockMode: { not: 'TRACKED' } }, { stockQty: { gt: 0 } }] } }),
     prisma.user.count({ where: { role: 'customer', isActive: true } }),
     prisma.order.count({ where: { status: { notIn: ['CANCELLED'] } } }),
+    // চালু কুপন — Daraz-স্টাইল ভাউচার-স্ট্রিপ; সময়-জানালা/লিমিট জেএস-সাইডে ফিল্টার
+    prisma.coupon.findMany({
+      where: { isActive: true },
+      orderBy: { createdAt: 'desc' },
+      take: 12,
+      select: { code: true, type: true, value: true, minOrder: true, maxDiscount: true, startsAt: true, endsAt: true, usageLimit: true, usedCount: true },
+    }),
   ])
 
   // ফ্ল্যাশ-ডিল — সবচেয়ে বেশি ছাড় (% হিসাব) প্রথমে — চালু ডিল-ম্যাপ সাথে আনি
@@ -664,6 +673,23 @@ async function homeDataCached(): Promise<HomeData> {
     })),
     flashDeals: flash,
     dealSections,
+    // চালু কুপন — সময়-জানালা + লিমিট-শেষ বাদ দিয়ে সর্বোচ্চ ৪টি (হোমের ভাউচার-স্ট্রিপ)
+    coupons: couponRows
+      .filter((c) => {
+        const t = now.getTime()
+        if (c.startsAt && c.startsAt.getTime() > t) return false
+        if (c.endsAt && c.endsAt.getTime() < t) return false
+        if (c.usageLimit != null && c.usedCount >= c.usageLimit) return false
+        return true
+      })
+      .slice(0, 4)
+      .map((c) => ({
+        code: c.code,
+        type: (c.type === 'FLAT' || c.type === 'FREE_DELIVERY' ? c.type : 'PERCENT') as 'PERCENT' | 'FLAT' | 'FREE_DELIVERY',
+        value: Number(c.value),
+        minOrder: Number(c.minOrder),
+        maxDiscount: c.maxDiscount == null ? null : Number(c.maxDiscount),
+      })),
     bestSellers: bestRows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
     newArrivals: newRows.map((r) => toCardVM(r, ratings.get(r.id), dealMap.get(r.id))),
     testimonials: testimonialRows.map((t) => ({

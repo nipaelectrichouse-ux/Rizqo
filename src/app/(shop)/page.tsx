@@ -15,6 +15,9 @@ import { getGrowth } from '@/lib/growth'
 import { BannerCarousel } from '@/components/shop/BannerCarousel'
 import { ProductCard, ProductRow } from '@/components/shop/ProductCard'
 import { Countdown } from '@/components/shop/Countdown'
+import { CouponStrip } from '@/components/shop/CouponStrip'
+import { DealTabs } from '@/components/shop/DealTabs'
+import { FlashBubble } from '@/components/shop/FlashBubble'
 import { RecentlyViewed } from '@/components/shop/RecentlyViewed'
 import { StarRating } from '@/components/shop/StarRating'
 import { bnNum, taka } from '@/lib/format'
@@ -70,6 +73,36 @@ export default async function HomePage() {
         )}
       </div>
 
+      {/* সার্ভিস-স্ট্রিপ — Daraz-স্টাইল ৩-আইকন বিশ্বাস-বার (হিরোর ঠিক নিচে; কনভার্সন-বিশ্বাস) */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+        <div className="flex items-center justify-center gap-1.5 text-center">
+          <span className="text-lg" aria-hidden>🔒</span>
+          <span className="text-[11px] font-bold leading-tight text-neutral-700 sm:text-xs">নিরাপদ পেমেন্ট<span className="block font-medium text-neutral-400">ক্যাশ অন ডেলিভারি</span></span>
+        </div>
+        <div className="flex items-center justify-center gap-1.5 text-center">
+          <span className="text-lg" aria-hidden>⚡</span>
+          <span className="text-[11px] font-bold leading-tight text-neutral-700 sm:text-xs">দ্রুত ডেলিভারি<span className="block font-medium text-neutral-400">সারাদেশে</span></span>
+        </div>
+        <div className="flex items-center justify-center gap-1.5 text-center">
+          <span className="text-lg" aria-hidden>💰</span>
+          <span className="text-[11px] font-bold leading-tight text-neutral-700 sm:text-xs">পাইকারি দামে<span className="block font-medium text-neutral-400">সবকিছু</span></span>
+        </div>
+      </div>
+
+      {/* কুইক-চিপ — Daraz 'For You/Mega Deals'-স্টাইল সেকশন-জাম্পার (স্ক্রল-কম, খোঁজ দ্রুত) */}
+      <div className="flex gap-2 overflow-x-auto pb-0.5">
+        {[
+          { href: '#flash', label: '🔥 ফ্ল্যাশ ডিল' },
+          { href: '#coupons', label: '🎟️ কুপন' },
+          { href: '#categories', label: '🛍️ শপ' },
+          { href: '#token-club', label: '🎟 টোকেন ক্লাব' },
+        ].map((c) => (
+          <Link key={c.href} href={c.href} className="min-h-[44px] flex-none rounded-full border border-neutral-200 bg-white px-3.5 py-2.5 text-xs font-bold text-neutral-700 shadow-sm transition hover:border-teal-300 hover:text-teal-700">
+            {c.label}
+          </Link>
+        ))}
+      </div>
+
       {/* ব্যানার + সাইড কার্ড (ডেস্কটপ) */}
       <div className="grid gap-3 lg:grid-cols-[1fr_280px]">
         <BannerCarousel banners={data.banners} />
@@ -110,7 +143,7 @@ export default async function HomePage() {
 
       {/* ক্যাটাগরি টাইল */}
       {data.categories.length > 0 && (
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <section id="categories" className="scroll-mt-16 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-bold">শপ অনুযায়ী কিনুন</h2>
             <Link href="/products" className="text-xs font-semibold text-teal-700 hover:underline">সব দেখুন →</Link>
@@ -120,7 +153,6 @@ export default async function HomePage() {
               <Link
                 key={c.id}
                 href={`/category/${c.slug}`}
-                prefetch={true}
                 className="group flex flex-col items-center gap-1.5 rounded-xl border border-neutral-100 p-3 text-center transition hover:border-teal-300 hover:shadow-sm"
               >
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-400 text-2xl transition group-hover:scale-105">
@@ -134,11 +166,21 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* 🎟️ কুপন-স্ট্রিপ — Daraz-স্টাইল 'কুপন সংগ্রহ করুন' (ট্যাপে কোড-কপি → চেকআউটে ছাড়) */}
+      <div id="coupons" className="scroll-mt-16">
+        <CouponStrip coupons={data.coupons} />
+      </div>
+
       {/* ফ্ল্যাশ-ডিল — অ্যাডমিন-নির্মিত ক্যাম্পেইন থাকলে প্রথম সেকশন (বড় লাইভ কাউন্টডাউনসহ —
-          মালিকের অনুরোধে ফিরে এসেছে); নইলে আগের ছাড়-গ্রিড
-          (ERP-এর flash.enabled সুইচ এখন সত্যিই কাজ করে — আগে ডেড-টগল ছিল) */}
+          মালিকের অনুরোধে ফিরে এসেছে); একাধিক ক্যাম্পেইন থাকলে Daraz-স্টাইল ট্যাব-ভিউ;
+          নইলে আগের ছাড়-গ্রিড (ERP-এর flash.enabled সুইচ এখন সত্যিই কাজ করে — আগে ডেড-টগল ছিল) */}
       {growth.flash.enabled && (firstDeal ? (
-        <section className="overflow-hidden rounded-xl border border-orange-200 shadow-sm">
+        data.dealSections.length >= 2 ? (
+          <div id="flash" className="scroll-mt-16">
+            <DealTabs sections={data.dealSections} tokenRate={tokenRate} />
+          </div>
+        ) : (
+        <section id="flash" className="scroll-mt-16 overflow-hidden rounded-xl border border-orange-200 shadow-sm">
           <div className="bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
@@ -176,6 +218,7 @@ export default async function HomePage() {
             <Link href="/flash-sale" className="text-sm font-semibold text-teal-700 hover:underline">সব দেখুন →</Link>
           </div>
         </section>
+        )
       ) : data.flashDeals.length > 0 && (
         <section className="overflow-hidden rounded-xl border border-orange-200 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-orange-600 to-red-500 px-4 py-3">
@@ -220,7 +263,7 @@ export default async function HomePage() {
       <RecentlyViewed tokenRate={tokenRate} />
 
       {/* 🎟 টোকেন ক্লাব — বাণিজ্য-সেকশনের পরে (মোবাইল-ফোল্ডে আগে বাণিজ্য, পরে লয়ালটি-শিক্ষা) */}
-      <section className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/90 to-emerald-50/70 px-4 py-4">
+      <section id="token-club" className="scroll-mt-16 rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/90 to-emerald-50/70 px-4 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-teal-800">🎟 রিজকো টোকেন ক্লাব — ১৳ = {bnNum(tokenRate)} টোকেন</h2>
           <Link href="/account" className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-teal-700">ব্যালেন্স দেখুন →</Link>
@@ -228,7 +271,8 @@ export default async function HomePage() {
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
             <p className="text-xs font-bold text-teal-700">🎁 বন্ধুর কোড দিয়ে জয়েন</p>
-            <p className="mt-0.5 text-xs text-neutral-600">সাথে সাথে {bnNum(growth.signup.welcomeGiftPoints)} টোকেন উপহার — রেফারারও {bnNum(growth.signup.referrerBonusPoints)} টোকেন পান</p>
+            {/* মার্কেটিং-লেভেল কপি — টোকেনের টাকা-মূল্য স্পষ্ট ('৫০০ টোকেন = ৫০০ টাকা') */}
+            <p className="mt-0.5 text-xs text-neutral-600">সাথে সাথেই 🎁 {bnNum(growth.signup.welcomeGiftPoints)} টোকেন = {bnNum(Math.round(growth.signup.welcomeGiftPoints / tokenRate))} টাকা বোনাস — রেফারারও {bnNum(growth.signup.referrerBonusPoints)} টোকেন ({bnNum(Math.round(growth.signup.referrerBonusPoints / tokenRate))} টাকা) পান</p>
           </div>
           <div className="rounded-lg bg-white/80 p-3 ring-1 ring-teal-100">
             <p className="text-xs font-bold text-teal-700">📦 প্রতি অর্ডারে টোকেন</p>
@@ -283,6 +327,9 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* ফ্ল্যাশ-বাবল — Daraz 'WINTER BEST DEALS' স্টাইল ভাসমান-পিল (মিনি কাউন্টডাউন; ট্যাপে ফ্ল্যাশ-সেল) */}
+      <FlashBubble endsAt={flashEnd} />
     </div>
   )
 }

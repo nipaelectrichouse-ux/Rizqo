@@ -90,58 +90,63 @@ export const POST = withUser(async ({ req, user }) => {
     }
 
     const now = new Date()
-    const product = await prisma.product.create({
-      data: {
-        id: newId(),
-        title,
-        titleBn: str(body.titleBn, { field: 'বাংলা নাম', max: 120 }) ?? null,
-        slug,
-        categoryId,
-        stockMode: stockMode as never,
-        brand: str(body.brand, { field: 'ব্র্যান্ড', max: 60 }) ?? null,
-        basePrice,
-        floorPrice,
-        ceilingPrice,
-        retailPrice,
-        currentPrice,
-        description: str(body.description, { field: 'বর্ণনা', max: 5000 }) ?? null,
-        imagesJson: (Array.isArray(body.imagesJson)
-          ? (body.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 10)
-          : []) as never,
-        trustBadges: (Array.isArray(body.trustBadges) ? body.trustBadges : []) as never,
-        createdAt: now,
-        updatedAt: now,
-      },
-    })
-
-    await prisma.priceHistory.create({
-      data: { id: newId(), productId: product.id, previousPrice: null, price: currentPrice, reason: 'PRODUCT_CREATED', changedAt: now },
-    })
-
-    const variants = Array.isArray(body.variants) ? body.variants : []
-    for (const v of variants) {
-      const sku = str(v.sku, { field: 'SKU', min: 3, max: 40, required: true })!
-      const unitName = str(v.unitName, { field: 'ইউনিট', min: 1, max: 40, required: true })!
-      // B2-ফিক্স — ভ্যারিয়েন্ট দাম/স্টক যাচাই: নেগেটিভ দাম বা NaN স্টক আর 500-ক্র্যাশ/নেগেটিভ-মোট বানাবে না
-      const vPrice = Number(v.price ?? currentPrice)
-      if (!Number.isFinite(vPrice) || vPrice < 0) throw new AppError(400, 'VALIDATION', `ভ্যারিয়েন্ট "${unitName}"-এর দাম অবৈধ (০ বা তার বেশি হতে হবে)`)
-      const vStock = Math.trunc(Number(v.stockQty ?? 0))
-      if (!Number.isFinite(Number(v.stockQty ?? 0)) || vStock < 0) throw new AppError(400, 'VALIDATION', `ভ্যারিয়েন্ট "${unitName}"-এর স্টক অবৈধ (শূন্য বা তার বেশি পূর্ণসংখ্যা)`)
-      await prisma.productVariant.create({
+    // ট্রানজেকশনাল ক্রিয়েশন — আগে product → priceHistory → variants আলাদা লেখা হত;
+    // ভ্যারিয়েন্ট-লুপের মাঝে ফেল হলে অর্ধেক-ভ্যারিয়েন্টের পণ্য বাকি থাকত
+    const product = await prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({
         data: {
           id: newId(),
-          productId: product.id,
-          sku,
-          unitName,
-          unitCapacity: v.unitCapacity != null ? Number(v.unitCapacity) : null,
-          attributesJson: (v.attributesJson ?? null) as never,
-          price: vPrice,
-          stockQty: vStock,
+          title,
+          titleBn: str(body.titleBn, { field: 'বাংলা নাম', max: 120 }) ?? null,
+          slug,
+          categoryId,
+          stockMode: stockMode as never,
+          brand: str(body.brand, { field: 'ব্র্যান্ড', max: 60 }) ?? null,
+          basePrice,
+          floorPrice,
+          ceilingPrice,
+          retailPrice,
+          currentPrice,
+          description: str(body.description, { field: 'বর্ণনা', max: 5000 }) ?? null,
+          imagesJson: (Array.isArray(body.imagesJson)
+            ? (body.imagesJson as unknown[]).filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 10)
+            : []) as never,
+          trustBadges: (Array.isArray(body.trustBadges) ? body.trustBadges : []) as never,
           createdAt: now,
           updatedAt: now,
         },
       })
-    }
+
+      await tx.priceHistory.create({
+        data: { id: newId(), productId: created.id, previousPrice: null, price: currentPrice, reason: 'PRODUCT_CREATED', changedAt: now },
+      })
+
+      const variants = Array.isArray(body.variants) ? body.variants : []
+      for (const v of variants) {
+        const sku = str(v.sku, { field: 'SKU', min: 3, max: 40, required: true })!
+        const unitName = str(v.unitName, { field: 'ইউনিট', min: 1, max: 40, required: true })!
+        // B2-ফিক্স — ভ্যারিয়েন্ট দাম/স্টক যাচাই: নেগেটিভ দাম বা NaN স্টক আর 500-ক্র্যাশ/নেগেটিভ-মোট বানাবে না
+        const vPrice = Number(v.price ?? currentPrice)
+        if (!Number.isFinite(vPrice) || vPrice < 0) throw new AppError(400, 'VALIDATION', `ভ্যারিয়েন্ট "${unitName}"-এর দাম অবৈধ (০ বা তার বেশি হতে হবে)`)
+        const vStock = Math.trunc(Number(v.stockQty ?? 0))
+        if (!Number.isFinite(Number(v.stockQty ?? 0)) || vStock < 0) throw new AppError(400, 'VALIDATION', `ভ্যারিয়েন্ট "${unitName}"-এর স্টক অবৈধ (শূন্য বা তার বেশি পূর্ণসংখ্যা)`)
+        await tx.productVariant.create({
+          data: {
+            id: newId(),
+            productId: created.id,
+            sku,
+            unitName,
+            unitCapacity: v.unitCapacity != null ? Number(v.unitCapacity) : null,
+            attributesJson: (v.attributesJson ?? null) as never,
+            price: vPrice,
+            stockQty: vStock,
+            createdAt: now,
+            updatedAt: now,
+          },
+        })
+      }
+      return created
+    }, { timeout: 20_000, maxWait: 10_000 })
 
     auditAdmin(user.id, 'PRODUCT_CREATE', product.id)
     revalidateCatalog() // নতুন পণ্য স্টোরফ্রন্টে সাথে সাথে দেখা যাক

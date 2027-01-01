@@ -50,6 +50,9 @@ export interface SyncMutationResult {
   id: string
   status: SyncApplyStatus
   message?: string
+  /** ট্রানজিয়েন্ট সার্ভার-ত্রুটি (TiDB টাইমআউট/কানেকশন) — এন্ট্রির দোষ নয়; ক্লায়েন্ট
+   * এটা দেখলে attempts না বাড়িয়ে টাইম-চালিত রিট্রাই রাখে (স্থায়ী dead-letter আটকায়) */
+  retryable?: boolean
   /** conflict/duplicate/no_op-এ সার্ভারের বর্তমান রো — ক্লায়েন্ট এটাই গ্রহণ করে */
   serverRow?: unknown
 }

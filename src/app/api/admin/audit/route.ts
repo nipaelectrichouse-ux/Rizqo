@@ -14,7 +14,9 @@ export const GET = withUser(async ({ req }) => {
     const url = new URL(req.url)
     const action = url.searchParams.get('action')
     const actorId = url.searchParams.get('actorId')
-    const take = Math.min(Number(url.searchParams.get('take') ?? 100), 300)
+    // NaN-গার্ড — ?take=abc হলে Prisma ক্র্যাশ (৫০০) হত; এখন ডিফল্টে ফিরে যায়
+    const takeRaw = Number(url.searchParams.get('take') ?? 100)
+    const take = Number.isFinite(takeRaw) ? Math.min(Math.max(1, Math.trunc(takeRaw)), 300) : 100
 
     const logs = await prisma.auditLog.findMany({
       where: {

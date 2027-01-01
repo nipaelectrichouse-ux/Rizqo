@@ -60,6 +60,8 @@ export const viewport: Viewport = {
   themeColor: "#0d9488", // রিজকো টিল — বিশ্বাস ও সাশ্রয়ের রঙ
   width: "device-width",
   initialScale: 1,
+  // iOS নচ-বারের নিচেও লেআউট চলে — env(safe-area-inset-*) (বটম-ন্যাভ/টোস্ট) সত্যি হয়
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

@@ -305,6 +305,7 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     let discountAmount = new Prisma.Decimal(0)
     let deliveryCharge = deliveryChargeBase
     let couponUsageLimit: number | null = null
+    let couponPerUserLimit: number | null = null
     const rawCoupon = typeof raw.couponCode === 'string' ? raw.couponCode.trim().toUpperCase() : ''
     if (rawCoupon) {
       const coupon = await prisma.coupon.findUnique({ where: { code: rawCoupon } })
@@ -338,6 +339,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       couponCode = coupon.code
       // ট্রানজেকশনের ভেতরে guarded usedCount-বৃদ্ধির জন্য usageLimit মনে রাখা
       couponUsageLimit = coupon.usageLimit
+      // প্রতি-ইউজার সীমাও ট্রানজেকশনের ভেতরে পুনঃযাচাই করা হবে (রেস-বাইপাস আটকায়)
+      couponPerUserLimit = coupon.perUserLimit
     }
 
     // ─── (টোকেন-কস্ট আইটেম-লুপেই হিসাব হয় — tokensCost উপরে জমে) ────
@@ -360,6 +363,10 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
         let takaVal = Math.floor(rp / rate) // X পয়েন্ট = ১ টাকা
         const cap = Math.floor((Number(subtotal) * growthCfg.points.maxRedeemPct) / 100)
         if (takaVal > cap) takaVal = Math.max(0, cap)
+        // কুপন-ছাড়ের পরে বকেয়া (সাবটোটাল + ডেলিভারি − কুপন-ছাড়) — টোকেন-ছাড় এর বেশি খেলে
+        // মোট নেতিবাচক হত (আগে ক্লায়েন্ট-প্রিভিউ ৳০ দেখাত, সার্ভার বিল ঋণাত্মক COD বানাত)
+        const payableCap = Math.max(0, Number(subtotal) + Number(deliveryCharge) - Number(discountAmount))
+        if (takaVal > payableCap) takaVal = Math.min(takaVal, payableCap)
         if (takaVal <= 0) {
           // সব-টোকেন কার্টে টাকা-সাবটোটাল ০ → ক্যাপ ০ — আগে পুরো অর্ডার রিজেক্ট খেত;
           // এখন ছাড়টা চুপচাপ বাদ (টোকেন ব্যালেন্সেই থাকে) — অর্ডার আটকায় না
@@ -375,7 +382,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     if (tokensCost > user.pointsBalance) {
       return { ...base, message: `টোকেন-অনলি পণ্যের জন্য ব্যালেন্স যথেষ্ট নয় — দরকার ${tokensCost} টোকেন, আছে ${user.pointsBalance}` }
     }
-    const total = subtotal.add(deliveryCharge).sub(discountAmount).sub(pointsDiscount)
+    // নেতিবাচক-বিল বেল্ট-অ্যান্ড-ব্রেসেস — কুপন + টোকেন-ছাড় মিলে বকেয়ার চেয়ে বেশি হলে ০-তে ক্ল্যাম্প
+    const total = Prisma.Decimal.max(new Prisma.Decimal(0), subtotal.add(deliveryCharge).sub(discountAmount).sub(pointsDiscount))
 
     // ডেলিভারি গ্রুপ — সবচেয়ে স্পেশাল গ্রুপটা জেতে (FOOD > HEAVY > FRAGILE > REGULAR)
     const deliveryGroup = resolved.reduce(
@@ -598,6 +606,16 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
       // (ওয়ালেট-পেমেন্ট ডেবিট বাদ — নতুন অর্ডার সব COD; পুরনো WALLET-অর্ডারের রিফান্ড status-route-এ)
       // (বাকি খাতা সিস্টেম বাদ — DueLedger আর তৈরি হয় না)
 
+      // প্রতি-ইউজার সীমা ট্রানজেকশনের ভেতরে পুনঃযাচাই — আগে কাউন্ট ট্রানজেকশনের বাইরে হত,
+      // দুই ডিভাইস/ডাবল-সিঙ্ক থেকে দুটো কনকারেন্ট অর্ডার একসাথে perUserLimit বাইপাস করত।
+      // নিজের এই অর্ডার বাদ (tx-এ আগেই create হয়ে গেছে)
+      if (couponCode && couponPerUserLimit != null && couponPerUserLimit > 0) {
+        const usesInTx = await tx.order.count({
+          where: { customerId: ctx.userId, couponCode, id: { not: orderId }, status: { notIn: ['CANCELLED'] } },
+        })
+        if (usesInTx >= couponPerUserLimit) throw new AppError(409, 'COUPON_USER_LIMIT', `কুপন '${couponCode}' আগেই ব্যবহার করেছেন`)
+      }
+
       // কুপন ব্যবহার-গণনা — FREE_DELIVERY-তে ছাড় ০ হলেও usedCount বাড়বে
       // (নইলে usageLimit চিরকাল বাইপাস হয়); কনকারেন্ট অর্ডারে usageLimit ওভাররান
       // আটকাতে guarded updateMany — সীমা ভরা হলে ট্রানজেকশন রোলব্যাক
@@ -658,6 +676,8 @@ export async function createOrderHook(mutation: SyncMutation, ctx: PushContext):
     }
     if (e instanceof AppError) return { ...base, message: e.message }
     console.error('[rizqo] order hook error:', e)
-    return { ...base, message: 'অর্ডার প্রক্রিয়াকরণে সমস্যা — আবার চেষ্টা হবে' }
+    // ট্রানজিয়েন্ট সার্ভার-ত্রুটি (TiDB টাইমআউট/কানেকশন-ব্লিপ) — retryable চিহ্ন;
+    // আগে সাধারণ rejected হত → ৮ চক্রের ঝড়ে স্থায়ী dead-letter → '⚠ সিঙ্ক ব্যর্থ' চিরকাল আটকাত
+    return { ...base, message: 'অর্ডার প্রক্রিয়াকরণে সমস্যা — আবার চেষ্টা হবে', retryable: true }
   }
 }

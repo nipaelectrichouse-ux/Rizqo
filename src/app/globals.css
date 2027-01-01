@@ -34,17 +34,23 @@ body {
   background: rgba(13, 148, 136, 0.18);
 }
 
-/* স্ক্রলবার — হালকা, ব্র্যান্ড-সংগত */
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 8px; }
-*::-webkit-scrollbar-thumb:hover { background: #a3a3a3; }
-
-/* স্মুথ নেভিগেশন — লিংকে মাইক্রো-ইন্টারঅ্যাকশন */
-a, button {
-  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+/* স্ক্রলবার — হালকা, ব্র্যান্ড-সংগত; শুধু ডেস্কটপ-পয়েন্টারে (ফোনে নেটিভ-ওভারলে স্ক্রলবারই ঠিক,
+   প্রতি-স্ক্রলে নিজের স্টাইল পেইন্ট খরচ বাঁচে) */
+@media (pointer: fine) {
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 8px; }
+  *::-webkit-scrollbar-thumb:hover { background: #a3a3a3; }
 }
-button:active:not(:disabled) { transform: scale(0.98); }
+
+/* স্মুথ নেভিগেশন — লিংকে মাইক্রো-ইন্টারঅ্যাকশন; শুধু ডেস্কটপে transform-ট্রানজিশন
+   (আগে সব a/button-এ ছিল — কম-রেম ফোনে প্রতি-ট্যাপে অতিরিক্ত পেইন্ট-খরচ) */
+@media (pointer: fine) {
+  a, button {
+    transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+  }
+  button:active:not(:disabled) { transform: scale(0.98); }
+}
 
 /* স্কেলিটন শিমার — লোডিং অবস্থা প্রিমিয়াম লাগে */
 /* প্রাইমারি বোতাম — গ্রেডিয়েন্ট + শ্যাডো (Daraz-ধাঁচ)

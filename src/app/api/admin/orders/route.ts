@@ -21,7 +21,9 @@ export const GET = withUser(async ({ req, user }) => {
     // রাইডার সবসময় শুধু নিজের assigned অর্ডার দেখবে — mine প্যারামিটার চাপলেও
     // সব-অর্ডার লিস্ট আর পাবে না (আগে রাইডার সব অর্ডার + কাস্টমার ঠিকানা এনুমরেট করতে পারত)
     const mine = user.role === 'rider' ? true : url.searchParams.get('mine') === '1'
-    const take = Math.min(Number(url.searchParams.get('take') ?? 50), 200)
+    // NaN-গার্ড — ?take=abc হলে Prisma ভ্যালিডেশন-এররে ৫০০ হত; এখন ডিফল্টে ফিরে যায়
+    const takeRaw = Number(url.searchParams.get('take') ?? 50)
+    const take = Number.isFinite(takeRaw) ? Math.min(Math.max(1, Math.trunc(takeRaw)), 200) : 50
     const sinceRaw = url.searchParams.get('since')
     let since: Date | null = null
     if (sinceRaw) {

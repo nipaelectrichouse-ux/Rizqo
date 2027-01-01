@@ -13,8 +13,11 @@ import { getGrowth, fillTemplate } from '@/lib/growth'
 import { Gallery } from '@/components/shop/Gallery'
 import { AddToCartBox } from '@/components/shop/AddToCartBox'
 import { StarRating } from '@/components/shop/StarRating'
-import { ReviewSection } from '@/components/shop/ReviewSection'
-import { QuestionSection } from '@/components/shop/QuestionSection'
+// নিচের ফোল্ডের ভারী ইন্টার‌্যাকটিভ সেকশন dynamic import — আলাদা চাঙ্কে ভাগ হয়,
+// PDP-র মূল চাঙ্ক হালকা থাকে (সার্ভার-কম্পোনেন্টে ssr:false নিষিদ্ধ — ডিফল্ট ssr-ই থাকে)
+import dynamic from 'next/dynamic'
+const ReviewSection = dynamic(() => import('@/components/shop/ReviewSection').then((m) => m.ReviewSection))
+const QuestionSection = dynamic(() => import('@/components/shop/QuestionSection').then((m) => m.QuestionSection))
 import { ProductRow } from '@/components/shop/ProductCard'
 import { RecentlyViewed } from '@/components/shop/RecentlyViewed'
 import { taka, soldLabel, bnNum, tokenAmt, dealUnitPrice } from '@/lib/format'

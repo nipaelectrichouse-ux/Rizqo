@@ -24,6 +24,18 @@ export async function ProductBrowser({ result, params, categories, activeCategor
   const growth = await getGrowth()
   const tokenRate = Math.max(1, growth.points.pointsPerTaka)
 
+  // Daraz-স্টাইল সাব-ক্যাটাগরি চিপ-রো — সক্রিয় ক্যাটাগরির ভাইবোন + নিজের সন্তানরা
+  // মোবাইলে সোজা দেখা যায় (আগে শুধু ফিল্টার-শিটের ভেতরে ছিল)
+  const chipRow: { name: string; slug: string; count: number; active: boolean }[] = []
+  if (categories && activeCategory) {
+    const parent = categories.find((c) => c.slug === activeCategory)
+      ?? categories.find((c) => c.children.some((ch) => ch.slug === activeCategory))
+    if (parent) {
+      const all = [parent, ...parent.children]
+      for (const c of all) chipRow.push({ name: c.name, slug: c.slug, count: c.productCount, active: c.slug === activeCategory })
+    }
+  }
+
   return (
     <div className="space-y-3">
       {/* ব্রেডক্রাম্ব + হেডিং */}
@@ -39,6 +51,25 @@ export async function ProductBrowser({ result, params, categories, activeCategor
           <SortBar current={sort} />
         </Suspense>
       </div>
+
+      {/* সাব-ক্যাটাগরি চিপ-রো — মোবাইল-প্রথম নেভিগেশন (Daraz-স্টাইল); একটাই চিপ হলে দেখায় না */}
+      {chipRow.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto pb-0.5">
+          {chipRow.map((c) => (
+            <Link
+              key={c.slug}
+              href={`/category/${c.slug}`}
+              className={`min-h-[44px] flex-none rounded-full border px-3.5 py-2.5 text-xs font-bold transition ${
+                c.active
+                  ? 'border-teal-600 bg-teal-600 text-white shadow-sm'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-teal-300 hover:text-teal-700'
+              }`}
+            >
+              {c.name}{c.count > 0 && <span className={c.active ? ' text-teal-100' : ' text-neutral-400'}> ({bnNum(c.count)})</span>}
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
         {/* ফিল্টার */}

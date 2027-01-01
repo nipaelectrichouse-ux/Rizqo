@@ -11,30 +11,63 @@
  *  - 'hero' — /flash-sale হিরোর সবচেয়ে বড় ঘড়ি — ৪xl/৬xl ফন্টের বক্স, লেবেল,
  *          সাদা রিং-ফ্রেম, সেকেন্ড-বক্স লাল+পালস (ইউজার-কমপ্লেইন: ঘড়ি ছোট ছিল)
  */
-import { useEffect, useState, type ReactElement } from 'react'
+import { useSyncExternalStore, type ReactElement } from 'react'
 import { bnNum } from '@/lib/format'
 
 type Size = 'sm' | 'md' | 'xl' | 'hero'
 
-export function Countdown({ endsAt, className = '', size = 'md' }: { endsAt: string | null; className?: string; size?: Size }) {
-  // মাউন্ট-সময় থেকেই সঠিক ঘড়ি — আগে null → '০০:০০:০০' ১ সেকেন্ড ঝলকাত (zero-flash বাগ)।
-  // lazy initializer + interval — effect-বডিতে সরাসরি setState নেই (react-hooks/set-state-in-effect পরিষ্কার);
-  // SSR↕ক্লায়েন্ট ঘড়ি-স্কিউ সামান্য হলে suppressHydrationWarning ঢেকে দেয়, প্রথম টিকেই সঠিক হয়।
-  const [now, setNow] = useState(() => Date.now())
-  const endMs = endsAt != null && !Number.isNaN(Date.parse(endsAt)) ? Date.parse(endsAt) : null
+// ─── শেয়ার্ড টিকার — সব কাউন্টডাউন একটাই interval শেয়ার করে ───
+// আগে প্রতিটা কাউন্টডাউন-ইনস্ট্যান্স নিজের ১s setInterval চালাত — flash-sale পেজে
+// ৫+ ইনস্ট্যান্স = ৫+ টাইমার, স্ক্রলের-দূরে থাকলেও কাজ করত (ব্যাটারি/CPU খরচ)।
+// এখন useSyncExternalStore — এক গ্লোবাল টিকার; সাবস্ক্রাইবার না থাকলে বন্ধ হয়ে যায়,
+// ট্যাব hidden হলে টিক বন্ধ (রি-রেন্ডার শূন্য)।
+let tickerListeners = new Set<() => void>()
+let tickerNow = Date.now()
+let tickerTimer: ReturnType<typeof setInterval> | null = null
+function startTicker(): void {
+  if (tickerTimer != null) return
+  tickerTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return // hidden ট্যাবে টিক নেই — ব্যাটারি-বান্ধব
+    tickerNow = Date.now()
+    for (const l of tickerListeners) l()
+  }, 1000)
+}
+function stopTicker(): void {
+  if (tickerTimer != null && tickerListeners.size === 0) {
+    clearInterval(tickerTimer)
+    tickerTimer = null
+  }
+}
+function subscribeTicker(cb: () => void): () => void {
+  tickerListeners.add(cb)
+  startTicker()
+  return () => {
+    tickerListeners.delete(cb)
+    stopTicker()
+  }
+}
+const getTickerNow = (): number => tickerNow
 
-  useEffect(() => {
-    // শেষ-সময়ের পরে টিক না-এলে রি-রেন্ডার বন্ধ (ব্যাটারি-বান্ধব); ইন্টারভাল ক্লিনআপ করে
-    const t = setInterval(() => {
-      if (endMs == null || Date.now() < endMs) setNow(Date.now())
-    }, 1000)
-    return () => clearInterval(t)
-  }, [endMs])
+function useSharedNow(): number {
+  return useSyncExternalStore(subscribeTicker, getTickerNow, getTickerNow)
+}
+
+export function Countdown({ endsAt, className = '', size = 'md' }: { endsAt: string | null; className?: string; size?: Size }) {
+  // শেয়ার্ড টিকার — মাউন্ট-সময় থেকেই সঠিক ঘড়ি (zero-flash বাগ ঠিক); SSR স্ন্যাপশটেও
+  // Date.now() ফেরত হয় নইলে suppressHydrationWarning ঢেকে দেয়, প্রথম টিকেই সঠিক
+  const mounted = useSyncExternalStore(
+    (cb) => { cb(); return () => {} },
+    () => true,
+    () => false,
+  )
+  const tick = useSharedNow()
+  const now = mounted ? tick : Date.now()
+  const endMs = endsAt != null && !Number.isNaN(Date.parse(endsAt)) ? Date.parse(endsAt) : null
 
   if (!endsAt) return null
   const end = Date.parse(endsAt)
   if (Number.isNaN(end)) return null
-  if (now != null && end <= now) {
+  if (endMs != null && end <= now) {
     return (
       <span className={`inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-xs font-extrabold text-red-600 ${className}`}>
         ⏰ অফার শেষ

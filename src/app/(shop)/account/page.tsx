@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { getDb, type SyncRow } from '@/lib/db'
@@ -16,7 +17,11 @@ import { startSyncLoop } from '@/lib/sync/client'
 import { useLiveSync } from '@/lib/realtime'
 import { taka, bnTime, TXN_BN, roleBn } from '@/lib/format'
 import { toast } from '@/components/shop/Toast'
-import { MapPicker } from '@/components/shop/MapPicker'
+// ULTRA-FAST: Leaflet (ম্যাপ) অ্যাকাউন্ট-বান্ডল থেকে বাদ — ম্যাপ খোলার সময়ই লোড হয়
+const MapPicker = dynamic(
+  () => import('@/components/shop/MapPicker').then((m) => m.MapPicker),
+  { ssr: false, loading: () => <div className="h-[240px] w-full animate-pulse rounded-xl bg-neutral-100" /> },
+)
 
 const SEC_QUESTIONS = [
   'আপনার প্রথম স্কুলের নাম?',
@@ -79,9 +84,12 @@ export default function AccountPage() {
   }, [status, router, refresh, reload])
 
   // রেফারেল বোনাসের সর্বশেষ কনফিগ — ERP হরমোজি-ট্যাব থেকে বদলালেই এখানে দেখাবে (টোকেন)
+  // টোকেন→টাকা রেটও নেয় — '৫০০ টোকেন = ৫০০ টাকা' মার্কেটিং-কপি সর্বসত্য দেখাতে
+  const [refRate, setRefRate] = useState(1)
   useEffect(() => {
-    void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { signup?: { referrerBonusPoints?: number } } }) => {
+    void fetch('/api/growth').then((r) => r.json()).then((j: { ok?: boolean; growth?: { signup?: { referrerBonusPoints?: number }; points?: { pointsPerTaka?: number } } }) => {
       if (j.ok && typeof j.growth?.signup?.referrerBonusPoints === 'number') setRefBonusPoints(Math.max(0, j.growth.signup.referrerBonusPoints))
+      if (j.ok && typeof j.growth?.points?.pointsPerTaka === 'number') setRefRate(Math.max(1, j.growth.points.pointsPerTaka))
     }).catch(() => undefined)
   }, [])
 
@@ -397,13 +405,14 @@ export default function AccountPage() {
         </section>
       )}
 
-      {/* রেফারেল */}
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-bold">রেফার করুন — দুজনেই 🎁 {refBonusPoints.toLocaleString('bn-BD')} টোকেন পান</p>
+      {/* রেফারেল — মার্কেটিং-লেভেল কপি: টোকেনের টাকা-মূল্য স্পষ্ট (রেফারেল ফানেল কনভার্সন) */}
+      <section className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/80 to-emerald-50/60 p-4 shadow-sm">
+        <p className="text-sm font-extrabold text-teal-800">রেফার করুন — দুজনেই পাবেন 🎁 {refBonusPoints.toLocaleString('bn-BD')} টোকেন = {Math.round(refBonusPoints / refRate).toLocaleString('bn-BD')} টাকা বোনাস!</p>
+        <p className="mt-0.5 text-xs text-neutral-500">বন্ধু আপনার কোড দিয়ে অ্যাকাউন্ট খুললে সাথে সাথেই তার উপহার; তার প্রথম ডেলিভারিতে আপনার বোনাস আনলক</p>
         <p className="mt-1 text-xs text-neutral-500">আপনার কোড:</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <code className="rounded bg-neutral-100 px-3 py-1.5 font-mono text-sm font-bold text-teal-700">{user.referralCode}</code>
-          <button className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-50" onClick={() => void copyReferral()}>
+          <code className="rounded bg-white px-3 py-1.5 font-mono text-sm font-bold text-teal-700 ring-1 ring-teal-200">{user.referralCode}</code>
+          <button className="rounded-lg border border-teal-600 px-3 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-600 hover:text-white" onClick={() => void copyReferral()}>
             লিংক কপি
           </button>
         </div>

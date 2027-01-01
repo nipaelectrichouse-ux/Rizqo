@@ -118,7 +118,11 @@ export async function applyMutation(
           throw e
         }
       }
-      // insert কিন্তু রো আগেই আছে → রিট্রাই; LWW update পথে পড়ুন
+      // insert কিন্তু রো আগেই আছে → আগে মালিকানা যাচাই — নইলে অন্য ইউজারের রো-তে
+      // LWW-ওভাররাইট হয়ে যেত (IDOR — ডিভাইস-ঘড়ি এগিয়ে থাকলে জিতে যেত); তারপর LWW
+      if (!owns(existing, rule.ownerFields, ctx.userId)) {
+        return { ...result, status: 'rejected', message: 'এই রো-এর মালিক আপনি নন' }
+      }
       return await applyLwwUpdate(rule, delegate, existing, mutation, deviceTime, ctx, result)
     }
 
@@ -148,7 +152,8 @@ export async function applyMutation(
       return { ...result, status: 'rejected', message: e.message }
     }
     console.error('[rizqo] sync apply error:', mutation.table, mutation.rowId, e)
-    return { ...result, status: 'rejected', message: 'সার্ভার ত্রুটি — মিউটেশন প্রত্যাখৃত' }
+    // ট্রানজিয়েন্ট সার্ভার-ত্রুটি — retryable চিহ্ন; ক্লায়েন্ট attempts না বাড়িয়ে টাইম-চালিত রিট্রাই রাখবে
+    return { ...result, status: 'rejected', message: 'সার্ভার ত্রুটি — আবার চেষ্টা হবে', retryable: true }
   }
 }
 

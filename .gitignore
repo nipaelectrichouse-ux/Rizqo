@@ -48,3 +48,8 @@ next-env.d.ts
 # misc
 scripts/node_modules/
 node_modules/
+
+# local tooling artifacts (sandbox only)
+tool-results/
+upload/
+agent-ctx/

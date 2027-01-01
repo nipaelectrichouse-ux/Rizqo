@@ -89,7 +89,9 @@ export function AddToCartBox({ p, initialTokenRate = 10 }: { p: ProductDetailVM;
         retailPrice: p.retailPrice,
         quantity: qty,
         tokenOnly: payingWithTokens,
-        dealFreeDelivery: p.deal?.freeDelivery ?? false,
+        // ফ্রি-ডেলিভারি শুধু ওই ফর্মেই যে ফর্মে ডিল-মিল — tokenOnly ডিলে টাকায়-লাইনে
+        // 'ফ্রি ডেলিভারি' ভুল দেখাত (সার্ভার বিল করত; প্রিভিউ↔বিল মিসম্যাচ)
+        dealFreeDelivery: p.deal?.freeDelivery === true && payingWithTokens === Boolean(p.deal?.tokenOnly) ? true : false,
       })
       void enqueueIntent('ADD_TO_CART', p.id)
       navigator.vibrate?.(15) // হ্যাপটিক নিশ্চিতি — আঙুলেই সাড়া

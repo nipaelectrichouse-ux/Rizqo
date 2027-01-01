@@ -12,6 +12,7 @@
  */
 import Link from 'next/link'
 import Image from 'next/image'
+import { memo } from 'react'
 import { useCartStore } from '@/stores/cart'
 import { useWishlistStore } from '@/stores/wishlist'
 import { toast } from '@/components/shop/Toast'
@@ -20,9 +21,13 @@ import { taka, soldLabel, catColorOf, tokenAmt, bnNum } from '@/lib/format'
 import { enqueueIntent } from '@/lib/sync/intent'
 import type { ProductCardVM } from '@/lib/catalog'
 
-export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: ProductCardVM; tokenRate?: number; tokenForm?: boolean }) {
-  const cart = useCartStore()
-  const wish = useWishlistStore()
+// memo — হোম/লিস্টিং-এ একসাথে ২৪–৪২ কার্ড মাউন্ট থাকে; আগে প্রতিটা কার্ড গোটা
+// cart+wishlist স্টোরে সাবস্ক্রাইব করত → একটা কার্ট-পরিবর্তনেও সব কার্ড রি-রেন্ডার হত।
+// এখন ফিল্ড-সিলেক্টর + memo — শুধু নিজের ডাটা বদলালে নিজেই রি-রেন্ডার হয় (মসৃণ স্ক্রল)
+export const ProductCard = memo(function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: ProductCardVM; tokenRate?: number; tokenForm?: boolean }) {
+  const addLine = useCartStore((s) => s.add)
+  const toggleWishFn = useWishlistStore((s) => s.toggle)
+  const inWish = useWishlistStore((s) => s.ids.has(p.id))
   const outOfStock = p.stockLeft === 0 && !p.stockUnlimited
   // এই কার্ড-ইনস্ট্যান্সের ফর্ম — ডিল-এরিয়ায় টোকেন-ডিলের পণ্য = ক্লোন-ফর্ম (শুধু টোকেনে)
   const isClone = tokenForm && p.tokenOnly
@@ -32,7 +37,7 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
     e.stopPropagation()
     if (p.variantCount > 1) return // ভ্যারিয়েন্ট থাকলে বিস্তারিত পেজে বাছাই
     try {
-      await cart.add({
+      await addLine({
         productId: p.id,
         variantId: p.firstVariantId ?? '', // ভ্যারিয়েন্ট না থাকলে '' — চেকআউটে null হয়ে যাবে
         productTitle: p.title,
@@ -41,7 +46,8 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
         retailPrice: p.retailPrice,
         quantity: 1,
         tokenOnly: isClone,
-        dealFreeDelivery: p.deal?.freeDelivery ?? false,
+        // ফ্রি-ডেলিভারি শুধু মিলে-যাওয়া ফর্মেই (tokenOnly ডিলে টাকায়-লাইনে ভুল প্রিভিউ আটকায়)
+        dealFreeDelivery: p.deal?.freeDelivery === true && isClone === Boolean(p.deal.tokenOnly) ? true : false,
       })
       void enqueueIntent('ADD_TO_CART', p.id)
       // হ্যাপটিক — মোবাইলে যোগ-নিশ্চিতি আঙুলেই অনুভব হয় (পজিটিভ-রিইনফোর্সমেন্ট)
@@ -56,7 +62,7 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
     e.preventDefault()
     e.stopPropagation()
     try {
-      const active = await wish.toggle(p.id)
+      const active = await toggleWishFn(p.id)
       toast(active ? 'পছন্দের তালিকায় যোগ হয়েছে' : 'পছন্দের তালিকা থেকে সরানো হয়েছে')
     } catch {
       toast('লগইন করে পছন্দের তালিকা ব্যবহার করুন', 'err')
@@ -95,9 +101,9 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
         <button
           onClick={toggleWish}
           aria-label="পছন্দের তালিকা"
-          className={`absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 shadow transition hover:scale-110 ${wish.ids.has(p.id) ? 'text-red-500' : 'text-neutral-400'}`}
+          className={`absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 shadow transition hover:scale-110 ${inWish ? 'text-red-500' : 'text-neutral-400'}`}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill={wish.ids.has(p.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill={inWish ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
         </button>
@@ -168,7 +174,7 @@ export function ProductCard({ p, tokenRate = 1, tokenForm = false }: { p: Produc
       </div>
     </Link>
   )
-}
+})
 
 /** অনুভূমিক স্ক্রল-রো (হোম সেকশনে) — tokenRate পাস করতে হয়, নইলে টোকেন-দাম ভুল রেটে দেখায় */
 export function ProductRow({ title, subtitle, items, href, accent, tokenRate }: {

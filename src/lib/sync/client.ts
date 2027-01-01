@@ -137,16 +137,20 @@ async function flushOutbox(): Promise<number> {
   // পুরনো ভার্সনের আটকে-থাকা অর্ডার-সারি অটো-পুনরুদ্ধার: আগের বিল্ডে
   // (ক) idempotencyKey ছিল না / ৭৯-অক্ষরের ছিল → সার্ভার এখন নেয়
   // (খ) সিঙ্ক-ইঞ্জিন ফেটা ছিল → সার্ভার এখন ঠিক
+  // (গ) ট্রানজিয়েন্ট সার্ভার-ত্রুটির জেনেরিক মেসেজে dead-letter হয়ে যাওয়া সারি —
+  //     সার্ভার এখন retryable চিহ্ন দেয়, আর কখনো ওই পথে dead হবে না; আগের শিকারগুলো রিসেট
   // শুধু সেই লিগ্যাসি-বাগের শিকার সারি রিসেট হবে — বিজনেস-রিজেকশন (স্টক শেষ,
   // ওয়ালেট কম, সিকিউরিটি উত্তর ভুল) চিরকাল রিসেট→রিজেক্ট লুপে আটকাত, সেগুলো
   // 'আবার চেষ্টা করুন' বাটন দিয়ে ইউজার নিজে চালাবে।
+  const legacyTransient = (msg: unknown): boolean =>
+    typeof msg === 'string' && (msg.includes('idempotencyKey') || msg.includes('আবার চেষ্টা হবে') || msg.includes('সার্ভার ত্রুটি'))
   const stuckOrders = all.filter(
     (e) =>
       e.table === 'orders' && e.op === 'insert' && (e.deadAt != null || e.attempts >= MAX_ATTEMPTS) &&
       // অন্য-অ্যাকাউন্টের সারি এখানে রিসেট করা হবে না (নিচে foreign ব্লক আবার dead করবে — পিং-পং ব্যয়)
       !(typeof e.ownerUserId === 'string' && uid != null && e.ownerUserId !== uid) &&
-      // পার্মানেন্ট বিজনেস-রিজেকশন অটো-রিসেট নয় — শুধু লিগ্যাসি idempotencyKey-বাগ
-      (e.errKind !== 'rejected' || (typeof e.lastError === 'string' && e.lastError.includes('idempotencyKey'))),
+      // পার্মানেন্ট বিজনেস-রিজেকশন অটো-রিসেট নয় — শুধু লিগ্যাসি idempotencyKey/ট্রানজিয়েন্ট-বাগ
+      (e.errKind !== 'rejected' || legacyTransient(e.lastError)),
   )
   if (stuckOrders.length) {
     await db.outbox.bulkPut(
@@ -241,6 +245,13 @@ async function flushOutbox(): Promise<number> {
         continue
       }
       if (r.status === 'rejected') {
+        // ট্রানজিয়েন্ট সার্ভার-ত্রুটি (retryable) — এন্ট্রির দোষ নয়: attempts না বাড়িয়ে
+        // network-কাইন্ডে রাখা হয় → টাইম-চালিত রিট্রাই চলতে থাকে, স্থায়ী '⚠ সিঙ্ক ব্যর্থ'
+        // dead-letter আর হয় না (আগের মূল কাস্টমার-কমপ্লেইন)
+        if ((r as { retryable?: boolean }).retryable === true) {
+          failed.push({ key: entry.id, changes: { lastError: r.message, errKind: 'network' as const } })
+          continue
+        }
         const attempts = entry.attempts + 1
         failed.push({
           key: entry.id,
@@ -285,8 +296,11 @@ async function flushOutbox(): Promise<number> {
 }
 
 async function deadCount(): Promise<number> {
-  const entries = await getDb().outbox.toArray()
-  return entries.filter((e) => e.deadAt != null || e.attempts >= MAX_ATTEMPTS).length
+  // আগে পুরো আউটবক্স toArray() + মেমরি-ফিল্টার হত — বড় আউটবক্সে প্রতি নোটিফাই-এ O(n) মেমরি;
+  // Dexie Collection.count() সারি মেমরিতে আনে না — বড় আউটবক্সেও হালকা
+  return await getDb().outbox
+    .filter((e) => e.deadAt != null || e.attempts >= MAX_ATTEMPTS)
+    .count()
 }
 
 /** সার্ভারের সদ্য-অ্যাপ্লাইড রো — শর্তহীনভাবে লোকালে বসে (সার্ভারই সত্য);

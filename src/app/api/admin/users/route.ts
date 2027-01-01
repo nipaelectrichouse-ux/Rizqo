@@ -57,8 +57,11 @@ export const GET = withUser(async (ctx) => {
     const search = url.searchParams.get('search')?.trim() ?? ''
     const role = url.searchParams.get('role')
     const includeBlocked = url.searchParams.get('includeBlocked') === '1'
-    const take = Math.min(Math.max(Number(url.searchParams.get('take') ?? 50), 1), 200)
-    const skip = Math.max(Number(url.searchParams.get('skip') ?? 0), 0)
+    // NaN-গার্ড — ?take=abc/&skip=xyz হলে Prisma ক্র্যাশ (৫০০) হত; এখন ডিফল্টে ফিরে যায়
+    const takeRaw = Number(url.searchParams.get('take') ?? 50)
+    const take = Number.isFinite(takeRaw) ? Math.min(Math.max(1, Math.trunc(takeRaw)), 200) : 50
+    const skipRaw = Number(url.searchParams.get('skip') ?? 0)
+    const skip = Number.isFinite(skipRaw) && skipRaw > 0 ? Math.trunc(skipRaw) : 0
 
     const where: Record<string, unknown> = {}
     if (!includeBlocked) where.isBlocked = false
@@ -230,7 +233,7 @@ export const PATCH = withUser(async (ctx) => {
         }
         await tx.pointTxn.create({
           data: {
-            id: newId(), userId: id, type: 'ADJUST', points, idempotencyKey: `ptn-adj:${id}:${idemKey || String(Date.now())}`,
+            id: newId(), userId: id, type: 'ADJUST', points, idempotencyKey: `ptn-adj:${id}:${idemKey || `auto-${newId()}`}`,
             note, createdAt: now2,
           },
         })

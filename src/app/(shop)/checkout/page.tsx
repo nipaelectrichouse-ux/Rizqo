@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore, cartTotals, type CartItem } from '@/stores/cart'
@@ -21,7 +22,12 @@ import { newId } from '@/lib/id'
 import { taka, tokenAmt, tokensForTk } from '@/lib/format'
 import { matchZone } from '@/lib/geo'
 import { toast } from '@/components/shop/Toast'
-import { MapPicker } from '@/components/shop/MapPicker'
+// ULTRA-FAST: Leaflet (ম্যাপ) চেকআউট-বান্ডল থেকে বাদ — চাপার সময় লোড হয় (আগে
+// ~৪৫KB gz JS+CSS প্রতিটা মোবাইল-অর্ডার দিতে বাধ্য হত, ম্যাপ খুঁজলেই তবে দরকার)
+const MapPicker = dynamic(
+  () => import('@/components/shop/MapPicker').then((m) => m.MapPicker),
+  { ssr: false, loading: () => <div className="h-[240px] w-full animate-pulse rounded-xl bg-neutral-100" /> },
+)
 import { useLiveSync } from '@/lib/realtime'
 import type { GrowthConfig } from '@/lib/growth'
 

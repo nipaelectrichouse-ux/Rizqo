@@ -696,7 +696,8 @@ export default function AdminPanel() {
       await apiFetch('/api/catalog/questions/answer', { method: 'POST', body: { questionId, answer: text } })
       setAdminQuestions((rows) => rows.map((r) => (
         r.id === questionId
-          ? { ...r, answers: [...r.answers, { id: `tmp-${Date.now()}`, answer: text, createdAt: new Date().toISOString(), user: { name: 'রিজকো স্টাফ', role: 'staff_sales' } }] }
+          // অপটিমিস্টিক-রো-তে সত্যিকারের লগইন-করা স্টাফের রোল — আগে হার্ডকোড 'staff_sales' হত
+          ? { ...r, answers: [...r.answers, { id: `tmp-${Date.now()}`, answer: text, createdAt: new Date().toISOString(), user: { name: 'রিজকো স্টাফ', role: user?.role ?? 'staff_sales' } }] }
           : r
       )))
       setAnswerDrafts((d) => ({ ...d, [questionId]: '' }))

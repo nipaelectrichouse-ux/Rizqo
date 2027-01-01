@@ -75,51 +75,59 @@ export async function buildPull(
 
   const results = await Promise.all(
     prepared.map(async ({ key, rule, access }): Promise<[string, SyncPullTableResult] | null> => {
-      const delegate = delegateFor(rule)
-      const where: Record<string, unknown> = { ...scopeWhere(rule, user, access.scoped), ...rule.pullWhere }
-      if (since) where[rule.cursorField] = { gte: since }
+      // এক টেবিলের কোয়েরি ফেল করলে আগে পুরো Promise.all রিজেক্ট হত → পুরো পুল ৫০০ →
+      // 'সিঙ্ক ব্যর্থ' → পরের পুল ফুল-স্ন্যাপশট। এখন ফেল-করা টেবিল খালি ফেরত — বাকি
+      // টেবিল চলে, পরের পোলে ওই টেবিল নিজে থেকেই আবার চেষ্টা হবে
+      try {
+        const delegate = delegateFor(rule)
+        const where: Record<string, unknown> = { ...scopeWhere(rule, user, access.scoped), ...rule.pullWhere }
+        if (since) where[rule.cursorField] = { gte: since }
 
-      const take = Math.min(rule.pullLimit ?? hardCap, hardCap)
-      const args = {
-        where,
-        ...(selectFor(rule) ? { select: selectFor(rule) } : {}),
-        orderBy: { [rule.cursorField]: 'asc' as const },
-        take: Math.max(1, Math.min(clientLimit ?? take, take)),
-      }
-      // hasMore জানতে take+1 — ছোট টেবিলেও কাজ করে
-      let rows = await delegate.findMany({ ...args, take: args.take + 1 })
-      const hasMore = rows.length > args.take
-      rows = rows.slice(0, args.take)
-
-      // কার্সর-বাইপাস রিফ্রেশ — ক্লায়েন্টের স্টেল রো সারানো (যেমন পুরনো বিল্ডে
-      // লেখা অর্ডারে deliveryOtp/অর্ডার-নম্বর বাদ পড়া; কার্সর এগিয়ে গেলে আর
-      // কখনো আসত না)। স্কোপ এখানেও কঠোর — নিজের রো ছাড়া কিছু আসে না।
-      const wantIds = refreshIds?.[key]
-      if (wantIds?.length) {
-        const got = new Set(rows.map((r) => String((r as { id: unknown }).id)))
-        const missing = wantIds.filter((x) => !got.has(x))
-        if (missing.length) {
-          const extra = await delegate.findMany({
-            where: { ...scopeWhere(rule, user, access.scoped), id: { in: missing } },
-            ...(selectFor(rule) ? { select: selectFor(rule) } : {}),
-          })
-          rows = rows.concat(extra)
+        const take = Math.min(rule.pullLimit ?? hardCap, hardCap)
+        const args = {
+          where,
+          ...(selectFor(rule) ? { select: selectFor(rule) } : {}),
+          orderBy: { [rule.cursorField]: 'asc' as const },
+          take: Math.max(1, Math.min(clientLimit ?? take, take)),
         }
-      }
+        // hasMore জানতে take+1 — ছোট টেবিলেও কাজ করে
+        let rows = await delegate.findMany({ ...args, take: args.take + 1 })
+        const hasMore = rows.length > args.take
+        rows = rows.slice(0, args.take)
 
-      // রোল-সংবেদনশীল ফিল্ড বাদ (যেমন rider-এর জন্য deliveryOtp নয়)
-      if (rule.hiddenForRoles && rule.hiddenForRoles.roles.includes(user.role as never)) {
-        rows = rows.map((r) => {
-          const copy = { ...r } as Record<string, unknown>
-          // rider নিজে কাস্টমার হিসেবে কেনা অর্ডারের OTP দেখতে পাবে —
-          // লুকানো হবে শুধু অন্যের অর্ডারে (ownership-ভিত্তিক, role-ভিত্তিক নয়)
-          const ownOrder = key === 'orders' && String((r as { customerId?: unknown }).customerId) === String(user.id)
-          if (!ownOrder) for (const f of rule.hiddenForRoles!.fields) delete copy[f]
-          return copy
-        })
-      }
+        // কার্সর-বাইপাস রিফ্রেশ — ক্লায়েন্টের স্টেল রো সারানো (যেমন পুরনো বিল্ডে
+        // লেখা অর্ডারে deliveryOtp/অর্ডার-নম্বর বাদ পড়া; কার্সর এগিয়ে গেলে আর
+        // কখনো আসত না)। স্কোপ এখানেও কঠোর — নিজের রো ছাড়া কিছু আসে না।
+        const wantIds = refreshIds?.[key]
+        if (wantIds?.length) {
+          const got = new Set(rows.map((r) => String((r as { id: unknown }).id)))
+          const missing = wantIds.filter((x) => !got.has(x))
+          if (missing.length) {
+            const extra = await delegate.findMany({
+              where: { ...scopeWhere(rule, user, access.scoped), id: { in: missing } },
+              ...(selectFor(rule) ? { select: selectFor(rule) } : {}),
+            })
+            rows = rows.concat(extra)
+          }
+        }
 
-      return [key, { rows, hasMore }]
+        // রোল-সংবেদনশীল ফিল্ড বাদ (যেমন rider-এর জন্য deliveryOtp নয়)
+        if (rule.hiddenForRoles && rule.hiddenForRoles.roles.includes(user.role as never)) {
+          rows = rows.map((r) => {
+            const copy = { ...r } as Record<string, unknown>
+            // rider নিজে কাস্টমার হিসেবে কেনা অর্ডারের OTP দেখতে পাবে —
+            // লুকানো হবে শুধু অন্যের অর্ডারে (ownership-ভিত্তিক, role-ভিত্তিক নয়)
+            const ownOrder = key === 'orders' && String((r as { customerId?: unknown }).customerId) === String(user.id)
+            if (!ownOrder) for (const f of rule.hiddenForRoles!.fields) delete copy[f]
+            return copy
+          })
+        }
+
+        return [key, { rows, hasMore }]
+      } catch (e) {
+        console.error('[rizqo] sync pull table error:', key, e)
+        return [key, { rows: [], hasMore: false }]
+      }
     }),
   )
 

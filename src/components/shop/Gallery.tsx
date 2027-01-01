@@ -30,8 +30,8 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
               className={`h-16 w-16 flex-none overflow-hidden rounded-lg border-2 ${i === active ? 'border-teal-600' : 'border-neutral-200'}`}
               aria-label={`ছবি ${i + 1}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />
+              {/* থাম্ব-অপটিমাইজার — ফুল-রেজোলিউশন অরিজিনাল নয়, ৬৪px ভ্যারিয়েন্ট */}
+              <Image src={img} alt="" width={64} height={64} sizes="64px" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

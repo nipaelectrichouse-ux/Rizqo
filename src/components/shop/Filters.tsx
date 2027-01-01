@@ -156,7 +156,7 @@ export function FilterSidebar({ brands, priceBounds, categories, activeCategory 
           >
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-neutral-800">ফিল্টার</h3>
-              <button onClick={() => setMobileOpen(false)} aria-label="ফিল্টার বন্ধ" className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">✕</button>
+              <button onClick={() => setMobileOpen(false)} aria-label="ফিল্টার বন্ধ" className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-100 text-neutral-500">✕</button>
             </div>
             {body}
           </div>
